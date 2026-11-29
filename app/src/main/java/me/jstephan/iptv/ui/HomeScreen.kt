@@ -1,0 +1,91 @@
+package me.jstephan.iptv.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import me.jstephan.iptv.R
+import me.jstephan.iptv.data.CatalogIndex
+import me.jstephan.iptv.model.MediaItem
+import me.jstephan.iptv.model.MediaKind
+
+/** A row of the home screen, worked out once per catalog. */
+private data class HomeRow(val key: String, val title: String?, val titleRes: Int?, val items: List<MediaItem>, val ranked: Boolean)
+
+/**
+ * Top 10 of the films, then the provider's first film lists, the Top 10 of the series and their lists. Rows and their posters are
+ * lazy: only what is on screen is composed, whatever the size of the catalog.
+ */
+@Composable
+fun HomeScreen(index: CatalogIndex, onOpen: (MediaItem) -> Unit) {
+    val layout = LocalAppLayout.current
+    val rows = remember(index) {
+        buildList {
+            for (kind in listOf(MediaKind.MOVIE, MediaKind.SERIES)) {
+                val kindIndex = index[kind]
+                val topTitle = if (kind == MediaKind.MOVIE) R.string.top_movies else R.string.top_series
+                if (kindIndex.top.isNotEmpty()) add(HomeRow("top-${kind.key}", null, topTitle, kindIndex.top, ranked = true))
+                kindIndex.categories.take(ROWS_PER_KIND).forEach { entry ->
+                    val items = kindIndex.items(entry.category.id).take(ROW_SIZE)
+                    add(HomeRow("${kind.key}-${entry.category.id}", entry.category.name, null, items, ranked = false))
+                }
+            }
+        }
+    }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 12.dp)) {
+        items(rows, key = { it.key }, contentType = { if (it.ranked) "ranked" else "row" }) { row ->
+            val title = row.title ?: stringResource(row.titleRes ?: R.string.app_name)
+            if (row.ranked) RankedRow(title, row.items, onOpen) else PosterRow(title, row.items, layout.posterWidth, onOpen)
+        }
+    }
+}
+
+/** Top 10: big outlined numbers behind the posters. */
+@Composable
+private fun RankedRow(title: String, items: List<MediaItem>, onOpen: (MediaItem) -> Unit) {
+    val layout = LocalAppLayout.current
+    Column(Modifier.padding(vertical = 8.dp)) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = layout.gutter, vertical = 6.dp),
+        )
+        LazyRow(contentPadding = PaddingValues(horizontal = layout.gutter - 8.dp, vertical = 6.dp)) {
+            itemsIndexed(items, key = { _, item -> item.id }) { rank, item ->
+                Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(end = 4.dp)) {
+                    Box {
+                        Text(
+                            "${rank + 1}",
+                            style = TextStyle(fontSize = 104.sp, fontWeight = FontWeight.ExtraBold, drawStyle = Stroke(width = 5f)),
+                            color = Palette.Accent,
+                        )
+                    }
+                    PosterCard(item, layout.posterWidth, onClick = { onOpen(item) }, modifier = Modifier.offset(x = (-16).dp))
+                }
+            }
+        }
+    }
+}
+
+private const val ROWS_PER_KIND = 12
+private const val ROW_SIZE = 40

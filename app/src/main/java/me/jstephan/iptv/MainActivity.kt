@@ -1,0 +1,26 @@
+package me.jstephan.iptv
+
+import android.content.pm.PackageManager
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import me.jstephan.iptv.ui.IptvApp
+
+class MainActivity : ComponentActivity() {
+    private val model: AppViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        // `adb shell am start -n me.jstephan.iptv/.MainActivity --ez demo true`: made-up catalogue for the screenshots.
+        if (intent?.getBooleanExtra(EXTRA_DEMO, false) == true) model.startDemo()
+        val isTv = packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+        setContent { IptvApp(model, isTv) }
+    }
+
+    private companion object {
+        const val EXTRA_DEMO = "demo"
+    }
+}

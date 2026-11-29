@@ -1,0 +1,98 @@
+package me.jstephan.iptv.model
+
+import java.util.UUID
+
+/** An IPTV provider account: Xtream Codes (username / password) or a Stalker / Ministra portal (MAC address). */
+data class Provider(
+    val id: String = UUID.randomUUID().toString(),
+    val name: String,
+    val kind: ProviderKind,
+    /** Base URL of the portal: `http://host:8080` (Xtream) or `http://host/stalker_portal` (Stalker). */
+    val serverUrl: String,
+    val username: String = "",
+    val password: String = "",
+    val macAddress: String = "",
+)
+
+enum class ProviderKind { XTREAM, STALKER, DEMO }
+
+enum class MediaKind(val key: String) {
+    LIVE("live"),
+    MOVIE("movie"),
+    SERIES("series"),
+}
+
+data class Category(val id: String, val name: String)
+
+/** A channel, film or series, whatever the protocol. */
+data class MediaItem(
+    /** `<provider>-<kind>-<portal id>`: unique across providers. */
+    val id: String,
+    val kind: MediaKind,
+    val name: String,
+    val posterUrl: String? = null,
+    val categoryIds: List<String> = emptyList(),
+    /** Xtream: stream / vod / series id. Stalker: the channel or film `cmd`. */
+    val playbackRef: String,
+    /** Xtream VOD container (mp4, mkv…). */
+    val containerExtension: String? = null,
+    val rating: Double? = null,
+    val plot: String? = null,
+    val year: String? = null,
+    /** The channel's id in the provider's XMLTV guide (Xtream `epg_channel_id`). */
+    val epgChannelId: String? = null,
+) {
+    fun belongsTo(category: String) = category in categoryIds
+}
+
+data class Episode(
+    val id: String,
+    val title: String,
+    val season: Int,
+    val number: Int,
+    val plot: String? = null,
+    val posterUrl: String? = null,
+    val playbackRef: String,
+    val containerExtension: String? = null,
+)
+
+data class SeriesDetail(val item: MediaItem, val seasons: Map<Int, List<Episode>>)
+
+data class EpgEntry(
+    val title: String,
+    val startMillis: Long,
+    val endMillis: Long,
+    val description: String? = null,
+) {
+    fun isOn(now: Long) = now in startMillis until endMillis
+
+    /** How far the programme has gone at [now], from 0 to 1. */
+    fun progress(now: Long): Float {
+        val length = endMillis - startMillis
+        if (length <= 0) return 0f
+        return ((now - startMillis).toFloat() / length).coerceIn(0f, 1f)
+    }
+}
+
+/** Everything the player needs to start a stream. */
+data class PlaybackRequest(
+    val url: String,
+    val title: String,
+    val headers: Map<String, String> = emptyMap(),
+    val isLive: Boolean = false,
+    val subtitle: String? = null,
+)
+
+/** The catalog of a provider, as its client returns it. */
+data class Catalog(
+    val categories: Map<MediaKind, List<Category>> = emptyMap(),
+    val items: Map<MediaKind, List<MediaItem>> = emptyMap(),
+) {
+    fun items(kind: MediaKind): List<MediaItem> = items[kind].orEmpty()
+
+    fun categories(kind: MediaKind): List<Category> = categories[kind].orEmpty()
+
+    val isEmpty: Boolean get() = items.values.all { it.isEmpty() }
+}
+
+class IptvException(message: String) : Exception(message)

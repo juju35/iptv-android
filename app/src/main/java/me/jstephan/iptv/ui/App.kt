@@ -1,0 +1,198 @@
+package me.jstephan.iptv.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import me.jstephan.iptv.AppViewModel
+import me.jstephan.iptv.CatalogState
+import me.jstephan.iptv.R
+import me.jstephan.iptv.Tab
+import me.jstephan.iptv.model.MediaKind
+
+private data class TabItem(val tab: Tab, @StringRes val label: Int, @DrawableRes val icon: Int)
+
+private val tabs = listOf(
+    TabItem(Tab.HOME, R.string.tab_home, R.drawable.ic_home),
+    TabItem(Tab.MOVIES, R.string.tab_movies, R.drawable.ic_movies),
+    TabItem(Tab.SERIES, R.string.tab_series, R.drawable.ic_series),
+    TabItem(Tab.LIVE, R.string.tab_live, R.drawable.ic_live),
+    TabItem(Tab.SETTINGS, R.string.tab_settings, R.drawable.ic_settings),
+)
+
+/** The screens' background in the icon's colours: the dark indigo with two faint violet glows. */
+private val backdrop = Modifier
+    .background(Palette.Background)
+    .background(Brush.radialGradient(listOf(Color(0x4D5C2CD9), Color.Transparent), center = Offset.Zero, radius = 1400f))
+
+@Composable
+fun IptvApp(model: AppViewModel, isTv: Boolean) {
+    IptvTheme {
+        BoxWithConstraints(Modifier.fillMaxSize().then(backdrop)) {
+            val layout = AppLayout.of(maxWidth.value, isTv)
+            CompositionLocalProvider(LocalAppLayout provides layout) {
+                val playback = model.playback
+                if (playback != null) {
+                    PlayerScreen(playback, model.client, onClose = model::stopPlayback)
+                } else {
+                    Screens(model, layout)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Screens(model: AppViewModel, layout: AppLayout) {
+    BackHandler(enabled = model.details.isNotEmpty()) { model.back() }
+    BackHandler(enabled = model.details.isEmpty() && model.tab != Tab.HOME) { model.tab = Tab.HOME }
+    if (layout.usesRail) {
+        Row(Modifier.fillMaxSize().safeDrawingPadding()) {
+            Rail(model.tab, layout.isTv) { model.tab = it }
+            Content(model, Modifier.weight(1f))
+        }
+    } else {
+        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+            Content(model, Modifier.weight(1f))
+            BottomBar(model.tab) { model.tab = it }
+        }
+    }
+    MessageSnackbar(model)
+}
+
+@Composable
+private fun Rail(selected: Tab, isTv: Boolean, onSelect: (Tab) -> Unit) {
+    NavigationRail(containerColor = Color.Transparent, modifier = Modifier.padding(vertical = if (isTv) 24.dp else 8.dp)) {
+        Spacer(Modifier.weight(1f))
+        tabs.forEach { item ->
+            NavigationRailItem(
+                selected = item.tab == selected,
+                onClick = { onSelect(item.tab) },
+                icon = { Icon(painterResource(item.icon), contentDescription = null) },
+                label = { Text(stringResource(item.label)) },
+                alwaysShowLabel = !isTv,
+            )
+        }
+        Spacer(Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
+    NavigationBar(containerColor = Palette.Surface) {
+        tabs.forEach { item ->
+            NavigationBarItem(
+                selected = item.tab == selected,
+                onClick = { onSelect(item.tab) },
+                icon = { Icon(painterResource(item.icon), contentDescription = null) },
+                label = { Text(stringResource(item.label)) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun Content(model: AppViewModel, modifier: Modifier) {
+    Box(modifier.fillMaxSize()) {
+        when (val state = model.catalog) {
+            CatalogState.Loading -> Centered { CircularProgressIndicator() }
+            CatalogState.NoProvider -> if (model.tab == Tab.SETTINGS) SettingsScreen(model) else Welcome { model.tab = Tab.SETTINGS }
+            is CatalogState.Failed -> if (model.tab == Tab.SETTINGS) {
+                SettingsScreen(model)
+            } else {
+                Centered {
+                    Text(stringResource(R.string.load_failed), style = MaterialTheme.typography.titleMedium)
+                    Text(state.message, color = Palette.TextDim, textAlign = TextAlign.Center)
+                    Button(onClick = model::reload) { Text(stringResource(R.string.retry)) }
+                }
+            }
+            is CatalogState.Ready -> {
+                val detail = model.details.lastOrNull()
+                when {
+                    detail != null -> DetailScreen(model, detail)
+                    model.tab == Tab.HOME -> HomeScreen(state.index, onOpen = model::open)
+                    model.tab == Tab.MOVIES -> BrowseScreen(state.index[MediaKind.MOVIE], onOpen = model::open)
+                    model.tab == Tab.SERIES -> BrowseScreen(state.index[MediaKind.SERIES], onOpen = model::open)
+                    model.tab == Tab.LIVE -> LiveScreen(model, state.index[MediaKind.LIVE])
+                    else -> SettingsScreen(model)
+                }
+                if (state.refreshing) RefreshingBadge(Modifier.align(Alignment.TopEnd))
+            }
+        }
+    }
+}
+
+@Composable
+private fun RefreshingBadge(modifier: Modifier) {
+    Text(
+        stringResource(R.string.refreshing),
+        style = MaterialTheme.typography.labelMedium,
+        color = Palette.TextDim,
+        modifier = modifier
+            .padding(12.dp)
+            .background(Palette.SurfaceHigh, MaterialTheme.shapes.small)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+    )
+}
+
+@Composable
+private fun Welcome(onAdd: () -> Unit) {
+    Centered {
+        Text(stringResource(R.string.welcome_title), style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.welcome_body), color = Palette.TextDim, textAlign = TextAlign.Center)
+        Button(onClick = onAdd) { Text(stringResource(R.string.add_provider)) }
+    }
+}
+
+@Composable
+fun Centered(content: @Composable () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().padding(32.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) { content() }
+}
+
+@Composable
+private fun MessageSnackbar(model: AppViewModel) {
+    val message = model.message ?: return
+    LaunchedEffect(message) {
+        delay(4000)
+        model.message = null
+    }
+    Box(Modifier.fillMaxSize().padding(bottom = 96.dp), contentAlignment = Alignment.BottomCenter) {
+        Snackbar(modifier = Modifier.padding(16.dp)) { Text(stringResource(R.string.playback_error, message)) }
+    }
+}

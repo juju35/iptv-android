@@ -59,8 +59,20 @@ class ParsingTest {
     fun catalogCacheRoundTrips() = runBlocking<Unit> {
         val dir = Files.createTempDirectory("catalog").toFile()
         val cache = CatalogCache(dir)
-        val item = MediaItem("p-movie-1", MediaKind.MOVIE, "Film", "http://x/p.jpg", listOf("2"), "1", "mkv", 7.5, "Plot", "2024", null)
-        val catalog = Catalog(mapOf(MediaKind.MOVIE to listOf(Category("2", "Drama"))), mapOf(MediaKind.MOVIE to listOf(item)))
+        val item = MediaItem(
+            id = "p-movie-1",
+            kind = MediaKind.MOVIE,
+            name = "Film",
+            posterUrl = "http://x/p.jpg",
+            categoryIds = listOf("2"),
+            playbackRef = "1",
+            containerExtension = "mkv",
+            rating = 7.5,
+            plot = "Plot",
+            year = "2024",
+        )
+        val categories = mapOf(MediaKind.MOVIE to listOf(Category("2", "Drama")))
+        val catalog = Catalog(categories, mapOf(MediaKind.MOVIE to listOf(item)))
         cache.save("p", catalog)
         val loaded = cache.load("p")!!.catalog
         assertEquals(listOf(item), loaded.items(MediaKind.MOVIE))

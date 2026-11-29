@@ -115,11 +115,13 @@ private fun ProviderRow(provider: Provider, isSelected: Boolean, onSelect: () ->
                 color = Palette.TextDim,
             )
         }
-        if (isSelected) Icon(
-            painterResource(R.drawable.ic_check),
-            contentDescription = stringResource(R.string.provider_selected),
-            tint = Palette.AccentSoft,
-        )
+        if (isSelected) {
+            Icon(
+                painterResource(R.drawable.ic_check),
+                contentDescription = stringResource(R.string.provider_selected),
+                tint = Palette.AccentSoft,
+            )
+        }
         TextButton(onClick = onEdit) { Text(stringResource(R.string.edit)) }
     }
 }
@@ -179,14 +181,15 @@ private fun ProviderForm(initial: Provider?, onSave: (Provider) -> Unit, onCance
                     enabled = canSave,
                     onClick = {
                         val base = initial ?: Provider(name = name, kind = kind, serverUrl = url)
-                        onSave(base.copy(
+                        val provider = base.copy(
                             name = name.trim(),
                             kind = kind,
                             serverUrl = url,
                             username = username,
                             password = password,
                             macAddress = mac,
-                        ))
+                        )
+                        onSave(provider)
                     },
                 ) { Text(stringResource(R.string.save)) }
                 TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }

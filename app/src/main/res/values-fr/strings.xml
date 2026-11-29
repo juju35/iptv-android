@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_home">Accueil</string>
+    <string name="tab_movies">Films</string>
+    <string name="tab_series">Séries</string>
+    <string name="tab_live">Direct</string>
+    <string name="tab_settings">Réglages</string>
+    <string name="search">Rechercher</string>
+    <string name="search_channels">Rechercher une chaîne</string>
+    <string name="all">Tout</string>
+    <string name="top_movies">Top 10 des films</string>
+    <string name="top_series">Top 10 des séries</string>
+    <string name="refreshing">Mise à jour des listes…</string>
+    <string name="retry">Réessayer</string>
+    <string name="load_failed">Impossible de charger les listes</string>
+    <string name="welcome_title">Ajoutez un fournisseur</string>
+    <string name="welcome_body">Xtream Codes (identifiant et mot de passe) ou portail Stalker (adresse MAC).</string>
+    <string name="add_provider">Ajouter un fournisseur</string>
+    <string name="providers">Fournisseurs</string>
+    <string name="provider_name">Nom</string>
+    <string name="server_url">Adresse du serveur</string>
+    <string name="username">Identifiant</string>
+    <string name="password">Mot de passe</string>
+    <string name="mac_address">Adresse MAC</string>
+    <string name="mac_invalid">Adresse MAC invalide</string>
+    <string name="save">Enregistrer</string>
+    <string name="cancel">Annuler</string>
+    <string name="edit">Modifier</string>
+    <string name="delete">Supprimer</string>
+    <string name="provider_selected">Sélectionné</string>
+    <string name="play">Lecture</string>
+    <string name="back">Retour</string>
+    <string name="season">Saison %1$d</string>
+    <string name="episode_number">Épisode %1$d</string>
+    <string name="episode_line">S%1$d · É%2$d</string>
+    <string name="live_badge">DIRECT</string>
+    <string name="next">Ensuite</string>
+    <string name="next_programme">Ensuite %1$s · %2$s</string>
+    <string name="no_results">Aucun résultat</string>
+    <string name="playback_error">Lecture impossible : %1$s</string>
+</resources>

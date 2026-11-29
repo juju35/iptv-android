@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The TV with antennas of the iOS app: night sky on its screen, playback drawn as a constellation. Kept in the 66 dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.84" android:scaleY="0.84">
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="3.2" android:strokeLineCap="round" android:pathData="M44,34 L35,22 M64,34 L73,22" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M35,22 m-2.6,0 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0 M73,22 m-2.6,0 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0" />
+        <path android:fillColor="#FFF6F3FF" android:pathData="M35,33 H73 A11,11 0 0 1 84,44 V66 A11,11 0 0 1 73,77 H35 A11,11 0 0 1 24,66 V44 A11,11 0 0 1 35,33 Z" />
+        <path android:fillColor="#FF24145F" android:pathData="M36,39 H72 A6,6 0 0 1 78,45 V65 A6,6 0 0 1 72,71 H36 A6,6 0 0 1 30,65 V45 A6,6 0 0 1 36,39 Z" />
+        <path android:fillColor="#FF4A2BA6" android:pathData="M30,64 C38,59 45,58 54,61 S70,63 78,59 V65 A6,6 0 0 1 72,71 H36 A6,6 0 0 1 30,65 Z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M66,44 A4.5,4.5 0 1 0 70,50.5 A3.6,3.6 0 0 1 66,44 Z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M38,45 m-0.9,0 a0.9,0.9 0 1,0 1.8,0 a0.9,0.9 0 1,0 -1.8,0 M58,43 m-0.7,0 a0.7,0.7 0 1,0 1.4,0 a0.7,0.7 0 1,0 -1.4,0 M73,58 m-0.7,0 a0.7,0.7 0 1,0 1.4,0 a0.7,0.7 0 1,0 -1.4,0" />
+        <path android:strokeColor="#FFC9B8FF" android:strokeWidth="0.9" android:pathData="M47,47 L59,54 L47,61 Z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M47,47 m-1.6,0 a1.6,1.6 0 1,0 3.2,0 a1.6,1.6 0 1,0 -3.2,0 M59,54 m-1.6,0 a1.6,1.6 0 1,0 3.2,0 a1.6,1.6 0 1,0 -3.2,0 M47,61 m-1.6,0 a1.6,1.6 0 1,0 3.2,0 a1.6,1.6 0 1,0 -3.2,0" />
+        <path android:fillColor="#D9FFFFFF" android:pathData="M46,80 H62 V82.6 H46 Z" />
+    </group>
+</vector>

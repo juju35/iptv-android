@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed icon (Android 13+): the TV's outline, its play sign and antennas, tinted by the launcher. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.84" android:scaleY="0.84">
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="3.2" android:strokeLineCap="round" android:pathData="M44,34 L35,22 M64,34 L73,22" />
+        <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+            android:pathData="M35,33 H73 A11,11 0 0 1 84,44 V66 A11,11 0 0 1 73,77 H35 A11,11 0 0 1 24,66 V44 A11,11 0 0 1 35,33 Z M36,39 A6,6 0 0 0 30,45 V65 A6,6 0 0 0 36,71 H72 A6,6 0 0 0 78,65 V45 A6,6 0 0 0 72,39 Z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M47,47 L59,54 L47,61 Z M46,80 H62 V82.6 H46 Z" />
+    </group>
+</vector>

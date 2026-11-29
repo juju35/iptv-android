@@ -1,0 +1,222 @@
+package me.jstephan.iptv.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import me.jstephan.iptv.AppViewModel
+import me.jstephan.iptv.R
+import me.jstephan.iptv.model.Provider
+import me.jstephan.iptv.model.ProviderKind
+
+/** The providers: pick the active one, edit, delete or add one. */
+@Composable
+fun SettingsScreen(model: AppViewModel) {
+    val layout = LocalAppLayout.current
+    val providers by model.providers.collectAsState()
+    val selected by model.selected.collectAsState()
+    var editing by remember { mutableStateOf<Provider?>(null) }
+    var adding by remember { mutableStateOf(providers.isEmpty()) }
+    val form = editing
+    if (form != null || adding) {
+        ProviderForm(
+            initial = form,
+            onSave = {
+                model.saveProvider(it)
+                editing = null
+                adding = false
+            },
+            onCancel = {
+                editing = null
+                adding = false
+            },
+            onDelete = form?.let { provider ->
+                {
+                    model.deleteProvider(provider.id)
+                    editing = null
+                }
+            },
+        )
+        return
+    }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(layout.gutter), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item { Text(stringResource(R.string.providers), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
+        items(providers, key = { it.id }) { provider ->
+            ProviderRow(
+                provider,
+                provider.id == selected?.id,
+                onSelect = { model.selectProvider(provider.id) },
+                onEdit = { editing = provider },
+            )
+        }
+        item {
+            OutlinedButton(onClick = { adding = true }, modifier = Modifier.padding(top = 8.dp)) {
+                Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(stringResource(R.string.add_provider), modifier = Modifier.padding(start = 8.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProviderRow(provider: Provider, isSelected: Boolean, onSelect: () -> Unit, onEdit: () -> Unit) {
+    Row(
+        Modifier
+            .widthIn(max = 720.dp)
+            .fillMaxWidth()
+            .focusLift(RoundedCornerShape(16.dp), onSelect)
+            .background(Palette.Surface)
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.size(40.dp).background(Palette.Accent, RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
+            Text(initials(provider.name), fontWeight = FontWeight.Bold)
+        }
+        Column(Modifier.weight(1f)) {
+            Text(provider.name, style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(if (provider.kind == ProviderKind.STALKER) R.string.kind_stalker else R.string.kind_xtream),
+                style = MaterialTheme.typography.bodySmall,
+                color = Palette.TextDim,
+            )
+        }
+        if (isSelected) {
+            Icon(
+                painterResource(R.drawable.ic_check),
+                contentDescription = stringResource(R.string.provider_selected),
+                tint = Palette.AccentSoft,
+            )
+        }
+        TextButton(onClick = onEdit) { Text(stringResource(R.string.edit)) }
+    }
+}
+
+private fun initials(name: String): String =
+    name.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }.ifEmpty { "?" }
+
+@Composable
+private fun ProviderForm(initial: Provider?, onSave: (Provider) -> Unit, onCancel: () -> Unit, onDelete: (() -> Unit)?) {
+    val layout = LocalAppLayout.current
+    var kind by remember { mutableStateOf(initial?.kind?.takeIf { it != ProviderKind.DEMO } ?: ProviderKind.XTREAM) }
+    var name by remember { mutableStateOf(initial?.name.orEmpty()) }
+    var url by remember { mutableStateOf(initial?.serverUrl.orEmpty()) }
+    var username by remember { mutableStateOf(initial?.username.orEmpty()) }
+    var password by remember { mutableStateOf(initial?.password.orEmpty()) }
+    var mac by remember { mutableStateOf(initial?.macAddress.orEmpty()) }
+    val macValid = MacAddress.isValid(mac)
+    val canSave = name.isNotBlank() && url.isNotBlank() &&
+        if (kind == ProviderKind.XTREAM) username.isNotBlank() && password.isNotBlank() else macValid
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(layout.gutter), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = kind == ProviderKind.XTREAM,
+                    onClick = { kind = ProviderKind.XTREAM },
+                    label = { Text(stringResource(R.string.kind_xtream)) },
+                )
+                FilterChip(
+                    selected = kind == ProviderKind.STALKER,
+                    onClick = { kind = ProviderKind.STALKER },
+                    label = { Text(stringResource(R.string.kind_stalker)) },
+                )
+            }
+        }
+        item { Field(name, { name = it }, R.string.provider_name) }
+        item { Field(url, { url = it.trim() }, R.string.server_url, KeyboardType.Uri) }
+        if (kind == ProviderKind.XTREAM) {
+            item { Field(username, { username = it.trim() }, R.string.username) }
+            item { Field(password, { password = it }, R.string.password, KeyboardType.Password, secret = true) }
+        } else {
+            item {
+                OutlinedTextField(
+                    value = mac,
+                    onValueChange = { mac = MacAddress.format(it) },
+                    label = { Text(stringResource(R.string.mac_address)) },
+                    isError = mac.isNotEmpty() && !macValid,
+                    supportingText = { if (mac.isNotEmpty() && !macValid) Text(stringResource(R.string.mac_invalid)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+                    modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(),
+                )
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button(
+                    enabled = canSave,
+                    onClick = {
+                        val base = initial ?: Provider(name = name, kind = kind, serverUrl = url)
+                        val provider = base.copy(
+                            name = name.trim(),
+                            kind = kind,
+                            serverUrl = url,
+                            username = username,
+                            password = password,
+                            macAddress = mac,
+                        )
+                        onSave(provider)
+                    },
+                ) { Text(stringResource(R.string.save)) }
+                TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
+                onDelete?.let { TextButton(onClick = it) { Text(stringResource(R.string.delete), color = Palette.AccentSoft) } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Field(value: String, onChange: (String) -> Unit, label: Int, type: KeyboardType = KeyboardType.Text, secret: Boolean = false) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        label = { Text(stringResource(label)) },
+        singleLine = true,
+        visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
+        keyboardOptions = KeyboardOptions(keyboardType = type),
+        modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(),
+    )
+}
+
+/** MAC addresses as portals expect them: `00:1A:79:AB:CD:EF`, formatted while typed. */
+object MacAddress {
+    private val valid = Regex("^([0-9A-F]{2}:){5}[0-9A-F]{2}$")
+
+    fun format(input: String): String = input.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }.take(12).chunked(2).joinToString(":")
+
+    fun isValid(mac: String) = valid.matches(mac)
+}

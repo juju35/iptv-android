@@ -214,7 +214,11 @@ class StalkerClient(private val provider: Provider) : IptvClient {
         ensureToken()
         val cmd = playbackRef.substringBefore(EPISODE_SEPARATOR)
         val episode = playbackRef.substringAfter(EPISODE_SEPARATOR, "").takeIf { it.isNotEmpty() }
-        val answer = if (episode == null) js(type, "create_link", "cmd" to cmd) else js(type, "create_link", "cmd" to cmd, "series" to episode)
+        val answer = if (episode == null) {
+            js(type, "create_link", "cmd" to cmd)
+        } else {
+            js(type, "create_link", "cmd" to cmd, "series" to episode)
+        }
         val raw = answer.obj()?.get("cmd").text()
             ?: throw IptvException("The portal gave no stream link")
         val address = raw.split(' ').firstOrNull { it.startsWith("http") } ?: throw IptvException("Unexpected stream link: $raw")

@@ -175,8 +175,14 @@ class StalkerClient(private val provider: Provider) : IptvClient {
         val seasonCmd = season["cmd"].text()
         if (inline.isNotEmpty() && !seasonCmd.isNullOrEmpty()) {
             return inline.map { episode ->
-                Episode(id = "$seasonId-$episode", title = "", season = number, number = episode, posterUrl = poster,
-                    playbackRef = "$seasonCmd$EPISODE_SEPARATOR$episode")
+                Episode(
+                    id = "$seasonId-$episode",
+                    title = "",
+                    season = number,
+                    number = episode,
+                    posterUrl = poster,
+                    playbackRef = "$seasonCmd$EPISODE_SEPARATOR$episode",
+                )
             }
         }
         return orderedList(seriesId, seasonId).mapIndexedNotNull { index, entry ->

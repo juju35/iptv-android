@@ -52,8 +52,14 @@ class DemoClient(private val provider: Provider) : IptvClient {
         item,
         (1..2).associateWith { season ->
             (1..6).map { number ->
-                Episode(id = "${item.id}-$season-$number", title = "Chapter $number", season = season, number = number,
-                    plot = "Episode $number of season $season.", playbackRef = "$season-$number")
+                Episode(
+                    id = "${item.id}-$season-$number",
+                    title = "Chapter $number",
+                    season = season,
+                    number = number,
+                    plot = "Episode $number of season $season.",
+                    playbackRef = "$season-$number",
+                )
             }
         },
     )

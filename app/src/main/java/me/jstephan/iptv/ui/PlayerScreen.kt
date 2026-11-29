@@ -1,10 +1,9 @@
-@file:OptIn(UnstableApi::class)
-
 package me.jstephan.iptv.ui
 
 import android.app.Activity
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
+import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -36,6 +35,7 @@ import me.jstephan.iptv.model.PlaybackRequest
  * Full-screen playback with Media3 (HLS, MPEG-TS, MP4, MKV). The provider's stream headers go with every request, the screen
  * stays on, and a Stalker portal hears from the box every 30 s so it doesn't cut the stream.
  */
+@OptIn(UnstableApi::class)
 @Composable
 fun PlayerScreen(request: PlaybackRequest, client: IptvClient?, onClose: () -> Unit) {
     val context = LocalContext.current

@@ -46,7 +46,7 @@ class ParsingTest {
     }
 
     @Test
-    fun searchForgivesAccentsSpacingAndOrder() = runBlocking {
+    fun searchForgivesAccentsSpacingAndOrder() = runBlocking<Unit> {
         val names = listOf("Spider-Man: No Way Home", "Pokémon", "L'Été meurtrier", "The Amazing Spider-Man")
         val index = SearchIndex.build(names.mapIndexed { i, name -> MediaItem("$i", MediaKind.MOVIE, name, playbackRef = "$i") })
         assertEquals("Pokémon", index.search("pokemon").single().name)
@@ -56,7 +56,7 @@ class ParsingTest {
     }
 
     @Test
-    fun catalogCacheRoundTrips() = runBlocking {
+    fun catalogCacheRoundTrips() = runBlocking<Unit> {
         val dir = Files.createTempDirectory("catalog").toFile()
         val cache = CatalogCache(dir)
         val item = MediaItem("p-movie-1", MediaKind.MOVIE, "Film", "http://x/p.jpg", listOf("2"), "1", "mkv", 7.5, "Plot", "2024", null)

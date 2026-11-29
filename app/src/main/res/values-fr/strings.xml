@@ -27,7 +27,7 @@
     <string name="cancel">Annuler</string>
     <string name="edit">Modifier</string>
     <string name="delete">Supprimer</string>
-    <string name="selected">Sélectionné</string>
+    <string name="provider_selected">Sélectionné</string>
     <string name="play">Lecture</string>
     <string name="back">Retour</string>
     <string name="season">Saison %1$d</string>

@@ -117,7 +117,7 @@ private fun ProviderRow(provider: Provider, isSelected: Boolean, onSelect: () ->
         }
         if (isSelected) Icon(
             painterResource(R.drawable.ic_check),
-            contentDescription = stringResource(R.string.selected),
+            contentDescription = stringResource(R.string.provider_selected),
             tint = Palette.AccentSoft,
         )
         TextButton(onClick = onEdit) { Text(stringResource(R.string.edit)) }

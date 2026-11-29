@@ -36,6 +36,7 @@ enum class Tab { HOME, MOVIES, SERIES, LIVE, SETTINGS }
 sealed interface CatalogState {
     data object NoProvider : CatalogState
     data object Loading : CatalogState
+
     /** [refreshing]: shown from the on-disk copy while the provider's lists download again. */
     data class Ready(val index: CatalogIndex, val refreshing: Boolean = false) : CatalogState
     data class Failed(val message: String) : CatalogState

@@ -30,7 +30,7 @@
     <string name="cancel">Cancel</string>
     <string name="edit">Edit</string>
     <string name="delete">Delete</string>
-    <string name="selected">Selected</string>
+    <string name="provider_selected">Selected</string>
     <string name="play">Play</string>
     <string name="back">Back</string>
     <string name="season">Season %1$d</string>

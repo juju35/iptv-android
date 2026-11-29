@@ -1,5 +1,6 @@
 package me.jstephan.iptv.data
 
+import com.google.gson.Strictness
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonToken
 
@@ -27,7 +28,7 @@ object JsonStream {
      * Anything else (a panel answering an error object, or nothing) yields no item.
      */
     fun objects(reader: JsonReader, path: List<String>, onItem: (Fields) -> Unit) {
-        reader.isLenient = true
+        reader.setStrictness(Strictness.LENIENT)
         if (!descend(reader, path)) return
         if (reader.peek() != JsonToken.BEGIN_ARRAY) return
         reader.beginArray()

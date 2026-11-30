@@ -49,6 +49,7 @@ fun SettingsScreen(model: AppViewModel) {
     val layout = LocalAppLayout.current
     val providers by model.providers.collectAsState()
     val selected by model.selected.collectAsState()
+    val guidePreferences by model.guidePreferences.collectAsState()
     var editing by remember { mutableStateOf<Provider?>(null) }
     var adding by remember { mutableStateOf(providers.isEmpty()) }
     val form = editing
@@ -88,6 +89,15 @@ fun SettingsScreen(model: AppViewModel) {
                 Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(stringResource(R.string.add_provider), modifier = Modifier.padding(start = 8.dp))
             }
+        }
+        item {
+            GuideSettingsSection(
+                preferences = guidePreferences,
+                guide = model.guide,
+                onChange = model::updateGuidePreferences,
+                onRefresh = { model.refreshGuide() },
+                modifier = Modifier.padding(top = 24.dp),
+            )
         }
     }
 }

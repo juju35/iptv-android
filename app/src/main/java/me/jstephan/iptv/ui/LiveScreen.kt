@@ -28,7 +28,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -45,7 +44,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import me.jstephan.iptv.AppViewModel
 import me.jstephan.iptv.R
-import me.jstephan.iptv.data.EpgStore
+import me.jstephan.iptv.data.GuideMerge
+import me.jstephan.iptv.data.GuideStore
 import me.jstephan.iptv.data.KindIndex
 import me.jstephan.iptv.model.EpgEntry
 import me.jstephan.iptv.model.MediaItem
@@ -63,7 +63,7 @@ fun LiveScreen(model: AppViewModel, index: KindIndex) {
     var categoryId by rememberSaveable { mutableStateOf(index.categories.firstOrNull()?.category?.id) }
     val channels = rememberResults(index, categoryId, query)
     val clock = rememberClock()
-    val epg = model.epg
+    val epg = model.guide
     if (!layout.isWide) {
         Column(Modifier.fillMaxSize()) {
             SearchField(
@@ -136,7 +136,7 @@ private fun ListEntry(name: String, count: Int, selected: Boolean, onClick: () -
 }
 
 @Composable
-private fun ChannelList(channels: List<MediaItem>, epg: EpgStore?, clock: Long, selectedId: String?, onClick: (MediaItem) -> Unit) {
+private fun ChannelList(channels: List<MediaItem>, epg: GuideStore?, clock: Long, selectedId: String?, onClick: (MediaItem) -> Unit) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(8.dp)) {
         items(channels, key = { it.id }, contentType = { "channel" }) { channel ->
             ChannelRow(channel, epg, clock, channel.id == selectedId, onClick = { onClick(channel) })
@@ -144,26 +144,20 @@ private fun ChannelList(channels: List<MediaItem>, epg: EpgStore?, clock: Long, 
     }
 }
 
-/** The guide of [channel], asked while the caller is composed (a row on screen), cancelled when it leaves. */
+/**
+ * [channel]'s programmes, its guides merged. While the caller is composed (a row on screen) its short guide is asked when the
+ * other guides have nothing on now; the request is cancelled when the row leaves.
+ */
 @Composable
-fun rememberGuide(channel: MediaItem, epg: EpgStore?, clock: Long): List<EpgEntry> {
-    val guide by produceState(initialValue = emptyList(), channel.id, epg) {
-        val store = epg ?: return@produceState
-        store.cached(channel)?.let { value = it }
-        value = store.guide(channel)
-    }
-    // Asked again once the last programme known has ended.
-    val ended = guide.isNotEmpty() && guide.last().endMillis <= clock
-    val refreshed by produceState(initialValue = guide, guide, ended) {
-        value = if (ended && epg != null) epg.guide(channel) else guide
-    }
-    return refreshed
+fun rememberGuide(channel: MediaItem, guide: GuideStore?, clock: Long): List<EpgEntry> {
+    LaunchedEffect(channel.id, guide, clock) { guide?.loadShortIfNeeded(channel) }
+    return guide?.entries(channel).orEmpty()
 }
 
 @Composable
-private fun ChannelRow(channel: MediaItem, epg: EpgStore?, clock: Long, selected: Boolean, onClick: () -> Unit) {
+private fun ChannelRow(channel: MediaItem, epg: GuideStore?, clock: Long, selected: Boolean, onClick: () -> Unit) {
     val guide = rememberGuide(channel, epg, clock)
-    val (now, after) = EpgStore.current(guide, clock)
+    val (now, after) = GuideMerge.schedule(guide, clock)
     Row(
         Modifier
             .fillMaxWidth()
@@ -198,9 +192,9 @@ private fun ChannelRow(channel: MediaItem, epg: EpgStore?, clock: Long, selected
 }
 
 @Composable
-private fun ChannelPanel(channel: MediaItem, epg: EpgStore?, clock: Long, onPlay: () -> Unit, modifier: Modifier) {
+private fun ChannelPanel(channel: MediaItem, epg: GuideStore?, clock: Long, onPlay: () -> Unit, modifier: Modifier) {
     val guide = rememberGuide(channel, epg, clock)
-    val (now, after) = EpgStore.current(guide, clock)
+    val (now, after) = GuideMerge.schedule(guide, clock)
     Column(modifier.fillMaxHeight().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(18.dp)).background(Palette.Surface)) {
             Artwork(channel.posterUrl, channel.name, Modifier.fillMaxSize().padding(32.dp), ContentScale.Fit)

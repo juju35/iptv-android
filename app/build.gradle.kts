@@ -7,7 +7,7 @@ plugins {
 }
 
 // The one place to bump before a release: versionCode follows (1.2.3 -> 10203).
-val appVersion = "0.1.0"
+val appVersion = "0.2.0"
 
 android {
     namespace = "me.jstephan.iptv"
@@ -99,6 +99,8 @@ dependencies {
     implementation(libs.okhttp)
     // Only its streaming JsonReader: catalogs of 100,000 entries are read without building a JSON tree.
     implementation(libs.gson)
+    // The fallback guide is served as .xz (100 MB of XML unpacked): read as a stream.
+    implementation(libs.xz)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     implementation(libs.media3.exoplayer)

@@ -19,7 +19,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import me.jstephan.iptv.data.CatalogCache
 import me.jstephan.iptv.data.CatalogIndex
-import me.jstephan.iptv.data.EpgStore
+import me.jstephan.iptv.data.GuidePreferences
+import me.jstephan.iptv.data.GuideSettings
+import me.jstephan.iptv.data.GuideStore
 import me.jstephan.iptv.data.IptvClient
 import me.jstephan.iptv.data.ProviderStore
 import me.jstephan.iptv.data.attempt
@@ -46,6 +48,10 @@ sealed interface CatalogState {
 class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val store = ProviderStore(application)
     private val cache = CatalogCache(application.cacheDir)
+    private val guideSettings = GuideSettings(application)
+
+    val guidePreferences: StateFlow<GuidePreferences> =
+        guideSettings.preferences.stateIn(viewModelScope, SharingStarted.Eagerly, GuidePreferences())
     private var demo: Provider? = null
 
     val providers: StateFlow<List<Provider>> = store.providers.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -73,12 +79,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     var client: IptvClient? = null
         private set
 
-    var epg: EpgStore? = null
+    var guide: GuideStore? = null
         private set
 
     private var loading: Job? = null
 
     init {
+        viewModelScope.launch {
+            // A changed guide setting applies at once (a guide turned off is dropped, a new source loaded).
+            guidePreferences.collect { refreshGuide(force = false) }
+        }
         viewModelScope.launch {
             // The stored providers, not `selected`'s initial null: no "add a provider" flash before they're read.
             selectedFlow.collect { provider -> load(provider) }
@@ -100,18 +110,19 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         details.clear()
         if (provider == null) {
             client = null
-            epg = null
+            guide = null
             catalog = CatalogState.NoProvider
             return
         }
         val client = IptvClient.forProvider(provider).also { client = it }
-        epg = EpgStore(client)
+        val guide = GuideStore(viewModelScope, provider, client, getApplication<Application>().cacheDir).also { guide = it }
         catalog = CatalogState.Loading
         loading = viewModelScope.launch {
             // The copy on disk first: the lists show at once, then update when the provider has answered.
             val cached = if (provider.kind == ProviderKind.DEMO) null else cache.load(provider.id)
             if (cached != null && !cached.catalog.isEmpty) {
                 catalog = CatalogState.Ready(CatalogIndex.build(cached.catalog), refreshing = true)
+                guide.refresh(cached.catalog.items(MediaKind.LIVE), guidePreferences.value)
             }
             val fresh = attempt {
                 client.authenticate()
@@ -121,6 +132,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             catalog = when {
                 freshCatalog != null && !freshCatalog.isEmpty -> {
                     if (provider.kind != ProviderKind.DEMO) launch { cache.save(provider.id, freshCatalog) }
+                    if (cached == null) guide.refresh(freshCatalog.items(MediaKind.LIVE), guidePreferences.value)
                     CatalogState.Ready(CatalogIndex.build(freshCatalog))
                 }
                 cached != null && !cached.catalog.isEmpty -> CatalogState.Ready(CatalogIndex.build(cached.catalog))
@@ -135,6 +147,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val categories = kinds.map { kind -> async { kind to attempt { client.categories(kind) }.getOrDefault(emptyList()) } }
         val items = kinds.map { kind -> async { kind to attempt { client.items(kind) }.getOrDefault(emptyList()) } }
         Catalog(categories.awaitAll().toMap(), items.awaitAll().toMap())
+    }
+
+    /** The guide again, from the cache while it's fresh unless [force]. */
+    fun refreshGuide(force: Boolean = true) {
+        val ready = catalog as? CatalogState.Ready ?: return
+        guide?.refresh(ready.index[MediaKind.LIVE].items, guidePreferences.value, force)
+    }
+
+    fun updateGuidePreferences(preferences: GuidePreferences) {
+        viewModelScope.launch { guideSettings.update(preferences) }
     }
 
     fun saveProvider(provider: Provider) {
@@ -165,15 +187,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         return true
     }
 
-    fun play(item: MediaItem, subtitle: String? = null) = start(item.name, subtitle, item.kind == MediaKind.LIVE) { it.streamUrl(item) }
+    fun play(item: MediaItem, subtitle: String? = null) =
+        start(item.name, subtitle, item.takeIf { it.kind == MediaKind.LIVE }) { it.streamUrl(item) }
 
-    fun play(series: MediaItem, episode: Episode, subtitle: String) = start(series.name, subtitle, false) { it.episodeUrl(episode) }
+    fun play(series: MediaItem, episode: Episode, subtitle: String) = start(series.name, subtitle, null) { it.episodeUrl(episode) }
 
-    private fun start(title: String, subtitle: String?, isLive: Boolean, url: suspend (IptvClient) -> String) {
+    private fun start(title: String, subtitle: String?, channel: MediaItem?, url: suspend (IptvClient) -> String) {
         val client = client ?: return
         viewModelScope.launch {
             attempt { url(client) }
-                .onSuccess { playback = PlaybackRequest(it, title, client.streamHeaders, isLive, subtitle) }
+                .onSuccess { playback = PlaybackRequest(it, title, client.streamHeaders, channel, subtitle) }
                 .onFailure { message = it.message ?: it.javaClass.simpleName }
         }
     }

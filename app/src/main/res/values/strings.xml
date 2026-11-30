@@ -41,4 +41,19 @@
     <string name="next_programme">Next %1$s · %2$s</string>
     <string name="no_results">No results</string>
     <string name="playback_error">Playback failed: %1$s</string>
+    <string name="guide_title">Programme guide</string>
+    <string name="guide_lifetime">Whole guide kept for</string>
+    <string name="guide_off">Off</string>
+    <string name="guide_hours">%1$d h</string>
+    <string name="guide_one_day">1 day</string>
+    <string name="guide_three_days">3 days</string>
+    <string name="fallback_title">Fallback guide</string>
+    <string name="fallback_help">Fills the hours your provider\'s guide leaves empty, never replaces it.</string>
+    <string name="fallback_complete">xmltvfr.fr · Complete</string>
+    <string name="fallback_france">xmltvfr.fr · France</string>
+    <string name="fallback_tnt">xmltvfr.fr · TNT</string>
+    <string name="fallback_custom">Custom XMLTV address</string>
+    <string name="guide_updated">Updated %1$s</string>
+    <string name="guide_loading">Downloading the guide…</string>
+    <string name="guide_refresh">Refresh the guide</string>
 </resources>

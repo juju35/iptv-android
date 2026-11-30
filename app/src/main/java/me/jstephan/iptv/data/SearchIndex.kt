@@ -54,13 +54,16 @@ class SearchIndex private constructor(private val items: List<MediaItem>, privat
             return SearchIndex(items, texts)
         }
 
+        /** Lowercased, without accents, ligatures spelled out; punctuation kept. */
+        fun normalizeKeepingPunctuation(text: String): String = Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD)
+            .replace(diacritics, "")
+            .replace("œ", "oe")
+            .replace("æ", "ae")
+            .replace("ß", "ss")
+
         /** Lowercased, without accents, ligatures spelled out, every run of other characters a single space. */
         fun normalize(text: String): String {
-            val folded = Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD)
-                .replace(diacritics, "")
-                .replace("œ", "oe")
-                .replace("æ", "ae")
-                .replace("ß", "ss")
+            val folded = normalizeKeepingPunctuation(text)
             val result = StringBuilder(folded.length)
             var pendingSpace = false
             for (char in folded) {

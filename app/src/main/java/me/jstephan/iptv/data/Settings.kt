@@ -1,0 +1,52 @@
+package me.jstephan.iptv.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+/** The app's settings file, on the device. */
+internal val Context.settings: DataStore<Preferences> by preferencesDataStore(name = "settings")
+
+/** How the programme guide is fetched. */
+data class GuidePreferences(
+    /** How long the provider's whole guide is used before downloading it again; 0 turns it off (short guides only). */
+    val lifetimeHours: Int = 12,
+    val fallback: FallbackSource = FallbackSource.COMPLETE,
+    val customUrl: String = "",
+) {
+    companion object {
+        val lifetimes = listOf(0, 3, 6, 12, 24, 72)
+    }
+}
+
+class GuideSettings(context: Context) {
+    private val store = context.applicationContext.settings
+
+    val preferences: Flow<GuidePreferences> = store.data.map { values ->
+        GuidePreferences(
+            lifetimeHours = values[LIFETIME] ?: GuidePreferences().lifetimeHours,
+            fallback = FallbackSource.of(values[FALLBACK]),
+            customUrl = values[CUSTOM_URL].orEmpty(),
+        )
+    }
+
+    suspend fun update(preferences: GuidePreferences) {
+        store.edit {
+            it[LIFETIME] = preferences.lifetimeHours
+            it[FALLBACK] = preferences.fallback.key
+            it[CUSTOM_URL] = preferences.customUrl
+        }
+    }
+
+    private companion object {
+        val LIFETIME = intPreferencesKey("guide_lifetime_hours")
+        val FALLBACK = stringPreferencesKey("guide_fallback_source")
+        val CUSTOM_URL = stringPreferencesKey("guide_fallback_custom_url")
+    }
+}

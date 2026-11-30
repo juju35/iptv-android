@@ -1,5 +1,7 @@
 package me.jstephan.iptv.data
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import me.jstephan.iptv.model.Category
@@ -13,6 +15,7 @@ import me.jstephan.iptv.model.SeriesDetail
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
+import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.CodingErrorAction
@@ -165,8 +168,26 @@ class XtreamClient(private val provider: Provider) : IptvClient {
         .build()
         .toString()
 
-    override suspend fun shortEpg(channel: MediaItem): List<EpgEntry> =
-        api("get_short_epg", "stream_id" to channel.playbackRef, "limit" to "10").obj()?.get("epg_listings").objects().mapNotNull { entry ->
+    /** Set once `get_simple_data_table` answers nothing: not asked again for this client. */
+    @Volatile
+    private var dayTableUnavailable = false
+
+    /**
+     * The next programmes (`get_short_epg`), and the day's table (`get_simple_data_table`, 6 h back to 24 h ahead) when the
+     * panel has one: it often still lists the programme on now, which the short guide has dropped.
+     */
+    override suspend fun shortEpg(channel: MediaItem): List<EpgEntry> {
+        val upcoming = listings("get_short_epg", "stream_id" to channel.playbackRef, "limit" to "10")
+        if (dayTableUnavailable) return upcoming
+        val table = attempt { listings("get_simple_data_table", "stream_id" to channel.playbackRef) }.getOrDefault(emptyList())
+        if (table.isEmpty()) dayTableUnavailable = true
+        val now = System.currentTimeMillis()
+        val day = table.filter { it.endMillis > now - 6 * HOUR && it.startMillis < now + 24 * HOUR }
+        return day.ifEmpty { upcoming }
+    }
+
+    private suspend fun listings(action: String, vararg extra: Pair<String, String>): List<EpgEntry> =
+        api(action, *extra).obj()?.get("epg_listings").objects().mapNotNull { entry ->
             val start = entry["start_timestamp"].double() ?: return@mapNotNull null
             val end = entry["stop_timestamp"].double() ?: return@mapNotNull null
             EpgEntry(
@@ -176,6 +197,44 @@ class XtreamClient(private val provider: Provider) : IptvClient {
                 description = decoded(entry["description"].text())?.takeIf { it.isNotBlank() },
             )
         }
+
+    /** The panel's XMLTV guide (`xmltv.php`), streamed, matched to channels through their `epg_channel_id`. */
+    override suspend fun fullGuide(channels: List<MediaItem>, now: Long): Guide? {
+        val byGuideId = HashMap<String, MutableList<String>>()
+        channels.forEach { channel -> channel.epgChannelId?.let { byGuideId.getOrPut(it.lowercase()) { ArrayList(1) } += channel.id } }
+        if (byGuideId.isEmpty()) return emptyMap()
+        val url = baseUrl.newBuilder()
+            .addPathSegment("xmltv.php")
+            .addQueryParameter("username", provider.username)
+            .addQueryParameter("password", provider.password)
+            .build()
+        val request = Request.Builder().url(url).header("User-Agent", Http.USER_AGENT).build()
+        return withContext(Dispatchers.IO) {
+            Http.client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) throw IptvException("HTTP ${response.code}")
+                val guide = HashMap<String, MutableList<EpgEntry>>()
+                val handler = object : XmltvReader.Handler {
+                    override fun wants(channel: String) = channel.lowercase() in byGuideId
+
+                    override fun programme(channel: String, startMillis: Long, stopMillis: Long, title: String, description: String?) {
+                        if (stopMillis <= now - 6 * HOUR || startMillis >= now + 36 * HOUR) return
+                        val entry = EpgEntry(title, startMillis, stopMillis, description)
+                        byGuideId[channel.lowercase()]?.forEach { guide.getOrPut(it) { ArrayList() } += entry }
+                    }
+                }
+                try {
+                    XmltvReader(response.body.charStream()).read(handler)
+                } catch (error: IOException) {
+                    if (guide.isEmpty()) throw error
+                }
+                guide.mapValues { (_, entries) -> entries.sortedBy { it.startMillis } }
+            }
+        }
+    }
+
+    private companion object {
+        const val HOUR = 3_600_000L
+    }
 
     private fun summary(info: JsonObject): String? = info["plot"].meaningful() ?: info["description"].meaningful()
 

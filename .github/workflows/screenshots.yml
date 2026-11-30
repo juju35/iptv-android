@@ -106,13 +106,14 @@ jobs:
         run: |
           python3 -m pip install --quiet --break-system-packages pillow
           apk=$(ls app/build/outputs/apk/debug/*-${{ matrix.abi }}-debug.apk | head -1)
-          .github/scripts/screenshots.sh "$apk" screenshots ${{ matrix.name }}
+          # A folder of their own: screenshots/ holds the other devices' committed ones, which mustn't travel with these.
+          .github/scripts/screenshots.sh "$apk" shots ${{ matrix.name }}
       - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: screenshots-${{ matrix.name }}
           path: |
-            screenshots/
+            shots/
             emulator.log
           if-no-files-found: ignore
 
@@ -139,7 +140,7 @@ jobs:
       - uses: actions/download-artifact@v5
         with:
           pattern: screenshots-*
-          path: shots
+          path: artifacts
           merge-multiple: true
       - name: Commit
         env:
@@ -148,7 +149,7 @@ jobs:
         run: |
           python3 -m pip install --quiet --break-system-packages pillow
           mkdir -p screenshots
-          for f in shots/screenshots/*.png; do
+          for f in artifacts/shots/*.png; do
             # Only whole images: a damaged one stays as committed.
             if python3 -c "import sys; from PIL import Image; Image.open(sys.argv[1]).load()" "$f"; then
               echo "$(basename "$f") $(sha256sum "$f" | cut -c1-12)"

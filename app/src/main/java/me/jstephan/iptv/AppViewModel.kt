@@ -38,6 +38,7 @@ import me.jstephan.iptv.model.PlaybackRequest
 import me.jstephan.iptv.model.ProgressContext
 import me.jstephan.iptv.model.Provider
 import me.jstephan.iptv.model.ProviderKind
+import me.jstephan.iptv.player.CastController
 
 enum class Tab { HOME, MOVIES, SERIES, LIVE, SETTINGS }
 
@@ -64,6 +65,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Providers, settings, lists and progress through the Google account; off in the demo. */
     val sync = GoogleSync(application, viewModelScope, progressStore, isPaused = { demo != null })
+
+    /** A connected Chromecast plays what's chosen instead of this device. */
+    val cast = CastController()
 
     val providers: StateFlow<List<Provider>> = store.providers.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
@@ -101,6 +105,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun index(catalog: Catalog, provider: Provider) = CatalogIndex.build(catalog, settings.organize.value, provider.id)
 
     init {
+        cast.start(application)
         viewModelScope.launch {
             progressStore.load()
             sync.start()
@@ -252,14 +257,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun playNextEpisode() {
         val (series, episodes) = episodeQueue ?: return stopPlayback()
-        val current = playback?.progress?.episodeId
+        val current = (playback ?: cast.current)?.progress?.episodeId
         val next = episodes.getOrNull(episodes.indexOfFirst { it.id == current } + 1) ?: return stopPlayback()
         play(series, next, episodes, fromStart = true)
     }
 
     /** The channel [step] places away in the list it was picked from (wrapping around). */
     fun zap(step: Int) {
-        val current = playback?.channel ?: return
+        val current = (playback ?: cast.current)?.channel ?: return
         val queue = liveQueue.ifEmpty { return }
         val index = queue.indexOfFirst { it.id == current.id }
         play(queue[Math.floorMod(index + step, queue.size)])
@@ -279,7 +284,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             attempt { url(client) }
                 .onSuccess {
                     val vlcUrl = EncryptedDns.playableByVlc(it).takeIf { address -> address != it }
-                    playback = PlaybackRequest(it, title, client.streamHeaders, channel, subtitle, startAt, context, nextLabel, vlcUrl)
+                    val request = PlaybackRequest(it, title, client.streamHeaders, channel, subtitle, startAt, context, nextLabel, vlcUrl)
+                    if (!cast.load(request)) playback = request
                 }
                 .onFailure { message = it.message ?: it.javaClass.simpleName }
         }
@@ -303,6 +309,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 ),
             )
         }
+    }
+
+    /** A Chromecast connected while playing here: it goes on there, where it was. */
+    fun castFromPlayer(request: PlaybackRequest, positionMillis: Long) {
+        if (cast.load(request.copy(startPositionMillis = if (request.isLive) 0 else positionMillis))) stopPlayback()
     }
 
     fun stopPlayback() {

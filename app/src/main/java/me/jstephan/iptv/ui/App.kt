@@ -93,14 +93,19 @@ private fun Screens(model: AppViewModel, layout: AppLayout) {
     if (layout.usesRail) {
         Row(Modifier.fillMaxSize().safeDrawingPadding()) {
             Rail(model.tab, layout.isTv) { model.tab = it }
-            Content(model, Modifier.weight(1f))
+            Column(Modifier.weight(1f)) {
+                Content(model, Modifier.weight(1f))
+                CastBar(model)
+            }
         }
     } else {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Content(model, Modifier.weight(1f))
+            CastBar(model)
             BottomBar(model.tab) { model.tab = it }
         }
     }
+    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(4.dp), contentAlignment = Alignment.TopEnd) { CastButton(model.cast) }
     MessageSnackbar(model)
 }
 

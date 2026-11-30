@@ -2,13 +2,14 @@ package me.jstephan.iptv
 
 import android.content.pm.PackageManager
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.fragment.app.FragmentActivity
 import me.jstephan.iptv.ui.IptvApp
 
-class MainActivity : ComponentActivity() {
+/** A FragmentActivity for the Cast button's device picker. */
+class MainActivity : FragmentActivity() {
     private val model: AppViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {

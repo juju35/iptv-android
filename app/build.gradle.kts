@@ -7,7 +7,7 @@ plugins {
 }
 
 // The one place to bump before a release: versionCode follows (1.2.3 -> 10203).
-val appVersion = "0.6.0"
+val appVersion = "0.7.0"
 
 android {
     namespace = "me.jstephan.iptv"
@@ -107,6 +107,9 @@ dependencies {
     implementation(libs.coroutines.android)
     implementation(libs.coroutines.play.services)
     implementation(libs.play.services.auth)
+    implementation(libs.cast.framework)
+    implementation(libs.mediarouter)
+    implementation(libs.appcompat)
     implementation(libs.serialization.json)
     implementation(libs.datastore.preferences)
     implementation(libs.okhttp)

@@ -80,6 +80,8 @@ fun PlayerScreen(model: AppViewModel, request: PlaybackRequest) {
         if (useVlc) VlcEngine(context, start) else Media3Engine(context, start)
     }
     EngineLifecycle(model, request, engine)
+    // A Chromecast picked while playing: it goes on there, where it was.
+    LaunchedEffect(model.cast.isConnected) { if (model.cast.isConnected) model.castFromPlayer(request, engine.positionMillis) }
     LaunchedEffect(engine.failure) {
         val failure = engine.failure ?: return@LaunchedEffect
         if (!useVlc) {
@@ -226,12 +228,17 @@ private fun Overlay(model: AppViewModel, request: PlaybackRequest, engine: Playb
                 .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.75f), Color.Transparent)))
                 .padding(horizontal = 24.dp, vertical = 20.dp),
         ) {
-            val channel = request.channel
-            if (channel != null) {
-                LiveInfo(channel, model.guide)
-            } else {
-                Text(request.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
-                request.subtitle?.let { Text(it, color = Palette.TextDim) }
+            Row(verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f)) {
+                    val channel = request.channel
+                    if (channel != null) {
+                        LiveInfo(channel, model.guide)
+                    } else {
+                        Text(request.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
+                        request.subtitle?.let { Text(it, color = Palette.TextDim) }
+                    }
+                }
+                CastButton(model.cast)
             }
         }
         CenterButtons(model, request, engine, onPoke)

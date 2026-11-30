@@ -53,4 +53,20 @@
     <string name="guide_updated">Mis à jour %1$s</string>
     <string name="guide_loading">Téléchargement du guide…</string>
     <string name="guide_refresh">Actualiser le guide</string>
+    <string name="pause">Pause</string>
+    <string name="rewind">Reculer de 10 s</string>
+    <string name="forward">Avancer de 10 s</string>
+    <string name="next_episode">Épisode suivant</string>
+    <string name="channels">Chaînes</string>
+    <string name="previous_channel">Chaîne précédente</string>
+    <string name="next_channel">Chaîne suivante</string>
+    <string name="audio_delay">Décalage audio</string>
+    <string name="player_title">Lecteur</string>
+    <string name="engine_auto">Automatique (Media3, VLC si besoin)</string>
+    <string name="engine_vlc">Toujours VLC (décalage audio)</string>
+    <string name="resume">Reprendre</string>
+    <string name="from_start">Depuis le début</string>
+    <string name="continue_watching">Reprendre</string>
+    <string name="minutes_left">reste %1$d min</string>
+    <string name="watched">Vu</string>
 </resources>

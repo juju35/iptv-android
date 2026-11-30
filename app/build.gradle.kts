@@ -7,7 +7,7 @@ plugins {
 }
 
 // The one place to bump before a release: versionCode follows (1.2.3 -> 10203).
-val appVersion = "0.2.0"
+val appVersion = "0.3.0"
 
 android {
     namespace = "me.jstephan.iptv"
@@ -107,6 +107,8 @@ dependencies {
     implementation(libs.media3.exoplayer.hls)
     implementation(libs.media3.datasource.okhttp)
     implementation(libs.media3.ui)
+    // Streams Media3 can't play (some MPEG-TS, codecs), and audio delay: VLC.
+    implementation(libs.libvlc)
     testImplementation(libs.junit)
     detektPlugins(libs.detekt.formatting)
 }

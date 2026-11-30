@@ -65,7 +65,7 @@ fun IptvApp(model: AppViewModel, isTv: Boolean) {
             CompositionLocalProvider(LocalAppLayout provides layout) {
                 val playback = model.playback
                 if (playback != null) {
-                    PlayerScreen(playback, model.client, model.guide, onClose = model::stopPlayback)
+                    PlayerScreen(model, playback)
                 } else {
                     Screens(model, layout)
                 }
@@ -142,7 +142,7 @@ private fun Content(model: AppViewModel, modifier: Modifier) {
                 val detail = model.details.lastOrNull()
                 when {
                     detail != null -> DetailScreen(model, detail)
-                    model.tab == Tab.HOME -> HomeScreen(state.index, onOpen = model::open)
+                    model.tab == Tab.HOME -> HomeScreen(state.index, model.progressStore.continueWatching(), onOpen = model::open)
                     model.tab == Tab.MOVIES -> BrowseScreen(state.index[MediaKind.MOVIE], onOpen = model::open)
                     model.tab == Tab.SERIES -> BrowseScreen(state.index[MediaKind.SERIES], onOpen = model::open)
                     model.tab == Tab.LIVE -> LiveScreen(model, state.index[MediaKind.LIVE])

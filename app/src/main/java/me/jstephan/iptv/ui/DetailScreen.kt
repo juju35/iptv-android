@@ -25,7 +25,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,6 +47,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.jstephan.iptv.AppViewModel
 import me.jstephan.iptv.R
+import me.jstephan.iptv.data.PlaybackProgress
+import me.jstephan.iptv.data.ProgressStore
 import me.jstephan.iptv.data.attempt
 import me.jstephan.iptv.model.Episode
 import me.jstephan.iptv.model.MediaItem
@@ -79,9 +83,10 @@ fun DetailScreen(model: AppViewModel, item: MediaItem) {
                 item(key = "loading") { Box(Modifier.fillMaxWidth().padding(32.dp), Alignment.Center) { CircularProgressIndicator() } }
             } else {
                 item(key = "seasons") { SeasonChips(detail.seasons.keys.toList(), season) { season = it } }
+                val episodes = detail.seasons.values.flatten()
                 items(detail.seasons[season].orEmpty(), key = { it.id }) { episode ->
-                    val label = episodeLabel(episode)
-                    EpisodeRow(episode) { model.play(item, episode, label) }
+                    val progress = model.progress[PlaybackProgress.episodeKey(item, episode.id)]
+                    EpisodeRow(episode, progress) { model.play(item, episode, episodes) }
                 }
             }
         }
@@ -122,21 +127,50 @@ private fun Facts(item: MediaItem) {
     if (facts.isNotEmpty()) Text(facts.joinToString("   "), color = Palette.TextDim, style = MaterialTheme.typography.bodyMedium)
 }
 
+/**
+ * Play, or Resume where it was left (with "From the beginning" beside it). A series resumes its latest episode in progress,
+ * else plays the one after the last watched, else the first.
+ */
 @Composable
 private fun PlayButton(item: MediaItem, series: SeriesDetail?, model: AppViewModel) {
-    val first = series?.seasons?.values?.firstOrNull()?.firstOrNull()
-    if (item.kind == MediaKind.SERIES && first == null) return
-    val label = first?.let { episodeLabel(it) }
+    val episodes = series?.seasons?.values?.flatten().orEmpty()
+    if (item.kind == MediaKind.SERIES && episodes.isEmpty()) return
+    val target = if (item.kind == MediaKind.SERIES) nextEpisode(item, episodes, model.progress) else null
+    val key = target?.let { PlaybackProgress.episodeKey(item, it.id) } ?: PlaybackProgress.movieKey(item)
+    val progress = model.progress[key]?.takeIf { it.isResumable && it.positionMillis > ProgressStore.MIN_RESUME_MILLIS }
+    val play = { fromStart: Boolean ->
+        if (target != null) model.play(item, target, episodes, fromStart) else model.play(item, fromStart = fromStart)
+    }
+    val minutesLeft = progress?.let { ((it.durationMillis - it.positionMillis) / 60_000).toInt().coerceAtLeast(1) }
+    val label = listOfNotNull(
+        stringResource(if (progress != null) R.string.resume else R.string.play),
+        target?.let { model.episodeLabel(it) },
+        minutesLeft?.let { stringResource(R.string.minutes_left, it) },
+    ).joinToString(" · ")
     Button(
-        onClick = { if (first != null && label != null) model.play(item, first, label) else model.play(item) },
+        onClick = { play(false) },
         colors = ButtonDefaults.buttonColors(containerColor = Palette.Text, contentColor = Palette.Background),
         modifier = Modifier.fillMaxWidth().height(52.dp),
     ) {
         Icon(painterResource(R.drawable.ic_play), contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(10.dp))
-        val play = stringResource(R.string.play)
-        Text(if (label != null) "$play · $label" else play, fontWeight = FontWeight.Bold)
+        Text(label, fontWeight = FontWeight.Bold)
     }
+    if (progress != null) {
+        LinearProgressIndicator(progress = { progress.fraction }, modifier = Modifier.fillMaxWidth())
+        OutlinedButton(onClick = { play(true) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.from_start)) }
+    }
+}
+
+/** The episode in progress watched last, else the one after the last finished, else the first. */
+private fun nextEpisode(series: MediaItem, episodes: List<Episode>, progress: Map<String, PlaybackProgress>): Episode {
+    val entries = episodes.mapNotNull { episode -> progress[PlaybackProgress.episodeKey(series, episode.id)]?.let { episode to it } }
+    entries.filter { it.second.isResumable && it.second.positionMillis > ProgressStore.MIN_RESUME_MILLIS }
+        .maxByOrNull { it.second.updatedAtMillis }
+        ?.let { return it.first }
+    val lastWatched = entries.filter { it.second.isFinished }.maxByOrNull { it.second.updatedAtMillis }?.first
+    val index = lastWatched?.let { episodes.indexOf(it) + 1 } ?: 0
+    return episodes.getOrNull(index) ?: episodes.first()
 }
 
 @Composable
@@ -157,7 +191,7 @@ private fun SeasonChips(seasons: List<Int>, selected: Int?, onSelect: (Int) -> U
 }
 
 @Composable
-private fun EpisodeRow(episode: Episode, onClick: () -> Unit) {
+private fun EpisodeRow(episode: Episode, progress: PlaybackProgress?, onClick: () -> Unit) {
     val layout = LocalAppLayout.current
     Row(
         Modifier
@@ -171,6 +205,12 @@ private fun EpisodeRow(episode: Episode, onClick: () -> Unit) {
     ) {
         Box(Modifier.width(128.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(10.dp)).background(Palette.Surface)) {
             Artwork(episode.posterUrl, episodeTitle(episode), Modifier.fillMaxSize())
+            if (progress != null && !progress.isFinished) {
+                LinearProgressIndicator(
+                    progress = { progress.fraction },
+                    modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp),
+                )
+            }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
@@ -179,6 +219,9 @@ private fun EpisodeRow(episode: Episode, onClick: () -> Unit) {
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (progress?.isFinished == true) {
+                Text("✓ ${stringResource(R.string.watched)}", style = MaterialTheme.typography.labelSmall, color = Palette.AccentSoft)
+            }
             episode.plot?.let {
                 Text(
                     it,
@@ -196,5 +239,3 @@ private fun EpisodeRow(episode: Episode, onClick: () -> Unit) {
 @Composable
 private fun episodeTitle(episode: Episode): String = episode.title.ifEmpty { stringResource(R.string.episode_number, episode.number) }
 
-@Composable
-private fun episodeLabel(episode: Episode): String = stringResource(R.string.episode_line, episode.season, episode.number)

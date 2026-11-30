@@ -73,7 +73,7 @@ fun LiveScreen(model: AppViewModel, index: KindIndex) {
                 Modifier.padding(start = layout.gutter, end = layout.gutter, top = 12.dp),
             )
             CategoryChips(index.categories, categoryId, onSelect = { categoryId = it })
-            ChannelList(channels, epg, clock, selectedId = null, onClick = { model.play(it) })
+            ChannelList(channels, epg, clock, selectedId = null, onClick = { model.play(it, channels) })
         }
         return
     }
@@ -92,10 +92,12 @@ fun LiveScreen(model: AppViewModel, index: KindIndex) {
                 stringResource(R.string.search_channels),
                 Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp),
             )
-            ChannelList(channels, epg, clock, selected?.id, onClick = { if (selected?.id == it.id) model.play(it) else selected = it })
+            ChannelList(channels, epg, clock, selected?.id) { channel ->
+                if (selected?.id == channel.id) model.play(channel, channels) else selected = channel
+            }
         }
         selected?.let { channel ->
-            ChannelPanel(channel, epg, clock, onPlay = { model.play(channel) }, modifier = Modifier.weight(1f))
+            ChannelPanel(channel, epg, clock, onPlay = { model.play(channel, channels) }, modifier = Modifier.weight(1f))
         }
     }
 }
@@ -155,7 +157,7 @@ fun rememberGuide(channel: MediaItem, guide: GuideStore?, clock: Long): List<Epg
 }
 
 @Composable
-private fun ChannelRow(channel: MediaItem, epg: GuideStore?, clock: Long, selected: Boolean, onClick: () -> Unit) {
+internal fun ChannelRow(channel: MediaItem, epg: GuideStore?, clock: Long, selected: Boolean, onClick: () -> Unit) {
     val guide = rememberGuide(channel, epg, clock)
     val (now, after) = GuideMerge.schedule(guide, clock)
     Row(

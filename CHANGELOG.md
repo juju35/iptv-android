@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0
+
+### Features
+- The player has its own controls, the same with both engines: play / pause, 10 s back and forward, a scrub bar that moves while dragged and seeks when let go, and the time left. They hide after 4 s and come back with a tap or any key on the remote.
+- Media3 plays first; a stream it can't play goes to VLC where it stopped. Settings › Player can keep VLC for everything, which brings an audio delay from −1 to +1 s in steps of 50 ms.
+- Live TV: up / down on the remote (or Channel +/-) zap through the list the channel was picked from, the list of channels opens over the video, and the guide shows over the controls.
+- Films and episodes remember where they were left (saved every 10 s): Resume, with the time left, and From the beginning; a series resumes its episode in progress, else plays the one after the last watched. Episodes show their progress or a Watched checkmark; the last 30 s count as watched.
+- Next episode offered 30 s before the end, and played when the episode ends.
+- Continue watching on Home, with how far each film or series has gone.
+- Playback pauses when the app goes to the background; Stalker portals still hear from the box every 30 s.
+
 ## 0.2.0
 
 ### Features

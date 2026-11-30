@@ -40,6 +40,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import me.jstephan.iptv.AppViewModel
 import me.jstephan.iptv.R
+import me.jstephan.iptv.data.PlayerEngine
 import me.jstephan.iptv.model.Provider
 import me.jstephan.iptv.model.ProviderKind
 
@@ -98,6 +99,20 @@ fun SettingsScreen(model: AppViewModel) {
                 onRefresh = { model.refreshGuide() },
                 modifier = Modifier.padding(top = 24.dp),
             )
+        }
+        item {
+            Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.player_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PlayerEngine.entries.forEach { engine ->
+                        FilterChip(
+                            selected = model.playerEngine == engine,
+                            onClick = { model.setPlayerEngine(engine) },
+                            label = { Text(stringResource(if (engine == PlayerEngine.VLC) R.string.engine_vlc else R.string.engine_auto)) },
+                        )
+                    }
+                }
+            }
         }
     }
 }

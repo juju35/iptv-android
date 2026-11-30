@@ -7,7 +7,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SyncTest {
-    private val home = Provider(id = "a", name = "Home", kind = ProviderKind.XTREAM, serverUrl = "http://a", username = "u")
+    private val home = Provider(
+        id = "a",
+        name = "Home",
+        kind = ProviderKind.XTREAM,
+        serverUrl = "http://a",
+        username = "u",
+    )
     private val box = Provider(
         id = "b",
         name = "Box",
@@ -51,8 +57,12 @@ class SyncTest {
 
     @Test
     fun progressKeepsTheLatest() {
-        val local = SyncSnapshot(progress = mapOf("m" to progress("m", at = 10, position = 1), "n" to progress("n", at = 5)))
-        val remote = SyncSnapshot(progress = mapOf("m" to progress("m", at = 20, position = 2), "n" to progress("n", at = 1)))
+        val local = SyncSnapshot(
+            progress = mapOf("m" to progress("m", at = 10, position = 1), "n" to progress("n", at = 5)),
+        )
+        val remote = SyncSnapshot(
+            progress = mapOf("m" to progress("m", at = 20, position = 2), "n" to progress("n", at = 1)),
+        )
         val merged = SyncMerge.merge(SyncSnapshot(), local, remote).progress
         assertEquals(2L, merged["m"]?.positionMillis)
         assertEquals(5L, merged["n"]?.updatedAtMillis)

@@ -6,18 +6,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import me.jstephan.iptv.data.CatalogCache
@@ -39,6 +42,7 @@ import me.jstephan.iptv.model.ProgressContext
 import me.jstephan.iptv.model.Provider
 import me.jstephan.iptv.model.ProviderKind
 import me.jstephan.iptv.player.CastController
+import me.jstephan.iptv.tv.TvHome
 
 enum class Tab { HOME, MOVIES, SERIES, LIVE, SETTINGS }
 
@@ -65,6 +69,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Providers, settings, lists and progress through the Google account; off in the demo. */
     val sync = GoogleSync(application, viewModelScope, progressStore, isPaused = { demo != null })
+
+    /** An item to open once its provider's catalogue is ready (`iptv://item/<id>`, from Android TV's home screen). */
+    var pendingLink by mutableStateOf<Pair<String, Boolean>?>(null)
 
     /** A connected Chromecast plays what's chosen instead of this device. */
     val cast = CastController()
@@ -122,6 +129,40 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 val provider = selected.value ?: return@collectLatest
                 catalog = ready.copy(index = index(catalogShown, provider))
             }
+        }
+        viewModelScope.launch {
+            // A home screen card: its item's page, or the channel playing, once the lists are loaded.
+            snapshotFlow { pendingLink to (catalog as? CatalogState.Ready)?.index }.collect { (link, index) ->
+                val (id, shouldPlay) = link ?: return@collect
+                // Item ids start with their provider's: that provider's lists first.
+                val provider = store.providers.first().firstOrNull { id.startsWith(it.id) }
+                if (provider == null) {
+                    pendingLink = null
+                    return@collect
+                }
+                if (selected.value?.id != provider.id) {
+                    store.select(provider.id)
+                    return@collect
+                }
+                index ?: return@collect
+                pendingLink = null
+                val item = MediaKind.entries.firstNotNullOfOrNull { kind -> index[kind].items.firstOrNull { it.id == id } }
+                    ?: progressStore.entries.values.firstOrNull { it.itemId == id }?.item
+                    ?: return@collect
+                details.clear()
+                if (shouldPlay && item.kind != MediaKind.SERIES) play(item) else open(item)
+            }
+        }
+        viewModelScope.launch {
+            // Android TV's home screen: Continue watching and My list, a moment after they change.
+            if (!TvHome.isSupported(application)) return@launch
+            snapshotFlow { progressStore.continueWatching() to (catalog as? CatalogState.Ready)?.index?.myList }
+                .distinctUntilChanged()
+                .collectLatest { (continueWatching, myList) ->
+                    delay(TV_HOME_DELAY_MILLIS)
+                    attempt { TvHome.publishWatchNext(application, continueWatching) }
+                    myList?.let { attempt { TvHome.publishMyList(application, it) } }
+                }
         }
         viewModelScope.launch {
             // The stored providers, not `selected`'s initial null: no "add a provider" flash before they're read.
@@ -331,6 +372,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         sync.requestSync(onlyIfChanged = true)
     }
 }
+
+private const val TV_HOME_DELAY_MILLIS = 2_000L
 
 /** "S1 · E4", localised. */
 fun Context.episodeLabel(episode: Episode): String = getString(R.string.episode_line, episode.season, episode.number)

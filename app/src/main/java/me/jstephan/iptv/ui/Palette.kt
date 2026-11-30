@@ -1,8 +1,10 @@
 package me.jstephan.iptv.ui
 
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 
 /** The icon's colours: very dark indigo backgrounds, violet for actions, progress and selection. */
@@ -33,5 +35,8 @@ private val colors = darkColorScheme(
 
 @Composable
 fun IptvTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = colors, content = content)
+    // Text outside a Surface takes LocalContentColor, black by default: the app's light text instead.
+    MaterialTheme(colorScheme = colors) {
+        CompositionLocalProvider(LocalContentColor provides Palette.Text, content = content)
+    }
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.1
+
+### Fixes
+- Text without a colour of its own (row titles, titles on film and series pages, channel and programme names, episode titles) showed black on the dark background: it is light now. Found by the new emulator screenshots, the app's first run on a device.
+
 ## 0.9.0
 
 ### Features

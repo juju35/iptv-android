@@ -13,6 +13,7 @@
 
     <!-- Most IPTV panels are plain HTTP. Backups are off: providers hold passwords. -->
     <application
+        android:localeConfig="@xml/locales_config"
         android:name=".IptvApplication"
         android:allowBackup="false"
         android:banner="@drawable/tv_banner"

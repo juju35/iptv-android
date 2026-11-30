@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.0
+
+### Features
+- Spanish and German, beside English and French; the app's language can be chosen on its own in Android 13+'s settings (per-app language).
+
 ## 0.9.1
 
 ### Fixes

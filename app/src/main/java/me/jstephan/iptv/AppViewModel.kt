@@ -58,7 +58,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     val progressStore = ProgressStore(application.filesDir)
     val progress: Map<String, PlaybackProgress> get() = progressStore.entries
 
-
     private var demo: Provider? = null
 
     val providers: StateFlow<List<Provider>> = store.providers.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())

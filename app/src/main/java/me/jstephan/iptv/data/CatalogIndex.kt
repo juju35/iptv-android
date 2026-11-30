@@ -52,7 +52,9 @@ class CatalogIndex private constructor(
         suspend fun build(catalog: Catalog, organize: Organize = Organize(), providerId: String = ""): CatalogIndex =
             withContext(Dispatchers.Default) {
                 val filter = Filter(catalog, organize, providerId)
-                val built = coroutineScope { MediaKind.entries.map { kind -> async { kind(catalog, kind, filter) } }.awaitAll() }
+                val built = coroutineScope {
+                    MediaKind.entries.map { kind -> async { kind(catalog, kind, filter) } }.awaitAll()
+                }
                 val kinds = built.associateBy { it.kind }
                 val byId = built.flatMap { it.items }.associateBy { it.id }
                 val homeKeys = organize.homeLists.toSet()

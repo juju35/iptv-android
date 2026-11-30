@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -47,6 +48,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.jstephan.iptv.AppViewModel
 import me.jstephan.iptv.R
+import me.jstephan.iptv.episodeLabel
 import me.jstephan.iptv.data.PlaybackProgress
 import me.jstephan.iptv.data.ProgressStore
 import me.jstephan.iptv.data.attempt
@@ -144,7 +146,7 @@ private fun PlayButton(item: MediaItem, series: SeriesDetail?, model: AppViewMod
     val minutesLeft = progress?.let { ((it.durationMillis - it.positionMillis) / 60_000).toInt().coerceAtLeast(1) }
     val label = listOfNotNull(
         stringResource(if (progress != null) R.string.resume else R.string.play),
-        target?.let { model.episodeLabel(it) },
+        target?.let { LocalContext.current.episodeLabel(it) },
         minutesLeft?.let { stringResource(R.string.minutes_left, it) },
     ).joinToString(" · ")
     Button(
@@ -238,4 +240,3 @@ private fun EpisodeRow(episode: Episode, progress: PlaybackProgress?, onClick: (
 /** The episode's own title, else "Episode N". */
 @Composable
 private fun episodeTitle(episode: Episode): String = episode.title.ifEmpty { stringResource(R.string.episode_number, episode.number) }
-

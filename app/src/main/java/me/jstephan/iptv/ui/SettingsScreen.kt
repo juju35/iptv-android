@@ -107,7 +107,7 @@ fun SettingsScreen(model: AppViewModel) {
                     PlayerEngine.entries.forEach { engine ->
                         FilterChip(
                             selected = model.playerEngine == engine,
-                            onClick = { model.setPlayerEngine(engine) },
+                            onClick = { model.choosePlayerEngine(engine) },
                             label = { Text(stringResource(if (engine == PlayerEngine.VLC) R.string.engine_vlc else R.string.engine_auto)) },
                         )
                     }

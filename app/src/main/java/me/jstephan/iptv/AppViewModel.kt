@@ -1,6 +1,7 @@
 package me.jstephan.iptv
 
 import android.app.Application
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -229,15 +230,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val next = episodes.getOrNull(episodes.indexOfFirst { it.id == episode.id } + 1)
         start(
             title = series.name,
-            subtitle = episodeLabel(episode) + episode.title.takeIf { it.isNotEmpty() }?.let { " · $it" }.orEmpty(),
+            subtitle = getApplication<Application>().episodeLabel(episode) + episode.title.takeIf { it.isNotEmpty() }?.let { " · $it" }.orEmpty(),
             startAt = resumeAt,
             context = ProgressContext(key, series, episode.id, episode.season, episode.number),
-            nextLabel = next?.let(::episodeLabel),
+            nextLabel = next?.let { getApplication<Application>().episodeLabel(it) },
         ) { it.episodeUrl(episode) }
     }
-
-    fun episodeLabel(episode: Episode): String =
-        getApplication<Application>().getString(R.string.episode_line, episode.season, episode.number)
 
     fun playNextEpisode() {
         val (series, episodes) = episodeQueue ?: return stopPlayback()
@@ -293,11 +291,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun dismissProgress(itemId: String) {
-        viewModelScope.launch { progressStore.dismiss(itemId) }
-    }
-
-    fun setPlayerEngine(engine: PlayerEngine) {
+    fun choosePlayerEngine(engine: PlayerEngine) {
         viewModelScope.launch { playerSettings.setEngine(engine) }
     }
 
@@ -305,3 +299,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         playback = null
     }
 }
+
+/** "S1 · E4", localised. */
+fun Context.episodeLabel(episode: Episode): String = getString(R.string.episode_line, episode.season, episode.number)

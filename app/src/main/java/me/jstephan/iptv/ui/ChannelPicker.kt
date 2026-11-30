@@ -18,7 +18,8 @@ import me.jstephan.iptv.model.MediaItem
 @Composable
 fun ChannelPicker(model: AppViewModel, current: MediaItem, modifier: Modifier = Modifier, onPick: (MediaItem) -> Unit) {
     val queue = model.liveQueue.ifEmpty { listOf(current) }
-    val state = rememberLazyListState(initialFirstVisibleItemIndex = queue.indexOfFirst { it.id == current.id }.coerceAtLeast(0))
+    val start = queue.indexOfFirst { it.id == current.id }.coerceAtLeast(0)
+    val state = rememberLazyListState(initialFirstVisibleItemIndex = start)
     val clock = rememberClock()
     LazyColumn(
         modifier.width(420.dp).fillMaxHeight().background(Color.Black.copy(alpha = 0.82f)),

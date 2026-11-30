@@ -10,7 +10,12 @@ import org.junit.Test
 import java.nio.file.Files
 
 class ProgressTest {
-    private val series = MediaItem("00000000-0000-0000-0000-000000000001-series-7", MediaKind.SERIES, "Show", playbackRef = "7")
+    private val series = MediaItem(
+        id = "00000000-0000-0000-0000-000000000001-series-7",
+        kind = MediaKind.SERIES,
+        name = "Show",
+        playbackRef = "7",
+    )
 
     @Test
     fun recordsResumesAndFinishes() = runBlocking<Unit> {

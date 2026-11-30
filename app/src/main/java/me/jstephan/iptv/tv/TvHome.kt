@@ -24,6 +24,9 @@ import java.io.IOException
  * Android TV's home screen: Continue watching in the system's Watch Next row, and My list as the app's own channel. Each card
  * opens the app on its page (or plays a channel) through an `iptv://item/<id>` link.
  */
+// TV Provider 1.0.0 marks some public constants and builder methods (program types, setType) as restricted through its shared
+// base classes; they are the documented API for home screen channels.
+@SuppressLint("RestrictedApi")
 object TvHome {
     private const val SCHEME = "iptv"
     private const val HOST = "item"
@@ -92,8 +95,6 @@ object TvHome {
         }
     }
 
-    // setType is public on PreviewProgram's builder but flagged on WatchNextProgram's, through their shared base (lint issue).
-    @SuppressLint("RestrictedApi")
     private fun watchNextProgram(entry: PlaybackProgress): WatchNextProgram {
         val item = checkNotNull(entry.item)
         val isEpisode = entry.episodeId != null

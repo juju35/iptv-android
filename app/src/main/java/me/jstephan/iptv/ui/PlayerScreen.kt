@@ -49,8 +49,8 @@ import me.jstephan.iptv.data.GuideMerge
 import me.jstephan.iptv.data.GuideStore
 import me.jstephan.iptv.data.Http
 import me.jstephan.iptv.data.IptvClient
-import me.jstephan.iptv.model.MediaItem as Channel
 import me.jstephan.iptv.model.PlaybackRequest
+import me.jstephan.iptv.model.MediaItem as Channel
 
 /**
  * Full-screen playback with Media3 (HLS, MPEG-TS, MP4, MKV). The provider's stream headers go with every request, the screen

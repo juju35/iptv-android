@@ -116,7 +116,7 @@ class XmltvReader(private val source: Reader) {
     private fun readAttribute(first: Int, attributes: MutableMap<String, String>): Int {
         val (attribute, after) = readName(first)
         var char = after
-        while (char != -1 && char != '"'.code && char != '\''.code && char != '>'.code) char = next()
+        while (char != -1 && char.toChar() !in VALUE_START) char = next()
         if (char != '"'.code && char != '\''.code) return char
         val quote = char
         val value = StringBuilder()
@@ -133,7 +133,7 @@ class XmltvReader(private val source: Reader) {
     private fun readName(first: Int): Pair<String, Int> {
         val name = StringBuilder()
         var char = first
-        while (char != -1 && !char.toChar().isWhitespace() && char != '>'.code && char != '/'.code && char != '='.code) {
+        while (char != -1 && !char.toChar().isWhitespace() && char.toChar() !in NAME_END) {
             name.append(char.toChar())
             char = next()
         }
@@ -174,8 +174,9 @@ class XmltvReader(private val source: Reader) {
                     val channel = tag.attributes["channel"]
                     val start = time(tag.attributes["start"])
                     val stop = time(tag.attributes["stop"])
-                    programme = if (channel != null && start != null && stop != null && handler.wants(channel)) {
-                        Triple(channel, start, stop)
+                    val times = if (start != null && stop != null) start to stop else null
+                    programme = if (channel != null && times != null && handler.wants(channel)) {
+                        Triple(channel, times.first, times.second)
                     } else {
                         null
                     }
@@ -219,13 +220,16 @@ class XmltvReader(private val source: Reader) {
 
     companion object {
         private const val BUFFER = 64 * 1024
+        private val VALUE_START = setOf('"', '\'', '>')
+        private val NAME_END = setOf('>', '/', '=')
+        private val OFFSET = Regex("[+-][0-9]{4}")
 
         /** `20261029120000 +0100`; without an offset, UTC. Null when it isn't such a time. */
         fun time(value: String?): Long? {
             val text = value?.trim() ?: return null
             if (text.length < 14 || !text.substring(0, 14).all(Char::isDigit)) return null
             val offset = text.substring(14).trim().let { zone ->
-                if (zone.length == 5 && (zone[0] == '+' || zone[0] == '-') && zone.substring(1).all(Char::isDigit)) {
+                if (zone.matches(OFFSET)) {
                     val sign = if (zone[0] == '-') -1 else 1
                     ZoneOffset.ofHoursMinutes(sign * zone.substring(1, 3).toInt(), sign * zone.substring(3, 5).toInt())
                 } else {

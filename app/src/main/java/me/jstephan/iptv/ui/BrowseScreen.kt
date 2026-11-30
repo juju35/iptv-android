@@ -60,7 +60,7 @@ fun BrowseScreen(index: KindIndex, onOpen: (MediaItem) -> Unit) {
 
 /** "All" then the provider's lists that hold something. */
 @Composable
-fun CategoryChips(categories: List<CategoryEntry>, selected: String?, onSelect: (String?) -> Unit) {
+fun CategoryChips(categories: List<CategoryEntry>, selected: String?, withMyList: Boolean = false, onSelect: (String?) -> Unit) {
     val layout = LocalAppLayout.current
     LazyRow(
         contentPadding = PaddingValues(horizontal = layout.gutter, vertical = 8.dp),
@@ -68,6 +68,15 @@ fun CategoryChips(categories: List<CategoryEntry>, selected: String?, onSelect: 
     ) {
         item(key = "all") {
             FilterChip(selected = selected == null, onClick = { onSelect(null) }, label = { Text(stringResource(R.string.all)) })
+        }
+        if (withMyList) {
+            item(key = MY_LIST) {
+                FilterChip(
+                    selected = selected == MY_LIST,
+                    onClick = { onSelect(MY_LIST) },
+                    label = { Text(stringResource(R.string.my_list)) },
+                )
+            }
         }
         items(categories, key = { it.category.id }) { entry ->
             FilterChip(
@@ -78,3 +87,6 @@ fun CategoryChips(categories: List<CategoryEntry>, selected: String?, onSelect: 
         }
     }
 }
+
+/** The list id standing for My list among a kind's lists. */
+const val MY_LIST = "__my_list__"

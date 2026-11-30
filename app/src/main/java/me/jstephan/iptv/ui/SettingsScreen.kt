@@ -1,5 +1,6 @@
 package me.jstephan.iptv.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +29,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +41,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import me.jstephan.iptv.AppViewModel
+import me.jstephan.iptv.CatalogState
 import me.jstephan.iptv.R
 import me.jstephan.iptv.data.PlayerEngine
 import me.jstephan.iptv.model.Provider
@@ -50,9 +53,17 @@ fun SettingsScreen(model: AppViewModel) {
     val layout = LocalAppLayout.current
     val providers by model.providers.collectAsState()
     val selected by model.selected.collectAsState()
-    val guidePreferences by model.guidePreferences.collectAsState()
+    val guidePreferences by model.settings.guide.collectAsState()
     var editing by remember { mutableStateOf<Provider?>(null) }
     var adding by remember { mutableStateOf(providers.isEmpty()) }
+    val organize by model.settings.organize.collectAsState()
+    val index = (model.catalog as? CatalogState.Ready)?.index
+    var showingLists by rememberSaveable { mutableStateOf(false) }
+    if (showingLists && index != null) {
+        BackHandler { showingLists = false }
+        ListsScreen(organize, index, onChange = model.settings::updateOrganize, onBack = { showingLists = false })
+        return
+    }
     val form = editing
     if (form != null || adding) {
         ProviderForm(
@@ -91,11 +102,22 @@ fun SettingsScreen(model: AppViewModel) {
                 Text(stringResource(R.string.add_provider), modifier = Modifier.padding(start = 8.dp))
             }
         }
+        if (index != null) {
+            item {
+                FiltersSection(
+                    organize,
+                    index,
+                    onChange = model.settings::updateOrganize,
+                    onOpenLists = { showingLists = true },
+                    modifier = Modifier.padding(top = 24.dp),
+                )
+            }
+        }
         item {
             GuideSettingsSection(
                 preferences = guidePreferences,
                 guide = model.guide,
-                onChange = model::updateGuidePreferences,
+                onChange = model.settings::updateGuide,
                 onRefresh = { model.refreshGuide() },
                 modifier = Modifier.padding(top = 24.dp),
             )
@@ -106,8 +128,8 @@ fun SettingsScreen(model: AppViewModel) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PlayerEngine.entries.forEach { engine ->
                         FilterChip(
-                            selected = model.playerEngine == engine,
-                            onClick = { model.choosePlayerEngine(engine) },
+                            selected = model.settings.playerEngine == engine,
+                            onClick = { model.settings.choosePlayerEngine(engine) },
                             label = { Text(stringResource(if (engine == PlayerEngine.VLC) R.string.engine_vlc else R.string.engine_auto)) },
                         )
                     }

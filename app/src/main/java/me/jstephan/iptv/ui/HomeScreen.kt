@@ -51,13 +51,18 @@ fun HomeScreen(
     onDismiss: (PlaybackProgress) -> Unit,
 ) {
     val layout = LocalAppLayout.current
-    val rows = remember(index) {
+    val myListTitle = stringResource(R.string.my_list)
+    val rows = remember(index, myListTitle) {
         buildList {
+            val myList = index.myList.filter { it.kind != MediaKind.LIVE }
+            if (myList.isNotEmpty()) add(HomeRow("my-list", myListTitle, null, myList, ranked = false))
             for (kind in listOf(MediaKind.MOVIE, MediaKind.SERIES)) {
                 val kindIndex = index[kind]
                 val topTitle = if (kind == MediaKind.MOVIE) R.string.top_movies else R.string.top_series
                 if (kindIndex.top.isNotEmpty()) add(HomeRow("top-${kind.key}", null, topTitle, kindIndex.top, ranked = true))
-                kindIndex.categories.take(ROWS_PER_KIND).forEach { entry ->
+                // The lists chosen in Settings, else the provider's first ones.
+                val lists = index.homeLists?.filter { it.first == kind }?.map { it.second } ?: kindIndex.categories.take(ROWS_PER_KIND)
+                lists.forEach { entry ->
                     val items = kindIndex.items(entry.category.id).take(ROW_SIZE)
                     add(HomeRow("${kind.key}-${entry.category.id}", entry.category.name, null, items, ranked = false))
                 }

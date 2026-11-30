@@ -3,6 +3,7 @@ package me.jstephan.iptv.ui
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,22 +12,31 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -130,7 +140,7 @@ private fun Content(model: AppViewModel, modifier: Modifier) {
     val scope = rememberCoroutineScope()
     Box(modifier.fillMaxSize()) {
         when (val state = model.catalog) {
-            CatalogState.Loading -> Centered { CircularProgressIndicator() }
+            CatalogState.Loading -> if (model.tab == Tab.SETTINGS) SettingsScreen(model) else Splash(model)
             CatalogState.NoProvider -> if (model.tab == Tab.SETTINGS) SettingsScreen(model) else Welcome { model.tab = Tab.SETTINGS }
             is CatalogState.Failed -> if (model.tab == Tab.SETTINGS) {
                 SettingsScreen(model)
@@ -154,7 +164,10 @@ private fun Content(model: AppViewModel, modifier: Modifier) {
                     )
                     model.tab == Tab.MOVIES -> BrowseScreen(state.index[MediaKind.MOVIE], onOpen = model::open)
                     model.tab == Tab.SERIES -> BrowseScreen(state.index[MediaKind.SERIES], onOpen = model::open)
-                    model.tab == Tab.LIVE -> LiveScreen(model, state.index[MediaKind.LIVE])
+                    model.tab == Tab.LIVE -> {
+                        val myChannels = state.index.myList.filter { it.kind == MediaKind.LIVE }
+                        LiveScreen(model, state.index[MediaKind.LIVE], myChannels)
+                    }
                     else -> SettingsScreen(model)
                 }
                 if (state.refreshing) RefreshingBadge(Modifier.align(Alignment.TopEnd))
@@ -162,6 +175,28 @@ private fun Content(model: AppViewModel, modifier: Modifier) {
         }
     }
 }
+
+/**
+ * While a provider's lists load (at launch with no copy on the device, or after switching): the icon, the provider, and after
+ * a few seconds a way to pick another provider.
+ */
+@Composable
+private fun Splash(model: AppViewModel) {
+    val provider by model.selected.collectAsState()
+    var slow by remember(provider?.id) { mutableStateOf(false) }
+    LaunchedEffect(provider?.id) {
+        delay(SLOW_MILLIS)
+        slow = true
+    }
+    Centered {
+        Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.size(160.dp))
+        Text(stringResource(R.string.loading_provider, provider?.name.orEmpty()), style = MaterialTheme.typography.titleMedium)
+        LinearProgressIndicator(Modifier.widthIn(max = 280.dp).fillMaxWidth())
+        if (slow) OutlinedButton(onClick = { model.tab = Tab.SETTINGS }) { Text(stringResource(R.string.switch_provider)) }
+    }
+}
+
+private const val SLOW_MILLIS = 6_000L
 
 @Composable
 private fun RefreshingBadge(modifier: Modifier) {

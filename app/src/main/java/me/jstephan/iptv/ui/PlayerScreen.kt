@@ -72,7 +72,7 @@ import me.jstephan.iptv.model.MediaItem as Channel
 @Composable
 fun PlayerScreen(model: AppViewModel, request: PlaybackRequest) {
     val context = LocalContext.current
-    val preferred = model.playerEngine
+    val preferred = model.settings.playerEngine
     var useVlc by remember(request) { mutableStateOf(preferred == PlayerEngine.VLC) }
     var resumeAt by remember(request) { mutableStateOf(request.startPositionMillis) }
     val engine = remember(request, useVlc) {

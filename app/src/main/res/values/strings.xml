@@ -73,4 +73,19 @@
     <string name="continue_watching">Continue watching</string>
     <string name="minutes_left">%1$d min left</string>
     <string name="watched">Watched</string>
+    <string name="my_list">My list</string>
+    <string name="add_to_list">My list</string>
+    <string name="in_list">In My list</string>
+    <string name="filters_title">Filters</string>
+    <string name="filters_languages">Languages</string>
+    <string name="filters_qualities">Live TV quality</string>
+    <string name="filters_help">Tap a tag to hide or show what carries it.</string>
+    <string name="hide_test">Hide test channels and separator lines</string>
+    <string name="removals_title">Text removed from list names</string>
+    <string name="removal_add">Add</string>
+    <string name="lists_title">Lists</string>
+    <string name="lists_help">Show or hide each list, and choose the rows of Home.</string>
+    <string name="on_home">Home</string>
+    <string name="loading_provider">Loading %1$s…</string>
+    <string name="switch_provider">Change provider</string>
 </resources>

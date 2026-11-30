@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -51,6 +52,7 @@ import me.jstephan.iptv.R
 import me.jstephan.iptv.data.PlaybackProgress
 import me.jstephan.iptv.data.ProgressStore
 import me.jstephan.iptv.data.attempt
+import me.jstephan.iptv.data.toggledInMyList
 import me.jstephan.iptv.episodeLabel
 import me.jstephan.iptv.model.Episode
 import me.jstephan.iptv.model.MediaItem
@@ -76,6 +78,8 @@ fun DetailScreen(model: AppViewModel, item: MediaItem) {
             ) {
                 Facts(item)
                 PlayButton(item, series, model)
+                val organize by model.settings.organize.collectAsState()
+                MyListButton(item.id in organize.myList, onToggle = { model.settings.updateOrganize { it.toggledInMyList(item.id) } })
                 (series?.item?.plot ?: plot)?.let { Text(it, color = Palette.TextDim, style = MaterialTheme.typography.bodyMedium) }
             }
         }

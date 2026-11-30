@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0
+
+### Features
+- Programme guide: the provider's whole guide (XMLTV, `xmltv.php`) is downloaded and kept for a chosen time (off, 3 h, 6 h, 12 h, 1 day, 3 days), the short guide of the channels on screen fills its holes, and the day's table (`get_simple_data_table`) brings back the programme on now that the short guide has dropped.
+- Fallback guide from xmltvfr.fr (Complete by default, France, TNT, or a custom XMLTV address), refreshed every 12 h: it only fills the hours the provider's guides leave empty, a programme running into the provider's next one cut where that one starts. Channels are found by guide id, else by name ("FR | TF1 FHD" is TF1), by name only for French-speaking channels.
+- Programmes merged like the iOS app: the same programme listed twice (more than half of the shorter one overlapping) kept once, the longest; a programme still on that the provider no longer lists stays.
+- In the player, over the controls of a channel: its name, the programme on now with its progress, and the next one.
+
+### Performance
+- XMLTV guides (over 100 MB unpacked) are read as a stream, `.xz` and `.gz` unpacked on the fly, only the provider's channels kept, between 6 h ago and 36 h ahead; both guides are cached on the device.
+
 ## 0.1.0
 
 ### Features

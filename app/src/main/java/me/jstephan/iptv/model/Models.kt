@@ -79,9 +79,12 @@ data class PlaybackRequest(
     val url: String,
     val title: String,
     val headers: Map<String, String> = emptyMap(),
-    val isLive: Boolean = false,
+    /** The channel, for live TV: its guide shows in the player. */
+    val channel: MediaItem? = null,
     val subtitle: String? = null,
-)
+) {
+    val isLive: Boolean get() = channel != null
+}
 
 /** The catalog of a provider, as its client returns it. */
 data class Catalog(

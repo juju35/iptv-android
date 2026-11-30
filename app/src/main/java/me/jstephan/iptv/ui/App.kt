@@ -65,7 +65,7 @@ fun IptvApp(model: AppViewModel, isTv: Boolean) {
             CompositionLocalProvider(LocalAppLayout provides layout) {
                 val playback = model.playback
                 if (playback != null) {
-                    PlayerScreen(playback, model.client, onClose = model::stopPlayback)
+                    PlayerScreen(playback, model.client, model.guide, onClose = model::stopPlayback)
                 } else {
                     Screens(model, layout)
                 }

@@ -27,6 +27,12 @@ interface IptvClient {
     /** The next few programmes of a channel; empty when the provider has none. */
     suspend fun shortEpg(channel: MediaItem): List<EpgEntry> = emptyList()
 
+    /**
+     * The provider's whole guide (XMLTV) for [channels], by `MediaItem.id`, between 6 h before [now] and 36 h after; null when
+     * the protocol has none.
+     */
+    suspend fun fullGuide(channels: List<MediaItem>, now: Long): Guide? = null
+
     /** A film's summary when the lists don't carry it. */
     suspend fun plot(item: MediaItem): String? = item.plot
 

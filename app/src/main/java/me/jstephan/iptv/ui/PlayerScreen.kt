@@ -82,6 +82,7 @@ fun PlayerScreen(model: AppViewModel, request: PlaybackRequest) {
         if (useVlc) VlcEngine(context, start) else Media3Engine(context, start)
     }
     EngineLifecycle(model, request, engine)
+    PictureInPictureWhilePlaying()
     // A Chromecast picked while playing: it goes on there, where it was.
     LaunchedEffect(model.cast.isConnected) { if (model.cast.isConnected) model.castFromPlayer(request, engine.positionMillis) }
     LaunchedEffect(engine.failure) {
@@ -112,7 +113,8 @@ private fun EngineLifecycle(model: AppViewModel, request: PlaybackRequest, engin
         val insets = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
         insets?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         insets?.hide(WindowInsetsCompat.Type.systemBars())
-        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_PAUSE) engine.pause() }
+        // On stop, not on pause: picture-in-picture pauses the activity and keeps playing.
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) engine.pause() }
         lifecycle.addObserver(observer)
         onDispose {
             lifecycle.removeObserver(observer)
@@ -141,19 +143,22 @@ private fun EngineLifecycle(model: AppViewModel, request: PlaybackRequest, engin
     }
 }
 
+/** What opens over the picture beside the controls. */
+private enum class PlayerPanel { NONE, CHANNELS, TRACKS }
+
 @Composable
 private fun PlayerControls(model: AppViewModel, request: PlaybackRequest, engine: PlaybackEngine) {
     var shown by remember { mutableStateOf(true) }
     var interaction by remember { mutableIntStateOf(0) }
-    var channelsOpen by remember { mutableStateOf(false) }
+    var panel by remember { mutableStateOf(PlayerPanel.NONE) }
     val focus = remember { FocusRequester() }
     val touch = remember { MutableInteractionSource() }
     val poke: () -> Unit = {
         shown = true
         interaction++
     }
-    LaunchedEffect(shown, interaction, engine.isPlaying, channelsOpen) {
-        if (shown && engine.isPlaying && !channelsOpen) {
+    LaunchedEffect(shown, interaction, engine.isPlaying, panel) {
+        if (shown && engine.isPlaying && panel == PlayerPanel.NONE) {
             delay(HIDE_AFTER_MILLIS)
             shown = false
         }
@@ -161,7 +166,7 @@ private fun PlayerControls(model: AppViewModel, request: PlaybackRequest, engine
     LaunchedEffect(Unit) { focus.requestFocus() }
     BackHandler {
         when {
-            channelsOpen -> channelsOpen = false
+            panel != PlayerPanel.NONE -> panel = PlayerPanel.NONE
             shown -> shown = false
             else -> model.stopPlayback()
         }
@@ -174,8 +179,8 @@ private fun PlayerControls(model: AppViewModel, request: PlaybackRequest, engine
             .focusable()
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                val handled = remoteKey(event.nativeKeyEvent.keyCode, shown || channelsOpen, request, engine, model)
-                if (handled) return@onPreviewKeyEvent true
+                val controlsShown = shown || panel != PlayerPanel.NONE
+                if (remoteKey(event.nativeKeyEvent.keyCode, controlsShown, request, engine, model)) return@onPreviewKeyEvent true
                 // Any other key shows the controls; the first press only does that.
                 val wasHidden = !shown
                 poke()
@@ -183,31 +188,51 @@ private fun PlayerControls(model: AppViewModel, request: PlaybackRequest, engine
             }
             .clickable(interactionSource = touch, indication = null) { if (shown) shown = false else poke() },
     ) {
-        val tabletop = LocalAppLayout.current.tabletopFold
-        if (tabletop == null) {
+        if (model.isInPictureInPicture) {
+            // Picture-in-picture: the picture alone, the system draws its own controls.
             engine.Surface(Modifier.fillMaxSize())
-            if (engine.isBuffering) CircularProgressIndicator(Modifier.align(Alignment.Center))
-            if (shown) Overlay(model, request, engine, onPoke = poke, onChannels = { channelsOpen = !channelsOpen })
-        } else {
-            // Tabletop: the picture above the fold, the controls always on the half lying on the table.
-            val density = LocalDensity.current
-            Box(Modifier.fillMaxWidth().height(with(density) { tabletop.startPx.toDp() })) {
-                engine.Surface(Modifier.fillMaxSize())
-                if (engine.isBuffering) CircularProgressIndicator(Modifier.align(Alignment.Center))
-            }
-            Box(Modifier.fillMaxSize().padding(top = with(density) { tabletop.endPx.toDp() })) {
-                Overlay(model, request, engine, onPoke = poke, onChannels = { channelsOpen = !channelsOpen })
-            }
+            return@Box
+        }
+        PictureAndControls(engine, shown) {
+            Overlay(
+                model,
+                request,
+                engine,
+                onPoke = poke,
+                onChannels = { panel = if (panel == PlayerPanel.CHANNELS) PlayerPanel.NONE else PlayerPanel.CHANNELS },
+                onTracks = { panel = PlayerPanel.TRACKS },
+            )
         }
         UpNext(model, request, engine, Modifier.align(Alignment.BottomEnd))
         val channel = request.channel
-        if (channelsOpen && channel != null) {
-            ChannelPicker(model, channel, Modifier.align(Alignment.CenterStart)) {
-                channelsOpen = false
+        when {
+            panel == PlayerPanel.TRACKS -> TracksPanel(engine, Modifier.align(Alignment.CenterEnd)) { panel = PlayerPanel.NONE }
+            panel == PlayerPanel.CHANNELS && channel != null -> ChannelPicker(model, channel, Modifier.align(Alignment.CenterStart)) {
+                panel = PlayerPanel.NONE
                 model.play(it)
             }
         }
     }
+}
+
+/** The picture full screen with the controls over it when [shown]; on a foldable in tabletop, above the fold, controls below. */
+@Composable
+private fun PictureAndControls(engine: PlaybackEngine, shown: Boolean, overlay: @Composable () -> Unit) {
+    val tabletop = LocalAppLayout.current.tabletopFold
+    if (tabletop == null) {
+        Box(Modifier.fillMaxSize()) {
+            engine.Surface(Modifier.fillMaxSize())
+            if (engine.isBuffering) CircularProgressIndicator(Modifier.align(Alignment.Center))
+            if (shown) overlay()
+        }
+        return
+    }
+    val density = LocalDensity.current
+    Box(Modifier.fillMaxWidth().height(with(density) { tabletop.startPx.toDp() })) {
+        engine.Surface(Modifier.fillMaxSize())
+        if (engine.isBuffering) CircularProgressIndicator(Modifier.align(Alignment.Center))
+    }
+    Box(Modifier.fillMaxSize().padding(top = with(density) { tabletop.endPx.toDp() })) { overlay() }
 }
 
 /** The remote: Channel +/-, and up / down with the controls hidden, zap; the media keys act. False for any other key. */
@@ -235,7 +260,14 @@ private fun remoteKey(code: Int, controlsShown: Boolean, request: PlaybackReques
 }
 
 @Composable
-private fun Overlay(model: AppViewModel, request: PlaybackRequest, engine: PlaybackEngine, onPoke: () -> Unit, onChannels: () -> Unit) {
+private fun Overlay(
+    model: AppViewModel,
+    request: PlaybackRequest,
+    engine: PlaybackEngine,
+    onPoke: () -> Unit,
+    onChannels: () -> Unit,
+    onTracks: () -> Unit,
+) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
         Column(
             Modifier
@@ -267,6 +299,9 @@ private fun Overlay(model: AppViewModel, request: PlaybackRequest, engine: Playb
             if (!request.isLive && engine.durationMillis > 0) SeekBar(engine, onPoke)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (request.isLive) ControlButton(R.drawable.ic_list, R.string.channels, onClick = onChannels)
+                if (engine.audioTracks.size > 1 || engine.subtitleTracks.isNotEmpty()) {
+                    ControlButton(R.drawable.ic_audio, R.string.tracks, onClick = onTracks)
+                }
                 if (engine.supportsAudioDelay) AudioDelay(engine, onPoke)
             }
         }

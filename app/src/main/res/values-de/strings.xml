@@ -125,4 +125,10 @@
     <string name="sync_last">Zuletzt synchronisiert: %1$s</string>
     <string name="cast_playing_on">Auf %1$s</string>
     <string name="cast_stop">Streaming beenden</string>
+    <string name="tracks">Audio und Untertitel</string>
+    <string name="audio">Audio</string>
+    <string name="subtitles">Untertitel</string>
+    <string name="subtitles_off">Aus</string>
+    <string name="track_number">Spur %1$d</string>
+    <string name="no_tracks">Keine in diesem Stream</string>
 </resources>

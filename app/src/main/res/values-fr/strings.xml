@@ -125,4 +125,10 @@
     <string name="sync_last">Dernière synchronisation : %1$s</string>
     <string name="cast_playing_on">Sur %1$s</string>
     <string name="cast_stop">Arrêter la diffusion</string>
+    <string name="tracks">Audio et sous-titres</string>
+    <string name="audio">Audio</string>
+    <string name="subtitles">Sous-titres</string>
+    <string name="subtitles_off">Désactivés</string>
+    <string name="track_number">Piste %1$d</string>
+    <string name="no_tracks">Aucune dans ce flux</string>
 </resources>

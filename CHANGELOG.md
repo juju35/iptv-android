@@ -10,6 +10,10 @@
 - Next episode offered 30 s before the end, and played when the episode ends.
 - Continue watching on Home, with how far each film or series has gone.
 - Playback pauses when the app goes to the background; Stalker portals still hear from the box every 30 s.
+- A long press on a Continue watching card (or holding OK on the remote) takes it off the row.
+
+### Release
+- One APK per processor (arm64-v8a, armeabi-v7a, x86_64, x86) instead of a single one: VLC's native libraries made it huge. Most Android TV boxes take armeabi-v7a, recent phones and TVs arm64-v8a.
 
 ## 0.2.0
 

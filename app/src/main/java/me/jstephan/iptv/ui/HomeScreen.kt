@@ -44,7 +44,12 @@ private data class HomeRow(val key: String, val title: String?, val titleRes: In
  * lazy: only what is on screen is composed, whatever the size of the catalog.
  */
 @Composable
-fun HomeScreen(index: CatalogIndex, continueWatching: List<PlaybackProgress>, onOpen: (MediaItem) -> Unit) {
+fun HomeScreen(
+    index: CatalogIndex,
+    continueWatching: List<PlaybackProgress>,
+    onOpen: (MediaItem) -> Unit,
+    onDismiss: (PlaybackProgress) -> Unit,
+) {
     val layout = LocalAppLayout.current
     val rows = remember(index) {
         buildList {
@@ -61,7 +66,7 @@ fun HomeScreen(index: CatalogIndex, continueWatching: List<PlaybackProgress>, on
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 12.dp)) {
         if (continueWatching.isNotEmpty()) {
-            item(key = "continue", contentType = "continue") { ContinueRow(continueWatching, onOpen) }
+            item(key = "continue", contentType = "continue") { ContinueRow(continueWatching, onOpen, onDismiss) }
         }
         items(rows, key = { it.key }, contentType = { if (it.ranked) "ranked" else "row" }) { row ->
             val title = row.title ?: stringResource(row.titleRes ?: R.string.app_name)
@@ -100,7 +105,7 @@ private fun RankedRow(title: String, items: List<MediaItem>, onOpen: (MediaItem)
 
 /** Films and series being watched: wide cards with how far they have gone. */
 @Composable
-private fun ContinueRow(entries: List<PlaybackProgress>, onOpen: (MediaItem) -> Unit) {
+private fun ContinueRow(entries: List<PlaybackProgress>, onOpen: (MediaItem) -> Unit, onDismiss: (PlaybackProgress) -> Unit) {
     val layout = LocalAppLayout.current
     val width = layout.posterWidth * 2
     Column(Modifier.padding(vertical = 8.dp)) {
@@ -118,7 +123,7 @@ private fun ContinueRow(entries: List<PlaybackProgress>, onOpen: (MediaItem) -> 
                         Modifier
                             .fillMaxWidth()
                             .aspectRatio(16f / 9f)
-                            .focusLift(RoundedCornerShape(14.dp)) { onOpen(item) }
+                            .focusLift(RoundedCornerShape(14.dp), onLongClick = { onDismiss(entry) }) { onOpen(item) }
                             .background(Palette.Surface),
                     ) {
                         Artwork(item.posterUrl, item.name, Modifier.fillMaxSize())

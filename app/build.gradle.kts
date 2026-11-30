@@ -37,6 +37,17 @@ android {
         }
     }
 
+    // One APK per processor: VLC's native libraries for all four would make one APK of over 100 MB. The Play bundle is
+    // split by Google Play already. arm64-v8a: recent phones and TVs; armeabi-v7a: most Android TV boxes; x86_64: emulators.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
+            isUniversalApk = false
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false

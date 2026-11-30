@@ -1,5 +1,6 @@
 package me.jstephan.iptv.tv
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -91,6 +92,8 @@ object TvHome {
         }
     }
 
+    // setType is public on PreviewProgram's builder but flagged on WatchNextProgram's, through their shared base (lint issue).
+    @SuppressLint("RestrictedApi")
     private fun watchNextProgram(entry: PlaybackProgress): WatchNextProgram {
         val item = checkNotNull(entry.item)
         val isEpisode = entry.episodeId != null

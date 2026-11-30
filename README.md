@@ -17,6 +17,7 @@ Supports two provider protocols:
 - Adaptive layout: bottom bar on phones, navigation rail on tablets and TV, full remote support
 - Film and series pages with seasons and episodes, trailers, cast and credits (TMDB key optional; TVmaze and iTunes fill missing episode titles)
 - Encrypted DNS (DNS over HTTPS) for providers blocked by the network's DNS
+- Sync of providers, My list, filters, progress and settings through the Google account (hidden Drive app folder)
 - Playback with Media3 (HLS, MPEG-TS, MP4, MKV)
 - Built for very large catalogs: streamed parsing, on-device catalog cache, precomputed search index and lists,
   guides asked only for the rows on screen
@@ -34,6 +35,17 @@ Demo mode (made-up catalogue, no network), for screenshots:
 ```sh
 adb shell am start -n me.jstephan.iptv/.MainActivity --ez demo true
 ```
+
+## Google sync
+
+Sync uses Google's Authorization API with the `drive.appdata` scope, which needs a Google Cloud project:
+
+1. Enable the **Google Drive API**.
+2. OAuth consent screen: external, scope `.../auth/drive.appdata`; while in testing, add the accounts that will sign in as test users.
+3. Credentials › OAuth client ID › **Android**, package `me.jstephan.iptv`, one client per signing certificate SHA-1:
+   the release keystore (APKs from GitHub releases), Play App Signing's key (Play Console › App integrity) and the debug keystore.
+
+`keytool -list -v -keystore release.jks -alias <alias>` prints a keystore's SHA-1. No client ID goes in the app.
 
 ## Release
 

@@ -17,6 +17,7 @@ junit = "4.13.2"
 gson = "2.13.1"
 xz = "1.10"
 libvlc = "3.6.3"
+playServicesAuth = "21.4.0"
 
 [libraries]
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
@@ -42,6 +43,8 @@ junit = { module = "junit:junit", version.ref = "junit" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 xz = { module = "org.tukaani:xz", version.ref = "xz" }
 libvlc = { module = "org.videolan.android:libvlc-all", version.ref = "libvlc" }
+play-services-auth = { module = "com.google.android.gms:play-services-auth", version.ref = "playServicesAuth" }
+coroutines-play-services = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version.ref = "coroutines" }
 detekt-formatting = { module = "io.gitlab.arturbosch.detekt:detekt-formatting", version.ref = "detekt" }
 
 [plugins]

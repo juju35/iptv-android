@@ -50,7 +50,7 @@ data class PlaybackProgress(
 }
 
 /**
- * Playback progress on the device (Google account sync comes later): Compose state, saved to a small JSON file. Finished entries
+ * Playback progress on the device, synced through the Google account: Compose state, saved to a small JSON file. Finished entries
  * are kept 180 days (the watched checkmarks), and the 300 most recent per provider.
  */
 class ProgressStore(filesDir: File, private val now: () -> Long = System::currentTimeMillis) {
@@ -89,6 +89,12 @@ class ProgressStore(filesDir: File, private val now: () -> Long = System::curren
         entries = entries.mapValues { (_, entry) ->
             if (entry.itemId == itemId) entry.copy(isDismissed = true, updatedAtMillis = now()) else entry
         }
+        save()
+    }
+
+    /** Sync: the entries merged with another device's, pruned and saved. */
+    suspend fun replace(merged: Map<String, PlaybackProgress>) {
+        entries = prune(merged)
         save()
     }
 

@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 import me.jstephan.iptv.data.CatalogCache
 import me.jstephan.iptv.data.CatalogIndex
 import me.jstephan.iptv.data.EncryptedDns
+import me.jstephan.iptv.data.GoogleSync
 import me.jstephan.iptv.data.GuideStore
 import me.jstephan.iptv.data.IptvClient
 import me.jstephan.iptv.data.PlaybackProgress
@@ -61,6 +62,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private var demo: Provider? = null
 
+    /** Providers, settings, lists and progress through the Google account; off in the demo. */
+    val sync = GoogleSync(application, viewModelScope, progressStore, isPaused = { demo != null })
+
     val providers: StateFlow<List<Provider>> = store.providers.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val selectedFlow = combine(store.providers, store.selectedId) { list, id ->
@@ -97,7 +101,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun index(catalog: Catalog, provider: Provider) = CatalogIndex.build(catalog, settings.organize.value, provider.id)
 
     init {
-        viewModelScope.launch { progressStore.load() }
+        viewModelScope.launch {
+            progressStore.load()
+            sync.start()
+        }
         viewModelScope.launch {
             // A changed guide setting applies at once (a guide turned off is dropped, a new source loaded).
             settings.guide.collect { refreshGuide(force = false) }
@@ -300,6 +307,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun stopPlayback() {
         playback = null
+        sync.requestSync(onlyIfChanged = true)
     }
 }
 

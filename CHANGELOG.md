@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0
+
+### Features
+- Sync through the Google account (Settings › Sync): providers, My list, filters, lists, list name clean-up, Home rows, playback progress and the TMDB key, encrypted DNS and fallback guide settings follow the user from one Android device to the next. Stored in the app's hidden Drive folder (`drive.appdata`: the app sees nothing else of the Drive).
+- Changes on both devices are merged against what they last agreed on: a provider added on one and another deleted on the other both stay so, My list merges item by item, progress keeps each film's or episode's latest position. The selected provider, the player engine, the guide's lifetime and the metadata cache's cap stay on each device.
+- Syncs at launch, when the app comes back, a few seconds after a change, and a minute after playback stops.
+
 ## 0.5.0
 
 ### Features

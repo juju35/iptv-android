@@ -102,6 +102,7 @@ fun SettingsScreen(model: AppViewModel) {
                 Text(stringResource(R.string.add_provider), modifier = Modifier.padding(start = 8.dp))
             }
         }
+        item { SyncSettingsSection(model.sync, modifier = Modifier.padding(top = 24.dp)) }
         if (index != null) {
             item {
                 FiltersSection(

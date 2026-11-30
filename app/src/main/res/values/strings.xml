@@ -117,4 +117,14 @@
     <string name="dns_system">Network</string>
     <string name="dns_custom">Custom</string>
     <string name="dns_custom_url">Resolver address (DNS over HTTPS)</string>
+    <string name="sync_title">Sync</string>
+    <string name="sync_help">Providers, My list, filters, lists, progress and settings follow you on your other Android devices, through a hidden folder of your Google Drive that only this app can read.</string>
+    <string name="sync_sign_in">Sign in with Google</string>
+    <string name="sync_sign_in_again">Sign in again</string>
+    <string name="sync_now">Sync now</string>
+    <string name="sync_stop">Stop syncing</string>
+    <string name="sync_account">Account: %1$s</string>
+    <string name="sync_syncing">Syncing…</string>
+    <string name="sync_needs_sign_in">Google access expired or withdrawn.</string>
+    <string name="sync_last">Last synced %1$s</string>
 </resources>

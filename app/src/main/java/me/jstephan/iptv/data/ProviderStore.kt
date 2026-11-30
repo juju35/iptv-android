@@ -12,7 +12,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import me.jstephan.iptv.model.Provider
 import me.jstephan.iptv.model.ProviderKind
 
-/** The providers and the selected one, kept on the device (Google account sync comes later). */
+/** The providers and the selected one, kept on the device and synced through the Google account (the selection stays on each device). */
 class ProviderStore(context: Context) {
     private val store = context.applicationContext.settings
 
@@ -44,13 +44,24 @@ class ProviderStore(context: Context) {
         }
     }
 
+    /** Sync: the providers merged with another device's; the selected one stays, or the first one is selected. */
+    suspend fun replaceAll(providers: List<Provider>) {
+        store.edit { preferences ->
+            preferences[PROVIDERS] = encode(providers)
+            if (providers.none { it.id == preferences[SELECTED] }) {
+                val first = providers.firstOrNull()
+                if (first != null) preferences[SELECTED] = first.id else preferences.remove(SELECTED)
+            }
+        }
+    }
+
     suspend fun select(id: String) {
         store.edit { it[SELECTED] = id }
     }
 
-    private companion object {
-        val PROVIDERS = stringPreferencesKey("providers")
-        val SELECTED = stringPreferencesKey("selected_provider")
+    internal companion object {
+        private val PROVIDERS = stringPreferencesKey("providers")
+        private val SELECTED = stringPreferencesKey("selected_provider")
 
         fun encode(providers: List<Provider>): String = JsonArray(
             providers.map { provider ->

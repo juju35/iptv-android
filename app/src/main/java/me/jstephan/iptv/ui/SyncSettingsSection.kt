@@ -1,0 +1,101 @@
+package me.jstephan.iptv.ui
+
+import android.app.Activity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.google.android.gms.auth.api.identity.Identity
+import com.google.android.gms.common.api.ApiException
+import kotlinx.coroutines.launch
+import me.jstephan.iptv.R
+import me.jstephan.iptv.data.GoogleAuthorization
+import me.jstephan.iptv.data.GoogleSync
+import java.text.DateFormat
+import java.util.Date
+
+/** Sign in with Google to sync; then the account, the last sync, Sync now and Stop syncing. */
+@Composable
+fun SyncSettingsSection(sync: GoogleSync, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var signInError by remember { mutableStateOf<String?>(null) }
+    val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        if (result.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
+        try {
+            Identity.getAuthorizationClient(context).getAuthorizationResultFromIntent(result.data).accessToken?.let(sync::enable)
+        } catch (failure: ApiException) {
+            signInError = failure.message
+        }
+    }
+    val signIn: () -> Unit = {
+        signInError = null
+        scope.launch {
+            try {
+                val result = GoogleAuthorization.authorize(context)
+                val pending = result.pendingIntent
+                if (result.hasResolution() && pending != null) {
+                    consent.launch(IntentSenderRequest.Builder(pending.intentSender).build())
+                } else {
+                    result.accessToken?.let(sync::enable)
+                }
+            } catch (failure: ApiException) {
+                signInError = failure.message
+            }
+        }
+    }
+    Column(modifier.widthIn(max = 720.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(stringResource(R.string.sync_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.sync_help), style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
+        if (!sync.isEnabled) {
+            Button(onClick = signIn) { Text(stringResource(R.string.sync_sign_in)) }
+        } else {
+            SyncStatus(sync)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (sync.needsSignIn) {
+                    Button(onClick = signIn) { Text(stringResource(R.string.sync_sign_in_again)) }
+                } else {
+                    OutlinedButton(onClick = { scope.launch { sync.sync() } }, enabled = !sync.isSyncing) {
+                        Text(stringResource(R.string.sync_now))
+                    }
+                }
+                OutlinedButton(onClick = sync::disable) { Text(stringResource(R.string.sync_stop)) }
+            }
+        }
+        (signInError ?: sync.error)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+    }
+}
+
+@Composable
+private fun SyncStatus(sync: GoogleSync) {
+    val lines = listOfNotNull(
+        sync.email?.let { stringResource(R.string.sync_account, it) },
+        when {
+            sync.isSyncing -> stringResource(R.string.sync_syncing)
+            sync.needsSignIn -> stringResource(R.string.sync_needs_sign_in)
+            else -> sync.lastSyncMillis?.let {
+                stringResource(R.string.sync_last, DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(it)))
+            }
+        },
+    )
+    lines.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim) }
+}

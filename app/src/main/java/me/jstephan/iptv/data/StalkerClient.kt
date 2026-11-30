@@ -21,7 +21,7 @@ import okhttp3.Request
 import kotlin.math.ceil
 
 /** Stalker / Ministra middleware client (`portal.php` or `server/load.php`, MAC-address authentication). */
-class StalkerClient(private val provider: Provider) : IptvClient {
+class StalkerClient(private val provider: Provider) : IptvClient, AccountSource {
     private var token: String? = null
 
     private val baseUrl: HttpUrl
@@ -148,23 +148,6 @@ class StalkerClient(private val provider: Provider) : IptvClient {
     }
 
     /**
-     * Follows `get_ordered_list` pagination (portals return ~14 entries a page): the first page gives the total, the others
-     * come [PAGE_REQUESTS] at a time, in order, [MAX_PAGES] at most.
-     */
-    private suspend fun pages(fetch: suspend (Int) -> JsonElement?): List<JsonObject> = coroutineScope {
-        val first = runCatching { fetch(1) }.getOrNull().obj() ?: return@coroutineScope emptyList()
-        val data = first["data"].objects()
-        if (data.isEmpty()) return@coroutineScope emptyList()
-        val total = first["total_items"].int() ?: data.size
-        val pageCount = minOf(MAX_PAGES, maxOf(1, ceil(total.toDouble() / data.size).toInt()))
-        val gate = Semaphore(PAGE_REQUESTS)
-        val rest = (2..pageCount).map { page ->
-            async { gate.withPermit { runCatching { fetch(page) }.getOrNull().obj()?.get("data").objects() } }
-        }
-        data + rest.awaitAll().flatten()
-    }
-
-    /**
      * Ministra: `movie_id=<series>&season_id=0` lists the seasons, `season_id=<season>` its episodes. Episodes listed inline in
      * the season (`series: [1, 2, …]`) play through the season's cmd.
      */
@@ -271,6 +254,23 @@ class StalkerClient(private val provider: Provider) : IptvClient {
     }
 
     private companion object {
+        /**
+         * Follows `get_ordered_list` pagination (portals return ~14 entries a page): the first page gives the total, the others
+         * come [PAGE_REQUESTS] at a time, in order, [MAX_PAGES] at most.
+         */
+        private suspend fun pages(fetch: suspend (Int) -> JsonElement?): List<JsonObject> = coroutineScope {
+            val first = runCatching { fetch(1) }.getOrNull().obj() ?: return@coroutineScope emptyList()
+            val data = first["data"].objects()
+            if (data.isEmpty()) return@coroutineScope emptyList()
+            val total = first["total_items"].int() ?: data.size
+            val pageCount = minOf(MAX_PAGES, maxOf(1, ceil(total.toDouble() / data.size).toInt()))
+            val gate = Semaphore(PAGE_REQUESTS)
+            val rest = (2..pageCount).map { page ->
+                async { gate.withPermit { runCatching { fetch(page) }.getOrNull().obj()?.get("data").objects() } }
+            }
+            data + rest.awaitAll().flatten()
+        }
+
         val EXPIRY_KEYS = listOf(
             "end_date",
             "expire_billing_date",

@@ -22,7 +22,7 @@ import java.nio.charset.CodingErrorAction
 import java.util.Base64
 
 /** Xtream Codes client (`player_api.php`). */
-class XtreamClient(private val provider: Provider) : IptvClient {
+class XtreamClient(private val provider: Provider) : IptvClient, AccountSource {
     /** Live output formats the panel allows for this account (`m3u8`, `ts`). */
     private var allowedOutputFormats: List<String> = emptyList()
 

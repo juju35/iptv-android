@@ -42,9 +42,6 @@ interface IptvClient {
     /** Called every 30 s while something plays: Stalker portals cut the stream of a box that stops reporting in. */
     suspend fun keepAlive() = Unit
 
-    /** The subscription's end and connections; empty when the provider doesn't say. */
-    suspend fun accountInfo(): AccountInfo = AccountInfo()
-
     companion object {
         fun forProvider(provider: Provider): IptvClient = when (provider.kind) {
             ProviderKind.XTREAM -> XtreamClient(provider)
@@ -52,4 +49,9 @@ interface IptvClient {
             ProviderKind.DEMO -> DemoClient(provider)
         }
     }
+}
+
+/** A provider that tells when its subscription ends and how many connections it allows. */
+interface AccountSource {
+    suspend fun accountInfo(): AccountInfo
 }

@@ -51,7 +51,7 @@ object AccountStore {
 
     suspend fun refresh(providers: List<Provider>) {
         for (provider in providers) {
-            attempt { IptvClient.forProvider(provider).accountInfo() }.getOrNull()?.let { infos[provider.id] = it }
+            attempt { (IptvClient.forProvider(provider) as? AccountSource)?.accountInfo() }.getOrNull()?.let { infos[provider.id] = it }
         }
     }
 }

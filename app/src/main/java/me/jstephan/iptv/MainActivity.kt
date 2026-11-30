@@ -17,8 +17,11 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        // `adb shell am start -n me.jstephan.iptv/.MainActivity --ez demo true`: made-up catalogue for the screenshots.
+        // `adb shell am start -n me.jstephan.iptv/.MainActivity --ez demo true`: made-up catalogue for the screenshots;
+        // `--es tab live` opens a tab, `-d iptv://item/demo-movie-1` an item's page.
         if (intent?.getBooleanExtra(EXTRA_DEMO, false) == true) model.startDemo()
+        intent?.getStringExtra(EXTRA_TAB)?.let { name -> Tab.entries.firstOrNull { it.name.equals(name, ignoreCase = true) } }
+            ?.let { model.tab = it }
         val isTv = packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
         setContent { IptvApp(model, isTv) }
         if (savedInstanceState == null) openLink(intent)
@@ -44,5 +47,6 @@ class MainActivity : FragmentActivity() {
 
     private companion object {
         const val EXTRA_DEMO = "demo"
+        const val EXTRA_TAB = "tab"
     }
 }

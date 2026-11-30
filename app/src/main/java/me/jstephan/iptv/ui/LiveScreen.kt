@@ -47,6 +47,7 @@ import me.jstephan.iptv.R
 import me.jstephan.iptv.data.GuideMerge
 import me.jstephan.iptv.data.GuideStore
 import me.jstephan.iptv.data.KindIndex
+import me.jstephan.iptv.data.toggledInMyList
 import me.jstephan.iptv.model.EpgEntry
 import me.jstephan.iptv.model.MediaItem
 import java.text.DateFormat
@@ -57,11 +58,12 @@ import java.util.Date
  * channels and the selected channel with its guide. Each row asks its channel's guide only while it is on screen.
  */
 @Composable
-fun LiveScreen(model: AppViewModel, index: KindIndex) {
+fun LiveScreen(model: AppViewModel, index: KindIndex, myList: List<MediaItem>) {
     val layout = LocalAppLayout.current
     var query by rememberSaveable { mutableStateOf("") }
     var categoryId by rememberSaveable { mutableStateOf(index.categories.firstOrNull()?.category?.id) }
-    val channels = rememberResults(index, categoryId, query)
+    val channels = rememberResults(index, categoryId, query, myList.takeIf { categoryId == MY_LIST })
+    val toggle = { channel: MediaItem -> model.settings.updateOrganize { it.toggledInMyList(channel.id) } }
     val clock = rememberClock()
     val epg = model.guide
     if (!layout.isWide) {
@@ -72,8 +74,8 @@ fun LiveScreen(model: AppViewModel, index: KindIndex) {
                 stringResource(R.string.search_channels),
                 Modifier.padding(start = layout.gutter, end = layout.gutter, top = 12.dp),
             )
-            CategoryChips(index.categories, categoryId, onSelect = { categoryId = it })
-            ChannelList(channels, epg, clock, selectedId = null, onClick = { model.play(it, channels) })
+            CategoryChips(index.categories, categoryId, withMyList = myList.isNotEmpty(), onSelect = { categoryId = it })
+            ChannelList(channels, epg, clock, selectedId = null, onLongClick = toggle) { model.play(it, channels) }
         }
         return
     }
@@ -81,6 +83,11 @@ fun LiveScreen(model: AppViewModel, index: KindIndex) {
     Row(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.width(240.dp).fillMaxHeight(), contentPadding = PaddingValues(vertical = 16.dp, horizontal = 8.dp)) {
             item(key = "all") { ListEntry(stringResource(R.string.all), index.items.size, categoryId == null) { categoryId = null } }
+            if (myList.isNotEmpty()) {
+                item(key = MY_LIST) {
+                    ListEntry(stringResource(R.string.my_list), myList.size, categoryId == MY_LIST) { categoryId = MY_LIST }
+                }
+            }
             items(index.categories, key = { it.category.id }) { entry ->
                 ListEntry(entry.category.name, entry.count, categoryId == entry.category.id) { categoryId = entry.category.id }
             }
@@ -92,12 +99,20 @@ fun LiveScreen(model: AppViewModel, index: KindIndex) {
                 stringResource(R.string.search_channels),
                 Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp),
             )
-            ChannelList(channels, epg, clock, selected?.id) { channel ->
+            ChannelList(channels, epg, clock, selected?.id, onLongClick = toggle) { channel ->
                 if (selected?.id == channel.id) model.play(channel, channels) else selected = channel
             }
         }
         selected?.let { channel ->
-            ChannelPanel(channel, epg, clock, onPlay = { model.play(channel, channels) }, modifier = Modifier.weight(1f))
+            ChannelPanel(
+                channel,
+                epg,
+                clock,
+                inMyList = myList.any { it.id == channel.id },
+                onPlay = { model.play(channel, channels) },
+                onToggleList = { toggle(channel) },
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }
@@ -138,10 +153,24 @@ private fun ListEntry(name: String, count: Int, selected: Boolean, onClick: () -
 }
 
 @Composable
-private fun ChannelList(channels: List<MediaItem>, epg: GuideStore?, clock: Long, selectedId: String?, onClick: (MediaItem) -> Unit) {
+private fun ChannelList(
+    channels: List<MediaItem>,
+    epg: GuideStore?,
+    clock: Long,
+    selectedId: String?,
+    onLongClick: (MediaItem) -> Unit,
+    onClick: (MediaItem) -> Unit,
+) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(8.dp)) {
         items(channels, key = { it.id }, contentType = { "channel" }) { channel ->
-            ChannelRow(channel, epg, clock, channel.id == selectedId, onClick = { onClick(channel) })
+            ChannelRow(
+                channel,
+                epg,
+                clock,
+                channel.id == selectedId,
+                onClick = { onClick(channel) },
+                onLongClick = { onLongClick(channel) },
+            )
         }
     }
 }
@@ -157,13 +186,20 @@ fun rememberGuide(channel: MediaItem, guide: GuideStore?, clock: Long): List<Epg
 }
 
 @Composable
-internal fun ChannelRow(channel: MediaItem, epg: GuideStore?, clock: Long, selected: Boolean, onClick: () -> Unit) {
+internal fun ChannelRow(
+    channel: MediaItem,
+    epg: GuideStore?,
+    clock: Long,
+    selected: Boolean,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+) {
     val guide = rememberGuide(channel, epg, clock)
     val (now, after) = GuideMerge.schedule(guide, clock)
     Row(
         Modifier
             .fillMaxWidth()
-            .focusLift(RoundedCornerShape(16.dp), onClick)
+            .focusLift(RoundedCornerShape(16.dp), onClick, onLongClick)
             .background(if (selected) Palette.SurfaceHigh else Color.Transparent)
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -194,7 +230,15 @@ internal fun ChannelRow(channel: MediaItem, epg: GuideStore?, clock: Long, selec
 }
 
 @Composable
-private fun ChannelPanel(channel: MediaItem, epg: GuideStore?, clock: Long, onPlay: () -> Unit, modifier: Modifier) {
+private fun ChannelPanel(
+    channel: MediaItem,
+    epg: GuideStore?,
+    clock: Long,
+    inMyList: Boolean,
+    onPlay: () -> Unit,
+    onToggleList: () -> Unit,
+    modifier: Modifier,
+) {
     val guide = rememberGuide(channel, epg, clock)
     val (now, after) = GuideMerge.schedule(guide, clock)
     Column(modifier.fillMaxHeight().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -212,10 +256,13 @@ private fun ChannelPanel(channel: MediaItem, epg: GuideStore?, clock: Long, onPl
         }
         Text(now?.title ?: channel.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         now?.let { Text("${channel.name} · ${time(it.startMillis)} – ${time(it.endMillis)}", color = Palette.TextDim) }
-        Button(onClick = onPlay) {
-            Icon(painterResource(R.drawable.ic_play), contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.play))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(onClick = onPlay) {
+                Icon(painterResource(R.drawable.ic_play), contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.play))
+            }
+            MyListButton(inMyList, onToggleList)
         }
         if (after.isNotEmpty()) {
             Text(stringResource(R.string.next).uppercase(), style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)

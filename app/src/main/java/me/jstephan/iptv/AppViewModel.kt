@@ -14,19 +14,17 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import me.jstephan.iptv.data.CatalogCache
 import me.jstephan.iptv.data.CatalogIndex
-import me.jstephan.iptv.data.GuidePreferences
-import me.jstephan.iptv.data.GuideSettings
 import me.jstephan.iptv.data.GuideStore
 import me.jstephan.iptv.data.IptvClient
 import me.jstephan.iptv.data.PlaybackProgress
-import me.jstephan.iptv.data.PlayerEngine
-import me.jstephan.iptv.data.PlayerSettings
 import me.jstephan.iptv.data.ProgressStore
 import me.jstephan.iptv.data.ProviderStore
 import me.jstephan.iptv.data.attempt
@@ -54,18 +52,12 @@ sealed interface CatalogState {
 class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val store = ProviderStore(application)
     private val cache = CatalogCache(application.cacheDir)
-    private val guideSettings = GuideSettings(application)
-    private val playerSettings = PlayerSettings(application)
+    val settings = AppSettings(application, viewModelScope)
 
     /** Watched positions of films and episodes. */
     val progressStore = ProgressStore(application.filesDir)
     val progress: Map<String, PlaybackProgress> get() = progressStore.entries
 
-    var playerEngine by mutableStateOf(PlayerEngine.AUTO)
-        private set
-
-    val guidePreferences: StateFlow<GuidePreferences> =
-        guideSettings.preferences.stateIn(viewModelScope, SharingStarted.Eagerly, GuidePreferences())
     private var demo: Provider? = null
 
     val providers: StateFlow<List<Provider>> = store.providers.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -98,12 +90,25 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private var loading: Job? = null
 
+    /** The catalog on screen, as the provider sent it: indexed again when the filters change. */
+    private var shown: Catalog? = null
+
+    private suspend fun index(catalog: Catalog, provider: Provider) = CatalogIndex.build(catalog, settings.organize.value, provider.id)
+
     init {
         viewModelScope.launch { progressStore.load() }
-        viewModelScope.launch { playerSettings.engine.collect { playerEngine = it } }
         viewModelScope.launch {
             // A changed guide setting applies at once (a guide turned off is dropped, a new source loaded).
-            guidePreferences.collect { refreshGuide(force = false) }
+            settings.guide.collect { refreshGuide(force = false) }
+        }
+        viewModelScope.launch {
+            // A filter changed: the lists on screen again, without downloading them.
+            settings.organize.drop(1).collectLatest {
+                val ready = catalog as? CatalogState.Ready ?: return@collectLatest
+                val catalogShown = shown ?: return@collectLatest
+                val provider = selected.value ?: return@collectLatest
+                catalog = ready.copy(index = index(catalogShown, provider))
+            }
         }
         viewModelScope.launch {
             // The stored providers, not `selected`'s initial null: no "add a provider" flash before they're read.
@@ -124,6 +129,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private fun load(provider: Provider?) {
         loading?.cancel()
         details.clear()
+        shown = null
         if (provider == null) {
             client = null
             guide = null
@@ -137,8 +143,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             // The copy on disk first: the lists show at once, then update when the provider has answered.
             val cached = if (provider.kind == ProviderKind.DEMO) null else cache.load(provider.id)
             if (cached != null && !cached.catalog.isEmpty) {
-                catalog = CatalogState.Ready(CatalogIndex.build(cached.catalog), refreshing = true)
-                guide.refresh(cached.catalog.items(MediaKind.LIVE), guidePreferences.value)
+                shown = cached.catalog
+                catalog = CatalogState.Ready(index(cached.catalog, provider), refreshing = true)
+                guide.refresh(cached.catalog.items(MediaKind.LIVE), settings.guide.value)
             }
             val fresh = attempt {
                 client.authenticate()
@@ -148,10 +155,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             catalog = when {
                 freshCatalog != null && !freshCatalog.isEmpty -> {
                     if (provider.kind != ProviderKind.DEMO) launch { cache.save(provider.id, freshCatalog) }
-                    if (cached == null) guide.refresh(freshCatalog.items(MediaKind.LIVE), guidePreferences.value)
-                    CatalogState.Ready(CatalogIndex.build(freshCatalog))
+                    if (cached == null) guide.refresh(freshCatalog.items(MediaKind.LIVE), settings.guide.value)
+                    shown = freshCatalog
+                    CatalogState.Ready(index(freshCatalog, provider))
                 }
-                cached != null && !cached.catalog.isEmpty -> CatalogState.Ready(CatalogIndex.build(cached.catalog))
+                cached != null && !cached.catalog.isEmpty -> CatalogState.Ready(index(cached.catalog, provider))
                 else -> CatalogState.Failed(fresh.exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName } ?: "Empty catalog")
             }
         }
@@ -168,11 +176,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** The guide again, from the cache while it's fresh unless [force]. */
     fun refreshGuide(force: Boolean = true) {
         val ready = catalog as? CatalogState.Ready ?: return
-        guide?.refresh(ready.index[MediaKind.LIVE].items, guidePreferences.value, force)
-    }
-
-    fun updateGuidePreferences(preferences: GuidePreferences) {
-        viewModelScope.launch { guideSettings.update(preferences) }
+        guide?.refresh(ready.index[MediaKind.LIVE].items, settings.guide.value, force)
     }
 
     fun saveProvider(provider: Provider) {
@@ -290,10 +294,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 ),
             )
         }
-    }
-
-    fun choosePlayerEngine(engine: PlayerEngine) {
-        viewModelScope.launch { playerSettings.setEngine(engine) }
     }
 
     fun stopPlayback() {

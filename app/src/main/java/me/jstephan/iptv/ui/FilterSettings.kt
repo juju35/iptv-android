@@ -1,0 +1,178 @@
+package me.jstephan.iptv.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import me.jstephan.iptv.R
+import me.jstephan.iptv.data.CatalogIndex
+import me.jstephan.iptv.data.ContentTags
+import me.jstephan.iptv.data.ListOption
+import me.jstephan.iptv.data.Organize
+import me.jstephan.iptv.data.toggledHiddenList
+import me.jstephan.iptv.data.toggledHomeList
+import me.jstephan.iptv.model.MediaKind
+
+/** Languages and qualities to hide, test channels, text removed from list names, and the way to the lists. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun FiltersSection(
+    organize: Organize,
+    index: CatalogIndex,
+    onChange: ((Organize) -> Organize) -> Unit,
+    onOpenLists: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.widthIn(max = 720.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(stringResource(R.string.filters_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.filters_help), style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
+        TagChips(R.string.filters_languages, index.languages, organize.hiddenLanguages) { tag ->
+            onChange { it.copy(hiddenLanguages = it.hiddenLanguages.toggled(tag)) }
+        }
+        TagChips(R.string.filters_qualities, index.qualities, organize.hiddenQualities) { tag ->
+            onChange { it.copy(hiddenQualities = it.hiddenQualities.toggled(tag)) }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Switch(checked = organize.hidesTestChannels, onCheckedChange = { hides -> onChange { it.copy(hidesTestChannels = hides) } })
+            Text(stringResource(R.string.hide_test))
+        }
+        Removals(organize, index, onChange)
+        OutlinedButton(onClick = onOpenLists) { Text(stringResource(R.string.lists_title)) }
+    }
+}
+
+private fun Set<String>.toggled(value: String) = if (value in this) this - value else this + value
+
+/** Selected: shown. A tag hidden takes away what carries it, and the lists named with it. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TagChips(title: Int, options: List<ContentTags.Option>, hidden: Set<String>, onToggle: (String) -> Unit) {
+    if (options.isEmpty()) return
+    Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { option ->
+            FilterChip(
+                selected = option.tag !in hidden,
+                onClick = { onToggle(option.tag) },
+                label = { Text("${option.tag} · ${option.count}") },
+            )
+        }
+    }
+}
+
+/** The texts taken out of list names, one more, and how the first lists it changes read before and after. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Removals(organize: Organize, index: CatalogIndex, onChange: ((Organize) -> Organize) -> Unit) {
+    var text by remember { mutableStateOf("") }
+    Text(stringResource(R.string.removals_title), style = MaterialTheme.typography.titleSmall)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true, modifier = Modifier.weight(1f))
+        OutlinedButton(
+            enabled = text.isNotBlank(),
+            onClick = {
+                val removal = text.trim()
+                onChange { it.copy(listNameRemovals = (it.listNameRemovals + removal).distinct()) }
+                text = ""
+            },
+        ) { Text(stringResource(R.string.removal_add)) }
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        organize.listNameRemovals.forEach { removal ->
+            FilterChip(
+                selected = true,
+                onClick = { onChange { it.copy(listNameRemovals = it.listNameRemovals - removal) } },
+                label = { Text(removal) },
+                trailingIcon = { Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.delete)) },
+            )
+        }
+    }
+    val preview = (text.trim().takeIf { it.isNotEmpty() }?.let { organize.listNameRemovals + it } ?: organize.listNameRemovals)
+    if (preview.isEmpty()) return
+    MediaKind.entries.asSequence()
+        .flatMap { index[it].listOptions }
+        .map { it.originalName to ContentTags.cleanedName(it.originalName, preview) }
+        .filter { (before, after) -> before != after }
+        .take(PREVIEW_SIZE)
+        .forEach { (before, after) -> Text("$before  →  $after", style = MaterialTheme.typography.bodySmall, color = Palette.TextDim) }
+}
+
+/** Every list of a kind: shown or hidden, and for films and series whether it is a row of Home. */
+@Composable
+fun ListsScreen(organize: Organize, index: CatalogIndex, onChange: ((Organize) -> Organize) -> Unit, onBack: () -> Unit) {
+    val layout = LocalAppLayout.current
+    var kind by rememberSaveable { mutableStateOf(MediaKind.LIVE) }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(layout.gutter), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) {
+                    Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back))
+                }
+                Text(stringResource(R.string.lists_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            }
+            Text(stringResource(R.string.lists_help), style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 8.dp)) {
+                listOf(MediaKind.LIVE to R.string.tab_live, MediaKind.MOVIE to R.string.tab_movies, MediaKind.SERIES to R.string.tab_series)
+                    .forEach { (option, label) ->
+                        FilterChip(selected = kind == option, onClick = { kind = option }, label = { Text(stringResource(label)) })
+                    }
+            }
+        }
+        items(index[kind].listOptions, key = { it.key }) { option ->
+            ListRow(option, organize, onChange)
+        }
+    }
+}
+
+@Composable
+private fun ListRow(option: ListOption, organize: Organize, onChange: ((Organize) -> Organize) -> Unit) {
+    Row(
+        Modifier.widthIn(max = 760.dp).fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(option.name, maxLines = 1)
+            val detail = listOfNotNull(option.originalName.takeIf { it != option.name }, option.count.toString())
+            Text(detail.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Palette.TextDim, maxLines = 1)
+        }
+        if (option.kind != MediaKind.LIVE) {
+            FilterChip(
+                selected = option.key in organize.homeLists,
+                onClick = { onChange { it.toggledHomeList(option.key) } },
+                label = { Text(stringResource(R.string.on_home)) },
+            )
+        }
+        Switch(checked = option.key !in organize.hiddenLists, onCheckedChange = { onChange { it.toggledHiddenList(option.key) } })
+    }
+}
+
+private const val PREVIEW_SIZE = 3

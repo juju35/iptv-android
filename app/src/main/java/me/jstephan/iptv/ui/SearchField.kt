@@ -53,10 +53,10 @@ fun SearchField(query: String, onQuery: (String) -> Unit, placeholder: String, m
  * overtaken by a newer query is abandoned. Without a query, the list as it is, at once.
  */
 @Composable
-fun rememberResults(index: KindIndex, categoryId: String?, query: String): List<MediaItem> {
-    val base = remember(index, categoryId) { index.items(categoryId) }
-    var results by remember(index, categoryId) { mutableStateOf(base) }
-    LaunchedEffect(index, categoryId, query) {
+fun rememberResults(index: KindIndex, categoryId: String?, query: String, list: List<MediaItem>? = null): List<MediaItem> {
+    val base = remember(index, categoryId, list) { list ?: index.items(categoryId) }
+    var results by remember(index, categoryId, list) { mutableStateOf(base) }
+    LaunchedEffect(index, categoryId, query, list) {
         if (query.isBlank()) {
             results = base
             return@LaunchedEffect
@@ -64,7 +64,7 @@ fun rememberResults(index: KindIndex, categoryId: String?, query: String): List<
         delay(SEARCH_DELAY_MILLIS)
         results = withContext(Dispatchers.Default) {
             // Searching inside a list: the whole kind's index, kept to the list's items.
-            val inList = categoryId?.let { id -> base.mapTo(HashSet()) { it.id } }
+            val inList = if (categoryId != null || list != null) base.mapTo(HashSet()) { it.id } else null
             index.search.search(query).let { found -> if (inList == null) found else found.filter { it.id in inList } }
         }
     }

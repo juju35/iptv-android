@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.0
+
+### Features
+- My list: films, series and channels kept with + My list on their page (or a long press on a channel). Films and series make a row on Home, channels a list of their own in Live TV.
+- Filters, as in the iOS app: languages (read from names and lists: "FR | Movies", "(VOSTFR)", "MULTi") and live channel qualities (4K, FHD, HD…) to hide, each with how many items carry it; test channels and separator lines ("★★★ SPORT ★★★") can be hidden too. A hidden list takes its items out of "All" and of the search.
+- Lists: each list of the provider shown or hidden, and the film and series lists chosen as Home's rows (the provider's first ones when none is chosen).
+- Text removed from list names ("FR |", "★"), whole words only, with a preview of the names before and after; symbols and emoji left around are tidied away.
+- Loading screen while a provider's lists download (at first launch, or after switching), offering another provider after 6 s.
+
+### Performance
+- A filter change applies to the lists already loaded, worked out again off the main thread: nothing is downloaded again.
+
 ## 0.3.0
 
 ### Features

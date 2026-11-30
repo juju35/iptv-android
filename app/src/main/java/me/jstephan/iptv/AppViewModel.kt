@@ -228,12 +228,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val key = PlaybackProgress.episodeKey(series, episode.id)
         val resumeAt = progress[key]?.takeIf { it.isResumable && !fromStart }?.positionMillis ?: 0
         val next = episodes.getOrNull(episodes.indexOfFirst { it.id == episode.id } + 1)
+        val app = getApplication<Application>()
         start(
             title = series.name,
-            subtitle = listOf(getApplication<Application>().episodeLabel(episode), episode.title).filter { it.isNotEmpty() }.joinToString(" · "),
+            subtitle = listOf(app.episodeLabel(episode), episode.title).filter { it.isNotEmpty() }.joinToString(" · "),
             startAt = resumeAt,
             context = ProgressContext(key, series, episode.id, episode.season, episode.number),
-            nextLabel = next?.let { getApplication<Application>().episodeLabel(it) },
+            nextLabel = next?.let { app.episodeLabel(it) },
         ) { it.episodeUrl(episode) }
     }
 

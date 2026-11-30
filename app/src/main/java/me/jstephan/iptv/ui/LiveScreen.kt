@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +39,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -69,15 +73,14 @@ fun LiveScreen(model: AppViewModel, index: KindIndex, myList: List<MediaItem>) {
     val toggle = { channel: MediaItem -> model.settings.updateOrganize { it.toggledInMyList(channel.id) } }
     val clock = rememberClock()
     val epg = model.guide
+    val book = layout.bookFold
+    if (book != null) {
+        BookLive(model, index, myList, book)
+        return
+    }
     if (!layout.isWide) {
         Column(Modifier.fillMaxSize()) {
-            SearchField(
-                query,
-                { query = it },
-                stringResource(R.string.search_channels),
-                Modifier.padding(start = layout.gutter, end = layout.gutter, top = 12.dp),
-            )
-            CategoryChips(index.categories, categoryId, withMyList = myList.isNotEmpty(), onSelect = { categoryId = it })
+            SearchAndChips(index, myList, query, { query = it }, categoryId) { categoryId = it }
             ChannelList(channels, epg, clock, selectedId = null, onLongClick = toggle) { model.play(it, channels) }
         }
         return
@@ -107,18 +110,80 @@ fun LiveScreen(model: AppViewModel, index: KindIndex, myList: List<MediaItem>) {
             }
         }
         selected?.let { channel ->
-            ChannelPanel(
-                model,
-                channel,
-                epg,
-                clock,
-                inMyList = myList.any { it.id == channel.id },
-                onPlay = { model.play(channel, channels) },
-                onToggleList = { toggle(channel) },
-                modifier = Modifier.weight(1f),
-            )
+            SelectedChannel(model, channel, channels, myList, clock, toggle, Modifier.weight(1f))
         }
     }
+}
+
+/**
+ * An open foldable held like a book: the lists and channels on the left page, the selected channel and its guide on the right
+ * one, nothing under the hinge.
+ */
+@Composable
+private fun BookLive(model: AppViewModel, index: KindIndex, myList: List<MediaItem>, fold: Fold) {
+    val density = LocalDensity.current
+    var query by rememberSaveable { mutableStateOf("") }
+    var categoryId by rememberSaveable { mutableStateOf(index.categories.firstOrNull()?.category?.id) }
+    val channels = rememberResults(index, categoryId, query, myList.takeIf { categoryId == MY_LIST })
+    val toggle = { channel: MediaItem -> model.settings.updateOrganize { it.toggledInMyList(channel.id) } }
+    val clock = rememberClock()
+    var selected by remember(channels) { mutableStateOf(channels.firstOrNull()) }
+    // Where this screen starts in the window (after the rail): the hinge is in window coordinates.
+    var left by remember { mutableIntStateOf(0) }
+    Row(Modifier.fillMaxSize().onGloballyPositioned { left = it.positionInWindow().x.toInt() }) {
+        Column(Modifier.width(with(density) { (fold.startPx - left).coerceAtLeast(0).toDp() }).fillMaxHeight()) {
+            SearchAndChips(index, myList, query, { query = it }, categoryId) { categoryId = it }
+            ChannelList(channels, model.guide, clock, selected?.id, onLongClick = toggle) { channel ->
+                if (selected?.id == channel.id) model.play(channel, channels) else selected = channel
+            }
+        }
+        Spacer(Modifier.width(with(density) { (fold.endPx - fold.startPx).toDp() }))
+        selected?.let { channel ->
+            SelectedChannel(model, channel, channels, myList, clock, toggle, Modifier.weight(1f))
+        }
+    }
+}
+
+/** The search field and the lists as chips, above the channels. */
+@Composable
+private fun SearchAndChips(
+    index: KindIndex,
+    myList: List<MediaItem>,
+    query: String,
+    onQuery: (String) -> Unit,
+    categoryId: String?,
+    onCategory: (String?) -> Unit,
+) {
+    val layout = LocalAppLayout.current
+    SearchField(
+        query,
+        onQuery,
+        stringResource(R.string.search_channels),
+        Modifier.padding(start = layout.gutter, end = layout.gutter, top = 12.dp),
+    )
+    CategoryChips(index.categories, categoryId, withMyList = myList.isNotEmpty(), onSelect = onCategory)
+}
+
+@Composable
+private fun SelectedChannel(
+    model: AppViewModel,
+    channel: MediaItem,
+    channels: List<MediaItem>,
+    myList: List<MediaItem>,
+    clock: Long,
+    toggle: (MediaItem) -> Unit,
+    modifier: Modifier,
+) {
+    ChannelPanel(
+        model,
+        channel,
+        model.guide,
+        clock,
+        inMyList = myList.any { it.id == channel.id },
+        onPlay = { model.play(channel, channels) },
+        onToggleList = { toggle(channel) },
+        modifier = modifier,
+    )
 }
 
 /** Now, updated every 30 s: enough for programmes' progress bars, no constant recomposition. */

@@ -72,8 +72,9 @@ private val backdrop = Modifier
 @Composable
 fun IptvApp(model: AppViewModel, isTv: Boolean) {
     IptvTheme {
+        val fold = rememberFold()
         BoxWithConstraints(Modifier.fillMaxSize().then(backdrop)) {
-            val layout = AppLayout.of(maxWidth.value, isTv)
+            val layout = AppLayout.of(maxWidth.value, isTv, fold)
             CompositionLocalProvider(LocalAppLayout provides layout) {
                 val playback = model.playback
                 if (playback != null) {

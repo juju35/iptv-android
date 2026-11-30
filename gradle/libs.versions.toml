@@ -22,6 +22,7 @@ castFramework = "22.1.0"
 mediarouter = "1.8.1"
 appcompat = "1.7.1"
 tvprovider = "1.0.0"
+window = "1.4.0"
 
 [libraries]
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
@@ -53,6 +54,7 @@ cast-framework = { module = "com.google.android.gms:play-services-cast-framework
 mediarouter = { module = "androidx.mediarouter:mediarouter", version.ref = "mediarouter" }
 appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
 tvprovider = { module = "androidx.tvprovider:tvprovider", version.ref = "tvprovider" }
+window = { module = "androidx.window:window", version.ref = "window" }
 detekt-formatting = { module = "io.gitlab.arturbosch.detekt:detekt-formatting", version.ref = "detekt" }
 
 [plugins]

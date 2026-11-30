@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import me.jstephan.iptv.data.CatalogCache
 import me.jstephan.iptv.data.CatalogIndex
+import me.jstephan.iptv.data.EncryptedDns
 import me.jstephan.iptv.data.GuideStore
 import me.jstephan.iptv.data.IptvClient
 import me.jstephan.iptv.data.PlaybackProgress
@@ -270,7 +271,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             attempt { url(client) }
                 .onSuccess {
-                    playback = PlaybackRequest(it, title, client.streamHeaders, channel, subtitle, startAt, context, nextLabel)
+                    val vlcUrl = EncryptedDns.playableByVlc(it).takeIf { address -> address != it }
+                    playback = PlaybackRequest(it, title, client.streamHeaders, channel, subtitle, startAt, context, nextLabel, vlcUrl)
                 }
                 .onFailure { message = it.message ?: it.javaClass.simpleName }
         }

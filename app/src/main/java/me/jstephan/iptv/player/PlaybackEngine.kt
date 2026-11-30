@@ -145,7 +145,7 @@ class VlcEngine(context: Context, request: PlaybackRequest) : PlaybackEngine() {
     override val supportsAudioDelay: Boolean = true
 
     init {
-        val media = Media(vlc, Uri.parse(request.url))
+        val media = Media(vlc, Uri.parse(request.vlcUrl ?: request.url))
         request.headers["User-Agent"]?.let { media.addOption(":http-user-agent=$it") }
         if (request.startPositionMillis > 0) media.addOption(":start-time=${request.startPositionMillis / 1000.0}")
         player.media = media

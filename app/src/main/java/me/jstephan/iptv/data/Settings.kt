@@ -75,3 +75,40 @@ class PlayerSettings(context: Context) {
         val ENGINE = stringPreferencesKey("player_engine")
     }
 }
+
+/** Titles, trailers and cast from TMDB / TVmaze / iTunes, and how names are resolved. */
+data class MetadataPreferences(
+    val tmdbKey: String = "",
+    val cacheLimitMb: Int = MetadataCache.DEFAULT_LIMIT_MB,
+    val dns: EncryptedDns = EncryptedDns.SYSTEM,
+    val customDnsUrl: String = "",
+)
+
+class MetadataSettings(context: Context) {
+    private val store = context.applicationContext.settings
+
+    val preferences: Flow<MetadataPreferences> = store.data.map { values ->
+        MetadataPreferences(
+            tmdbKey = values[TMDB_KEY].orEmpty(),
+            cacheLimitMb = values[CACHE_LIMIT] ?: MetadataCache.DEFAULT_LIMIT_MB,
+            dns = EncryptedDns.of(values[DNS]),
+            customDnsUrl = values[CUSTOM_DNS].orEmpty(),
+        )
+    }
+
+    suspend fun update(preferences: MetadataPreferences) {
+        store.edit {
+            it[TMDB_KEY] = preferences.tmdbKey.trim()
+            it[CACHE_LIMIT] = preferences.cacheLimitMb
+            it[DNS] = preferences.dns.key
+            it[CUSTOM_DNS] = preferences.customDnsUrl.trim()
+        }
+    }
+
+    private companion object {
+        val TMDB_KEY = stringPreferencesKey("tmdb_key")
+        val CACHE_LIMIT = intPreferencesKey("metadata_cache_limit_mb")
+        val DNS = stringPreferencesKey("dns_resolver")
+        val CUSTOM_DNS = stringPreferencesKey("dns_custom_url")
+    }
+}

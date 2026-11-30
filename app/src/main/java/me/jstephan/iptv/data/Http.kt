@@ -19,6 +19,7 @@ object Http {
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(90, TimeUnit.SECONDS)
         .followRedirects(true)
+        .dns(EncryptedDns.dns)
         .build()
 
     /** The body of [request] as a JSON tree: for small answers (account, series detail, guides). */

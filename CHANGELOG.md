@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.0
+
+### Features
+- Trailers and cast: with a TMDB key (Settings › Metadata, checked there), films and series show their videos (trailers first, in the app's language first) opening in YouTube or the browser, their cast with photos and roles, and who directed or created them and wrote the music. Without a key, series still get their cast from TVmaze.
+- Live TV: what a channel shows now gets its summary, cast and videos when it's a film or series of exactly that title.
+- Missing episode titles and summaries filled in from TMDB (in the app's language), then the French iTunes Store, then TVmaze; generic titles ("Episode 3") count as missing.
+- Encrypted DNS (Settings › Encrypted DNS): Cloudflare, Quad9, Google or a custom DNS-over-HTTPS resolver for lists, guides, images and Media3, for providers the internet provider's DNS blocks. VLC plays such streams by address.
+
+### Performance
+- Metadata answers kept on the device for a week, in a cache capped from 25 to 500 MB (100 MB by default), least recently used first; its size shown and emptied from Settings.
+
 ## 0.4.0
 
 ### Features

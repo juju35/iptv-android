@@ -7,7 +7,7 @@ plugins {
 }
 
 // The one place to bump before a release: versionCode follows (1.2.3 -> 10203).
-val appVersion = "0.4.0"
+val appVersion = "0.5.0"
 
 android {
     namespace = "me.jstephan.iptv"
@@ -108,6 +108,7 @@ dependencies {
     implementation(libs.serialization.json)
     implementation(libs.datastore.preferences)
     implementation(libs.okhttp)
+    implementation(libs.okhttp.doh)
     // Only its streaming JsonReader: catalogs of 100,000 entries are read without building a JSON tree.
     implementation(libs.gson)
     // The fallback guide is served as .xz (100 MB of XML unpacked): read as a stream.

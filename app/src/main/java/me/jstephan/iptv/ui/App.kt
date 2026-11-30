@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -61,6 +62,7 @@ private val tabs = listOf(
     TabItem(Tab.MOVIES, R.string.tab_movies, R.drawable.ic_movies),
     TabItem(Tab.SERIES, R.string.tab_series, R.drawable.ic_series),
     TabItem(Tab.LIVE, R.string.tab_live, R.drawable.ic_live),
+    TabItem(Tab.SEARCH, R.string.search, R.drawable.ic_search),
     TabItem(Tab.SETTINGS, R.string.tab_settings, R.drawable.ic_settings),
 )
 
@@ -106,7 +108,18 @@ private fun Screens(model: AppViewModel, layout: AppLayout) {
             BottomBar(model.tab) { model.tab = it }
         }
     }
-    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(4.dp), contentAlignment = Alignment.TopEnd) { CastButton(model.cast) }
+    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(4.dp), contentAlignment = Alignment.TopEnd) {
+        // Phones: Search isn't in the bottom bar, so a button over Home opens it.
+        val searchButton = !layout.usesRail && model.tab == Tab.HOME && model.details.isEmpty() && model.catalog is CatalogState.Ready
+        Row {
+            if (searchButton) {
+                IconButton(onClick = { model.tab = Tab.SEARCH }) {
+                    Icon(painterResource(R.drawable.ic_search), contentDescription = stringResource(R.string.search))
+                }
+            }
+            CastButton(model.cast)
+        }
+    }
     MessageSnackbar(model)
 }
 
@@ -130,7 +143,8 @@ private fun Rail(selected: Tab, isTv: Boolean, onSelect: (Tab) -> Unit) {
 @Composable
 private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
     NavigationBar(containerColor = Palette.Surface) {
-        tabs.forEach { item ->
+        // Five at most on a phone: Search opens from Home.
+        tabs.filter { it.tab != Tab.SEARCH }.forEach { item ->
             NavigationBarItem(
                 selected = item.tab == selected,
                 onClick = { onSelect(item.tab) },
@@ -170,6 +184,12 @@ private fun Content(model: AppViewModel, modifier: Modifier) {
                     )
                     model.tab == Tab.MOVIES -> BrowseScreen(state.index[MediaKind.MOVIE], onOpen = model::open)
                     model.tab == Tab.SERIES -> BrowseScreen(state.index[MediaKind.SERIES], onOpen = model::open)
+                    model.tab == Tab.SEARCH -> SearchScreen(
+                        state.index,
+                        model.demoQuery,
+                        onOpen = model::open,
+                        onPlay = { channel, channels -> model.play(channel, channels) },
+                    )
                     model.tab == Tab.LIVE -> {
                         val myChannels = state.index.myList.filter { it.kind == MediaKind.LIVE }
                         LiveScreen(model, state.index[MediaKind.LIVE], myChannels)

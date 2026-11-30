@@ -131,4 +131,12 @@
     <string name="subtitles_off">Désactivés</string>
     <string name="track_number">Piste %1$d</string>
     <string name="no_tracks">Aucune dans ce flux</string>
+    <string name="account_no_expiry">Sans expiration</string>
+    <string name="account_expires">Expire le %1$s</string>
+    <string name="account_expired">Expiré le %1$s</string>
+    <string name="account_connections">%1$d connexions</string>
+    <string name="account_connections_used">%1$d/%2$d connexions</string>
+    <string name="test_connection">Tester la connexion</string>
+    <string name="testing">Test en cours…</string>
+    <string name="test_ok">Connecté</string>
 </resources>

@@ -67,6 +67,21 @@ class StalkerClient(private val provider: Provider) : IptvClient {
         runCatching { js("stb", "get_profile") }
     }
 
+    /** The end date from the account's info or the box's profile, under whichever name the portal uses. */
+    override suspend fun accountInfo(): AccountInfo {
+        ensureToken()
+        for ((type, action) in listOf("account_info" to "get_main_info", "stb" to "get_profile")) {
+            val info = attempt { js(type, action).obj() }.getOrNull() ?: continue
+            for (key in EXPIRY_KEYS) {
+                val value = info[key].text() ?: continue
+                if ("unlimited" in value.lowercase()) return AccountInfo(isUnlimited = true)
+                // `phone` only counts when it really holds a date.
+                AccountInfo.date(value)?.let { return AccountInfo(expiresAtMillis = it) }
+            }
+        }
+        return AccountInfo()
+    }
+
     private suspend fun ensureToken() {
         if (token == null) authenticate()
     }
@@ -256,6 +271,15 @@ class StalkerClient(private val provider: Provider) : IptvClient {
     }
 
     private companion object {
+        val EXPIRY_KEYS = listOf(
+            "end_date",
+            "expire_billing_date",
+            "tariff_expired_date",
+            "expire_date",
+            "exp_date",
+            "expiry_date",
+            "phone",
+        )
         const val STB_USER_AGENT =
             "Mozilla/5.0 (QtEmbedded; U; Linux; C) AppleWebKit/533.3 (KHTML, like Gecko) MAG200 stbapp ver: 2 rev: 250 Safari/533.3"
         const val EPISODE_SEPARATOR = "|episode="

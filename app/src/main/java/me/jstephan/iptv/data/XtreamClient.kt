@@ -52,6 +52,18 @@ class XtreamClient(private val provider: Provider) : IptvClient {
         allowedOutputFormats = userInfo["allowed_output_formats"].array()?.mapNotNull { it.text()?.lowercase() }.orEmpty()
     }
 
+    override suspend fun accountInfo(): AccountInfo {
+        val userInfo = api(null).obj()?.get("user_info").obj() ?: return AccountInfo()
+        // `exp_date` is a Unix timestamp, or null / empty for accounts that never expire.
+        val expiresAt = AccountInfo.date(userInfo["exp_date"].text())
+        return AccountInfo(
+            expiresAtMillis = expiresAt,
+            isUnlimited = expiresAt == null,
+            maxConnections = userInfo["max_connections"].int(),
+            activeConnections = userInfo["active_cons"].int(),
+        )
+    }
+
     override suspend fun categories(kind: MediaKind): List<Category> {
         val action = when (kind) {
             MediaKind.LIVE -> "get_live_categories"

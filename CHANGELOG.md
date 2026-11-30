@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.0
+
+### Features
+- Subscriptions in Settings: each provider shows when it expires (orange within 14 days and once expired, "No expiry" for unlimited accounts) and its connections (used / allowed for Xtream). Stalker portals' end date is read under the names they use.
+- Test the connection from the provider form, before saving: "Connected" with the subscription's end, or the provider's answer.
+
 ## 0.11.0
 
 ### Features

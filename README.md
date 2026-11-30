@@ -10,6 +10,16 @@ Supports two provider protocols:
 - **Xtream Codes** — username / password (`player_api.php`)
 - **Stalker / Ministra portals** — MAC-address authentication (handshake + `create_link`)
 
+## Screenshots
+
+Taken from the demo mode by the Screenshots workflow (made-up catalogue, no real titles).
+
+| Phone | Tablet | Android TV |
+| --- | --- | --- |
+| ![Home on a phone](screenshots/phone-1-home.png) | ![Home on a tablet](screenshots/tablet-1-home.png) | ![Home on Android TV](screenshots/tv-1-home.png) |
+| ![A series on a phone](screenshots/phone-4-series.png) | ![A series on a tablet](screenshots/tablet-4-series.png) | ![A series on Android TV](screenshots/tv-4-series.png) |
+| ![Live TV on a phone](screenshots/phone-5-live.png) | ![Live TV on a tablet](screenshots/tablet-5-live.png) | ![Live TV on Android TV](screenshots/tv-5-live.png) |
+
 ## Features
 
 - Home with the Top 10 of films and series and the provider's lists; Movies and Series grids with the lists as chips

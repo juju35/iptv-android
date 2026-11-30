@@ -53,7 +53,9 @@ private val photoShape = CircleShape
 @Composable
 fun rememberExtras(model: AppViewModel, item: MediaItem): TitleExtras? {
     val metadata by model.settings.metadata.collectAsState()
-    val extras by produceState<TitleExtras?>(null, item.id, metadata.tmdbKey) { value = TitleExtrasLoader.load(item) }
+    val extras by produceState<TitleExtras?>(null, item.id, metadata.tmdbKey) {
+        if (!model.isDemo) value = TitleExtrasLoader.load(item)
+    }
     return extras
 }
 
@@ -61,7 +63,9 @@ fun rememberExtras(model: AppViewModel, item: MediaItem): TitleExtras? {
 @Composable
 fun rememberProgrammeExtras(model: AppViewModel, title: String?): TitleExtras? {
     val metadata by model.settings.metadata.collectAsState()
-    val extras by produceState<TitleExtras?>(null, title, metadata.tmdbKey) { value = title?.let { TitleExtrasLoader.load(it) } }
+    val extras by produceState<TitleExtras?>(null, title, metadata.tmdbKey) {
+        if (!model.isDemo) value = title?.let { TitleExtrasLoader.load(it) }
+    }
     return extras
 }
 

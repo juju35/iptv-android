@@ -67,6 +67,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private var demo: Provider? = null
 
+    /** The demo mode: made-up titles, so no metadata is looked up for them (and the screenshots stay the same). */
+    val isDemo: Boolean get() = demo != null
+
     /** Providers, settings, lists and progress through the Google account; off in the demo. */
     val sync = GoogleSync(application, viewModelScope, progressStore, isPaused = { demo != null })
 
@@ -135,7 +138,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             snapshotFlow { pendingLink to (catalog as? CatalogState.Ready)?.index }.collect { (link, index) ->
                 val (id, shouldPlay) = link ?: return@collect
                 // Item ids start with their provider's: that provider's lists first.
-                val provider = store.providers.first().firstOrNull { id.startsWith(it.id) }
+                val provider = demo?.takeIf { id.startsWith(it.id) } ?: store.providers.first().firstOrNull { id.startsWith(it.id) }
                 if (provider == null) {
                     pendingLink = null
                     return@collect

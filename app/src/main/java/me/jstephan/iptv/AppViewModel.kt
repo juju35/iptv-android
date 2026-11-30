@@ -284,7 +284,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             attempt { url(client) }
                 .onSuccess {
                     val vlcUrl = EncryptedDns.playableByVlc(it).takeIf { address -> address != it }
-                    val request = PlaybackRequest(it, title, client.streamHeaders, channel, subtitle, startAt, context, nextLabel, vlcUrl)
+                    val request = PlaybackRequest(
+                        url = it,
+                        title = title,
+                        headers = client.streamHeaders,
+                        channel = channel,
+                        subtitle = subtitle,
+                        startPositionMillis = startAt,
+                        progress = context,
+                        nextLabel = nextLabel,
+                        vlcUrl = vlcUrl,
+                    )
                     if (!cast.load(request)) playback = request
                 }
                 .onFailure { message = it.message ?: it.javaClass.simpleName }

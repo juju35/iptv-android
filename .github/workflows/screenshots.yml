@@ -104,6 +104,7 @@ jobs:
       - name: Screenshots
         timeout-minutes: 10
         run: |
+          python3 -m pip install --quiet --break-system-packages pillow
           apk=$(ls app/build/outputs/apk/debug/*-${{ matrix.abi }}-debug.apk | head -1)
           .github/scripts/screenshots.sh "$apk" screenshots ${{ matrix.name }}
       - uses: actions/upload-artifact@v5

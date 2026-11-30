@@ -24,7 +24,13 @@ STATUS_BAR = 0.07
 
 def committed(path: Path) -> Image.Image | None:
     result = subprocess.run(["git", "show", f"HEAD:{path.as_posix()}"], capture_output=True, check=False)
-    return Image.open(BytesIO(result.stdout)).convert("RGB") if result.returncode == 0 else None
+    if result.returncode != 0:
+        return None
+    try:
+        return Image.open(BytesIO(result.stdout)).convert("RGB")
+    except OSError:
+        # A damaged screenshot in the repository: replaced.
+        return None
 
 
 def main(folders: list[str]) -> None:

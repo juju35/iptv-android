@@ -18,6 +18,9 @@ gson = "2.13.1"
 xz = "1.10"
 libvlc = "3.6.3"
 playServicesAuth = "21.4.0"
+castFramework = "22.1.0"
+mediarouter = "1.8.1"
+appcompat = "1.7.1"
 
 [libraries]
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
@@ -45,6 +48,9 @@ xz = { module = "org.tukaani:xz", version.ref = "xz" }
 libvlc = { module = "org.videolan.android:libvlc-all", version.ref = "libvlc" }
 play-services-auth = { module = "com.google.android.gms:play-services-auth", version.ref = "playServicesAuth" }
 coroutines-play-services = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version.ref = "coroutines" }
+cast-framework = { module = "com.google.android.gms:play-services-cast-framework", version.ref = "castFramework" }
+mediarouter = { module = "androidx.mediarouter:mediarouter", version.ref = "mediarouter" }
+appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
 detekt-formatting = { module = "io.gitlab.arturbosch.detekt:detekt-formatting", version.ref = "detekt" }
 
 [plugins]

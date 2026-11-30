@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0
+
+### Features
+- Chromecast: the Cast button (phones and tablets, when a Chromecast is on the network) sends films, episodes and live channels to the TV through Google's default media receiver. A bar shows what plays there, with back / forward 10 s, play / pause, previous / next channel for live TV and Stop.
+- Picking a Chromecast while something plays here moves it there, where it was; progress keeps being saved while casting, so Resume and Continue watching follow.
+
 ## 0.6.0
 
 ### Features

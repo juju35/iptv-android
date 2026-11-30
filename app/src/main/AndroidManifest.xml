@@ -21,6 +21,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Iptv"
         android:usesCleartextTraffic="true">
+        <!-- Chromecast: the default media receiver, no receiver app of our own. -->
+        <meta-data
+            android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
+            android:value="me.jstephan.iptv.player.CastOptionsProvider" />
+
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density"

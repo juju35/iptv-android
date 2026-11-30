@@ -127,4 +127,6 @@
     <string name="sync_syncing">Syncing…</string>
     <string name="sync_needs_sign_in">Google access expired or withdrawn.</string>
     <string name="sync_last">Last synced %1$s</string>
+    <string name="cast_playing_on">On %1$s</string>
+    <string name="cast_stop">Stop casting</string>
 </resources>

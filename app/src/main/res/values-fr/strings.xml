@@ -123,4 +123,6 @@
     <string name="sync_syncing">Synchronisation…</string>
     <string name="sync_needs_sign_in">L\'accès Google a expiré ou a été retiré.</string>
     <string name="sync_last">Dernière synchronisation : %1$s</string>
+    <string name="cast_playing_on">Sur %1$s</string>
+    <string name="cast_stop">Arrêter la diffusion</string>
 </resources>

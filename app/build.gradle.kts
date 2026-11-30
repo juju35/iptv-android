@@ -7,7 +7,7 @@ plugins {
 }
 
 // The one place to bump before a release: versionCode follows (1.2.3 -> 10203).
-val appVersion = "0.2.0"
+val appVersion = "0.3.0"
 
 android {
     namespace = "me.jstephan.iptv"
@@ -34,6 +34,17 @@ android {
                 keyAlias = System.getenv("SIGNING_KEY_ALIAS")
                 keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
             }
+        }
+    }
+
+    // One APK per processor: VLC's native libraries for all four would make one APK of over 100 MB. The Play bundle is
+    // split by Google Play already. arm64-v8a: recent phones and TVs; armeabi-v7a: most Android TV boxes; x86_64: emulators.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
+            isUniversalApk = false
         }
     }
 
@@ -107,6 +118,8 @@ dependencies {
     implementation(libs.media3.exoplayer.hls)
     implementation(libs.media3.datasource.okhttp)
     implementation(libs.media3.ui)
+    // Streams Media3 can't play (some MPEG-TS, codecs), and audio delay: VLC.
+    implementation(libs.libvlc)
     testImplementation(libs.junit)
     detektPlugins(libs.detekt.formatting)
 }

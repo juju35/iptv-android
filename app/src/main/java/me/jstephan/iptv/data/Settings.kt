@@ -50,3 +50,28 @@ class GuideSettings(context: Context) {
         val CUSTOM_URL = stringPreferencesKey("guide_fallback_custom_url")
     }
 }
+
+/** Which engine plays: Media3, VLC when it can't (Auto), or VLC always (audio delay, picky streams). */
+enum class PlayerEngine(val key: String) {
+    AUTO("auto"),
+    VLC("vlc"),
+    ;
+
+    companion object {
+        fun of(key: String?) = entries.firstOrNull { it.key == key } ?: AUTO
+    }
+}
+
+class PlayerSettings(context: Context) {
+    private val store = context.applicationContext.settings
+
+    val engine: Flow<PlayerEngine> = store.data.map { PlayerEngine.of(it[ENGINE]) }
+
+    suspend fun setEngine(engine: PlayerEngine) {
+        store.edit { it[ENGINE] = engine.key }
+    }
+
+    private companion object {
+        val ENGINE = stringPreferencesKey("player_engine")
+    }
+}

@@ -3,7 +3,7 @@ package me.jstephan.iptv.ui
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
@@ -41,7 +41,7 @@ import kotlin.math.absoluteValue
 
 /** Clickable with the remote too: lifts and outlines what has the focus (Android TV, keyboards). */
 @Composable
-fun Modifier.focusLift(shape: RoundedCornerShape, onClick: () -> Unit): Modifier {
+fun Modifier.focusLift(shape: RoundedCornerShape, onClick: () -> Unit, onLongClick: (() -> Unit)? = null): Modifier {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val scale by animateFloatAsState(if (focused) 1.08f else 1f, label = "focus")
@@ -52,7 +52,7 @@ fun Modifier.focusLift(shape: RoundedCornerShape, onClick: () -> Unit): Modifier
         }
         .border(if (focused) 2.dp else 0.dp, if (focused) Color.White else Color.Transparent, shape)
         .clip(shape)
-        .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+        .combinedClickable(interactionSource = interaction, indication = null, onLongClick = onLongClick, onClick = onClick)
 }
 
 /** The item's artwork, or a gradient with its name when it has none (or it doesn't load). */

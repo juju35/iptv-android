@@ -1,128 +1,359 @@
 package me.jstephan.iptv.ui
 
 import android.app.Activity
-import android.view.View
+import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
-import androidx.annotation.OptIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
-import androidx.media3.common.PlaybackException
-import androidx.media3.common.Player
-import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.okhttp.OkHttpDataSource
-import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import androidx.media3.ui.PlayerView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.delay
+import me.jstephan.iptv.AppViewModel
 import me.jstephan.iptv.R
 import me.jstephan.iptv.data.GuideMerge
 import me.jstephan.iptv.data.GuideStore
-import me.jstephan.iptv.data.Http
-import me.jstephan.iptv.data.IptvClient
+import me.jstephan.iptv.data.PlayerEngine
 import me.jstephan.iptv.model.PlaybackRequest
+import me.jstephan.iptv.player.Media3Engine
+import me.jstephan.iptv.player.PlaybackEngine
+import me.jstephan.iptv.player.VlcEngine
 import me.jstephan.iptv.model.MediaItem as Channel
 
 /**
- * Full-screen playback with Media3 (HLS, MPEG-TS, MP4, MKV). The provider's stream headers go with every request, the screen
- * stays on, and a Stalker portal hears from the box every 30 s so it doesn't cut the stream.
+ * Full-screen playback with the app's own controls (the same with Media3 and VLC). Media3 first; a stream it can't play goes
+ * to VLC where it stopped. Live TV: the channel's guide, zapping (up / down on the remote, Channel +/-) and the list of channels.
+ * Films and episodes: deferred scrubbing, progress saved every 10 s, the next episode offered 30 s before the end.
  */
-@OptIn(UnstableApi::class)
 @Composable
-fun PlayerScreen(request: PlaybackRequest, client: IptvClient?, guide: GuideStore?, onClose: () -> Unit) {
+fun PlayerScreen(model: AppViewModel, request: PlaybackRequest) {
     val context = LocalContext.current
-    var controlsShown by remember { mutableStateOf(true) }
-    val player = remember(request) {
-        val http = OkHttpDataSource.Factory(Http.client)
-            .setUserAgent(request.headers["User-Agent"] ?: Http.USER_AGENT)
-            .setDefaultRequestProperties(request.headers - "User-Agent")
-        ExoPlayer.Builder(context)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(context).setDataSourceFactory(http))
-            .build()
-            .apply {
-                val metadata = MediaMetadata.Builder().setTitle(request.title).setSubtitle(request.subtitle).build()
-                setMediaItem(MediaItem.Builder().setUri(request.url).setMediaMetadata(metadata).build())
-                playWhenReady = true
-                prepare()
-            }
+    val preferred = model.playerEngine
+    var useVlc by remember(request) { mutableStateOf(preferred == PlayerEngine.VLC) }
+    var resumeAt by remember(request) { mutableStateOf(request.startPositionMillis) }
+    val engine = remember(request, useVlc) {
+        val start = request.copy(startPositionMillis = resumeAt)
+        if (useVlc) VlcEngine(context, start) else Media3Engine(context, start)
     }
-    DisposableEffect(player) {
+    EngineLifecycle(model, request, engine)
+    LaunchedEffect(engine.failure) {
+        val failure = engine.failure ?: return@LaunchedEffect
+        if (!useVlc) {
+            resumeAt = engine.positionMillis
+            useVlc = true
+        } else {
+            model.message = failure
+            model.stopPlayback()
+        }
+    }
+    LaunchedEffect(engine.hasEnded) {
+        if (!engine.hasEnded || request.isLive) return@LaunchedEffect
+        if (request.nextLabel != null) model.playNextEpisode() else model.stopPlayback()
+    }
+    PlayerControls(model, request, engine)
+}
+
+/** Screen kept on, system bars hidden, position polled, progress saved, playback paused with the app. */
+@Composable
+private fun EngineLifecycle(model: AppViewModel, request: PlaybackRequest, engine: PlaybackEngine) {
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(engine) {
         val window = (context as? Activity)?.window
         window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val insets = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
         insets?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         insets?.hide(WindowInsetsCompat.Type.systemBars())
-        val listener = object : Player.Listener {
-            override fun onPlayerError(error: PlaybackException) {
-                // A live stream that drifted behind the window: back to the live edge rather than stop.
-                if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
-                    player.seekToDefaultPosition()
-                    player.prepare()
-                }
-            }
-        }
-        player.addListener(listener)
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_PAUSE) engine.pause() }
+        lifecycle.addObserver(observer)
         onDispose {
-            player.removeListener(listener)
-            player.release()
+            lifecycle.removeObserver(observer)
+            model.saveProgress(request, engine.positionMillis, engine.durationMillis)
+            engine.release()
             insets?.show(WindowInsetsCompat.Type.systemBars())
             window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
     }
-    LaunchedEffect(player, client) {
-        if (client == null) return@LaunchedEffect
+    LaunchedEffect(engine) {
+        var ticks = 0
+        while (true) {
+            engine.poll()
+            delay(POLL_MILLIS)
+            if (++ticks % SAVE_EVERY_TICKS == 0) model.saveProgress(request, engine.positionMillis, engine.durationMillis)
+        }
+    }
+    val client = model.client
+    LaunchedEffect(engine, client) {
+        client ?: return@LaunchedEffect
+        // Stalker portals cut the stream of a box that stops reporting in.
         while (true) {
             delay(KEEP_ALIVE_MILLIS)
             client.keepAlive()
         }
     }
-    BackHandler(onBack = onClose)
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
-        AndroidView(
-            factory = { viewContext ->
-                PlayerView(viewContext).apply {
-                    this.player = player
-                    keepScreenOn = true
-                    setShowNextButton(false)
-                    setShowPreviousButton(false)
-                    if (request.isLive) setShowFastForwardButton(false)
-                    if (request.isLive) setShowRewindButton(false)
-                    setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { controlsShown = it == View.VISIBLE })
-                }
-            },
-            modifier = Modifier.fillMaxSize(),
-        )
+}
+
+@Composable
+private fun PlayerControls(model: AppViewModel, request: PlaybackRequest, engine: PlaybackEngine) {
+    var shown by remember { mutableStateOf(true) }
+    var interaction by remember { mutableIntStateOf(0) }
+    var channelsOpen by remember { mutableStateOf(false) }
+    val focus = remember { FocusRequester() }
+    val touch = remember { MutableInteractionSource() }
+    val poke: () -> Unit = {
+        shown = true
+        interaction++
+    }
+    LaunchedEffect(shown, interaction, engine.isPlaying, channelsOpen) {
+        if (shown && engine.isPlaying && !channelsOpen) {
+            delay(HIDE_AFTER_MILLIS)
+            shown = false
+        }
+    }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    BackHandler {
+        when {
+            channelsOpen -> channelsOpen = false
+            shown -> shown = false
+            else -> model.stopPlayback()
+        }
+    }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .focusRequester(focus)
+            .focusable()
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                val handled = remoteKey(event.nativeKeyEvent.keyCode, shown || channelsOpen, request, engine, model)
+                if (handled) return@onPreviewKeyEvent true
+                // Any other key shows the controls; the first press only does that.
+                val wasHidden = !shown
+                poke()
+                wasHidden
+            }
+            .clickable(interactionSource = touch, indication = null) { if (shown) shown = false else poke() },
+    ) {
+        engine.Surface(Modifier.fillMaxSize())
+        if (engine.isBuffering) CircularProgressIndicator(Modifier.align(Alignment.Center))
+        if (shown) Overlay(model, request, engine, onPoke = poke, onChannels = { channelsOpen = !channelsOpen })
+        UpNext(model, request, engine, Modifier.align(Alignment.BottomEnd))
         val channel = request.channel
-        if (channel != null && controlsShown) LiveInfo(channel, guide)
+        if (channelsOpen && channel != null) {
+            ChannelPicker(model, channel, Modifier.align(Alignment.CenterStart)) {
+                channelsOpen = false
+                model.play(it)
+            }
+        }
+    }
+}
+
+/** The remote: Channel +/-, and up / down with the controls hidden, zap; the media keys act. False for any other key. */
+private fun remoteKey(code: Int, controlsShown: Boolean, request: PlaybackRequest, engine: PlaybackEngine, model: AppViewModel): Boolean {
+    val zap = when {
+        !request.isLive -> 0
+        code == KeyEvent.KEYCODE_CHANNEL_UP -> -1
+        code == KeyEvent.KEYCODE_CHANNEL_DOWN -> 1
+        controlsShown -> 0
+        code == KeyEvent.KEYCODE_DPAD_UP -> -1
+        code == KeyEvent.KEYCODE_DPAD_DOWN -> 1
+        else -> 0
+    }
+    if (zap != 0) {
+        model.zap(zap)
+        return true
+    }
+    when (code) {
+        KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> if (engine.isPlaying) engine.pause() else engine.play()
+        KeyEvent.KEYCODE_MEDIA_PLAY -> engine.play()
+        KeyEvent.KEYCODE_MEDIA_PAUSE -> engine.pause()
+        else -> return false
+    }
+    return true
+}
+
+@Composable
+private fun Overlay(model: AppViewModel, request: PlaybackRequest, engine: PlaybackEngine, onPoke: () -> Unit, onChannels: () -> Unit) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.75f), Color.Transparent)))
+                .padding(horizontal = 24.dp, vertical = 20.dp),
+        ) {
+            val channel = request.channel
+            if (channel != null) {
+                LiveInfo(channel, model.guide)
+            } else {
+                Text(request.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
+                request.subtitle?.let { Text(it, color = Palette.TextDim) }
+            }
+        }
+        CenterButtons(model, request, engine, onPoke)
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f))))
+                .padding(horizontal = 24.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (!request.isLive && engine.durationMillis > 0) SeekBar(engine, onPoke)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (request.isLive) ControlButton(R.drawable.ic_list, R.string.channels, onClick = onChannels)
+                if (engine.supportsAudioDelay) AudioDelay(engine, onPoke)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CenterButtons(model: AppViewModel, request: PlaybackRequest, engine: PlaybackEngine, onPoke: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally)) {
+        if (request.isLive) {
+            ControlButton(R.drawable.ic_up, R.string.previous_channel) { model.zap(-1) }
+        } else {
+            ControlButton(R.drawable.ic_rewind, R.string.rewind) {
+                engine.seekTo((engine.positionMillis - SKIP_MILLIS).coerceAtLeast(0))
+                onPoke()
+            }
+        }
+        ControlButton(
+            if (engine.isPlaying) R.drawable.ic_pause else R.drawable.ic_play,
+            if (engine.isPlaying) R.string.pause else R.string.play,
+            large = true,
+        ) {
+            if (engine.isPlaying) engine.pause() else engine.play()
+            onPoke()
+        }
+        if (request.isLive) {
+            ControlButton(R.drawable.ic_down, R.string.next_channel) { model.zap(1) }
+        } else {
+            ControlButton(R.drawable.ic_forward, R.string.forward) {
+                engine.seekTo((engine.positionMillis + SKIP_MILLIS).coerceAtMost(engine.durationMillis))
+                onPoke()
+            }
+        }
+    }
+}
+
+@Composable
+private fun ControlButton(icon: Int, label: Int, large: Boolean = false, onClick: () -> Unit) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.size(if (large) 72.dp else 52.dp).background(Color.Black.copy(alpha = 0.35f), MaterialTheme.shapes.extraLarge),
+    ) {
+        Icon(
+            painterResource(icon),
+            contentDescription = stringResource(label),
+            tint = Color.White,
+            modifier = Modifier.size(if (large) 36.dp else 24.dp),
+        )
+    }
+}
+
+/** The indicator follows the finger or the remote; the player seeks once it's let go. */
+@Composable
+private fun SeekBar(engine: PlaybackEngine, onPoke: () -> Unit) {
+    var dragging by remember { mutableStateOf<Float?>(null) }
+    val length = engine.durationMillis.toFloat()
+    val shown = dragging ?: engine.positionMillis.toFloat()
+    Slider(
+        value = shown.coerceIn(0f, length),
+        valueRange = 0f..length,
+        onValueChange = {
+            dragging = it
+            onPoke()
+        },
+        onValueChangeFinished = {
+            dragging?.let { engine.seekTo(it.toLong()) }
+            dragging = null
+        },
+    )
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(duration(shown.toLong()), color = Color.White, style = MaterialTheme.typography.labelMedium)
+        Text("-${duration((length - shown).toLong())}", color = Palette.TextDim, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+/** −1 s to +1 s in steps of 50 ms. */
+@Composable
+private fun AudioDelay(engine: PlaybackEngine, onPoke: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Icon(painterResource(R.drawable.ic_audio), contentDescription = stringResource(R.string.audio_delay), tint = Color.White)
+        ControlButton(R.drawable.ic_rewind, R.string.audio_delay) {
+            engine.setAudioDelay((engine.audioDelayMillis - AUDIO_STEP_MILLIS).coerceAtLeast(-AUDIO_MAX_MILLIS))
+            onPoke()
+        }
+        Text(stringResource(R.string.audio_delay_value, engine.audioDelayMillis.toInt()), color = Color.White)
+        ControlButton(R.drawable.ic_forward, R.string.audio_delay) {
+            engine.setAudioDelay((engine.audioDelayMillis + AUDIO_STEP_MILLIS).coerceAtMost(AUDIO_MAX_MILLIS))
+            onPoke()
+        }
+    }
+}
+
+/** "Next episode" in the last 30 s; played on its own when this one ends. */
+@Composable
+private fun UpNext(model: AppViewModel, request: PlaybackRequest, engine: PlaybackEngine, modifier: Modifier) {
+    val label = request.nextLabel ?: return
+    val remaining = engine.durationMillis - engine.positionMillis
+    if (engine.durationMillis <= 0 || remaining > UP_NEXT_MILLIS) return
+    Row(
+        modifier
+            .padding(32.dp)
+            .background(Palette.Text, MaterialTheme.shapes.extraLarge)
+            .clickable { model.playNextEpisode() }
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(painterResource(R.drawable.ic_skip_next), contentDescription = null, tint = Palette.Background)
+        Text("${stringResource(R.string.next_episode)} · $label", color = Palette.Background, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -131,13 +362,7 @@ fun PlayerScreen(request: PlaybackRequest, client: IptvClient?, guide: GuideStor
 private fun LiveInfo(channel: Channel, guide: GuideStore?) {
     val clock = rememberClock()
     val (now, after) = GuideMerge.schedule(rememberGuide(channel, guide, clock), clock)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.75f), Color.Transparent)))
-            .padding(horizontal = 24.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(channel.name, style = MaterialTheme.typography.labelLarge, color = Palette.AccentSoft)
         Text(now?.title ?: channel.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
         now?.let { programme ->
@@ -150,4 +375,19 @@ private fun LiveInfo(channel: Channel, guide: GuideStore?) {
     }
 }
 
+/** H:MM:SS or M:SS. */
+fun duration(millis: Long): String {
+    val seconds = (millis / 1000).coerceAtLeast(0)
+    val hours = seconds / 3600
+    val minutes = seconds / 60 % 60
+    return if (hours > 0) "%d:%02d:%02d".format(hours, minutes, seconds % 60) else "%d:%02d".format(minutes, seconds % 60)
+}
+
+private const val POLL_MILLIS = 500L
+private const val SAVE_EVERY_TICKS = 20
 private const val KEEP_ALIVE_MILLIS = 30_000L
+private const val HIDE_AFTER_MILLIS = 4_000L
+private const val SKIP_MILLIS = 10_000L
+private const val UP_NEXT_MILLIS = 30_000L
+private const val AUDIO_STEP_MILLIS = 50L
+private const val AUDIO_MAX_MILLIS = 1_000L

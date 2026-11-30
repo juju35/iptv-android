@@ -79,12 +79,27 @@ data class PlaybackRequest(
     val url: String,
     val title: String,
     val headers: Map<String, String> = emptyMap(),
-    /** The channel, for live TV: its guide shows in the player. */
+    /** The channel, for live TV: its guide shows in the player, and the list around it is zapped through. */
     val channel: MediaItem? = null,
     val subtitle: String? = null,
+    /** Where to start (resuming a film or an episode). */
+    val startPositionMillis: Long = 0,
+    /** What the progress is saved under; null for live TV. */
+    val progress: ProgressContext? = null,
+    /** The episode after this one, offered 30 s before the end and played when this one ends. */
+    val nextLabel: String? = null,
 ) {
     val isLive: Boolean get() = channel != null
 }
+
+/** What a film's or an episode's progress is saved under. */
+data class ProgressContext(
+    val key: String,
+    val item: MediaItem,
+    val episodeId: String? = null,
+    val season: Int? = null,
+    val episode: Int? = null,
+)
 
 /** The catalog of a provider, as its client returns it. */
 data class Catalog(

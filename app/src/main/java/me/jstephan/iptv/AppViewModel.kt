@@ -1,6 +1,7 @@
 package me.jstephan.iptv
 
 import android.app.Application
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +24,10 @@ import me.jstephan.iptv.data.GuidePreferences
 import me.jstephan.iptv.data.GuideSettings
 import me.jstephan.iptv.data.GuideStore
 import me.jstephan.iptv.data.IptvClient
+import me.jstephan.iptv.data.PlaybackProgress
+import me.jstephan.iptv.data.PlayerEngine
+import me.jstephan.iptv.data.PlayerSettings
+import me.jstephan.iptv.data.ProgressStore
 import me.jstephan.iptv.data.ProviderStore
 import me.jstephan.iptv.data.attempt
 import me.jstephan.iptv.model.Catalog
@@ -30,6 +35,7 @@ import me.jstephan.iptv.model.Episode
 import me.jstephan.iptv.model.MediaItem
 import me.jstephan.iptv.model.MediaKind
 import me.jstephan.iptv.model.PlaybackRequest
+import me.jstephan.iptv.model.ProgressContext
 import me.jstephan.iptv.model.Provider
 import me.jstephan.iptv.model.ProviderKind
 
@@ -49,6 +55,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val store = ProviderStore(application)
     private val cache = CatalogCache(application.cacheDir)
     private val guideSettings = GuideSettings(application)
+    private val playerSettings = PlayerSettings(application)
+
+    /** Watched positions of films and episodes. */
+    val progressStore = ProgressStore(application.filesDir)
+    val progress: Map<String, PlaybackProgress> get() = progressStore.entries
+
+    var playerEngine by mutableStateOf(PlayerEngine.AUTO)
+        private set
 
     val guidePreferences: StateFlow<GuidePreferences> =
         guideSettings.preferences.stateIn(viewModelScope, SharingStarted.Eagerly, GuidePreferences())
@@ -85,6 +99,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private var loading: Job? = null
 
     init {
+        viewModelScope.launch { progressStore.load() }
+        viewModelScope.launch { playerSettings.engine.collect { playerEngine = it } }
         viewModelScope.launch {
             // A changed guide setting applies at once (a guide turned off is dropped, a new source loaded).
             guidePreferences.collect { refreshGuide(force = false) }
@@ -187,21 +203,103 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         return true
     }
 
-    fun play(item: MediaItem, subtitle: String? = null) =
-        start(item.name, subtitle, item.takeIf { it.kind == MediaKind.LIVE }) { it.streamUrl(item) }
+    /** The channels around the one playing (its list), zapped through in the player. */
+    var liveQueue by mutableStateOf<List<MediaItem>>(emptyList())
+        private set
 
-    fun play(series: MediaItem, episode: Episode, subtitle: String) = start(series.name, subtitle, null) { it.episodeUrl(episode) }
+    /** The series playing and its episodes in order, for the next one. */
+    private var episodeQueue: Pair<MediaItem, List<Episode>>? = null
 
-    private fun start(title: String, subtitle: String?, channel: MediaItem?, url: suspend (IptvClient) -> String) {
+    /** A channel (with the list it was picked from), or a film from where it was left unless [fromStart]. */
+    fun play(item: MediaItem, queue: List<MediaItem>? = null, fromStart: Boolean = false) {
+        if (item.kind == MediaKind.LIVE) {
+            if (queue != null) liveQueue = queue
+            start(item.name, null, channel = item) { it.streamUrl(item) }
+            return
+        }
+        val key = PlaybackProgress.movieKey(item)
+        val resumeAt = progress[key]?.takeIf { it.isResumable && !fromStart }?.positionMillis ?: 0
+        start(item.name, item.year, startAt = resumeAt, context = ProgressContext(key, item)) { it.streamUrl(item) }
+    }
+
+    /** An episode, from where it was left unless [fromStart]; [episodes] are the series' in order. */
+    fun play(series: MediaItem, episode: Episode, episodes: List<Episode>, fromStart: Boolean = false) {
+        episodeQueue = series to episodes
+        val key = PlaybackProgress.episodeKey(series, episode.id)
+        val resumeAt = progress[key]?.takeIf { it.isResumable && !fromStart }?.positionMillis ?: 0
+        val next = episodes.getOrNull(episodes.indexOfFirst { it.id == episode.id } + 1)
+        val app = getApplication<Application>()
+        start(
+            title = series.name,
+            subtitle = listOf(app.episodeLabel(episode), episode.title).filter { it.isNotEmpty() }.joinToString(" · "),
+            startAt = resumeAt,
+            context = ProgressContext(key, series, episode.id, episode.season, episode.number),
+            nextLabel = next?.let { app.episodeLabel(it) },
+        ) { it.episodeUrl(episode) }
+    }
+
+    fun playNextEpisode() {
+        val (series, episodes) = episodeQueue ?: return stopPlayback()
+        val current = playback?.progress?.episodeId
+        val next = episodes.getOrNull(episodes.indexOfFirst { it.id == current } + 1) ?: return stopPlayback()
+        play(series, next, episodes, fromStart = true)
+    }
+
+    /** The channel [step] places away in the list it was picked from (wrapping around). */
+    fun zap(step: Int) {
+        val current = playback?.channel ?: return
+        val queue = liveQueue.ifEmpty { return }
+        val index = queue.indexOfFirst { it.id == current.id }
+        play(queue[Math.floorMod(index + step, queue.size)])
+    }
+
+    private fun start(
+        title: String,
+        subtitle: String?,
+        channel: MediaItem? = null,
+        startAt: Long = 0,
+        context: ProgressContext? = null,
+        nextLabel: String? = null,
+        url: suspend (IptvClient) -> String,
+    ) {
         val client = client ?: return
         viewModelScope.launch {
             attempt { url(client) }
-                .onSuccess { playback = PlaybackRequest(it, title, client.streamHeaders, channel, subtitle) }
+                .onSuccess {
+                    playback = PlaybackRequest(it, title, client.streamHeaders, channel, subtitle, startAt, context, nextLabel)
+                }
                 .onFailure { message = it.message ?: it.javaClass.simpleName }
         }
+    }
+
+    fun saveProgress(request: PlaybackRequest, positionMillis: Long, durationMillis: Long) {
+        val context = request.progress ?: return
+        if (durationMillis <= 0 || positionMillis <= 0) return
+        viewModelScope.launch {
+            progressStore.record(
+                PlaybackProgress(
+                    key = context.key,
+                    itemId = context.item.id,
+                    episodeId = context.episodeId,
+                    season = context.season,
+                    episode = context.episode,
+                    positionMillis = positionMillis,
+                    durationMillis = durationMillis,
+                    updatedAtMillis = System.currentTimeMillis(),
+                    item = context.item,
+                ),
+            )
+        }
+    }
+
+    fun choosePlayerEngine(engine: PlayerEngine) {
+        viewModelScope.launch { playerSettings.setEngine(engine) }
     }
 
     fun stopPlayback() {
         playback = null
     }
 }
+
+/** "S1 · E4", localised. */
+fun Context.episodeLabel(episode: Episode): String = getString(R.string.episode_line, episode.season, episode.number)

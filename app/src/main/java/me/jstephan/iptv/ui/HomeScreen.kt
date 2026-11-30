@@ -1,16 +1,23 @@
 package me.jstephan.iptv.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.jstephan.iptv.R
 import me.jstephan.iptv.data.CatalogIndex
+import me.jstephan.iptv.data.PlaybackProgress
 import me.jstephan.iptv.model.MediaItem
 import me.jstephan.iptv.model.MediaKind
 
@@ -36,7 +44,12 @@ private data class HomeRow(val key: String, val title: String?, val titleRes: In
  * lazy: only what is on screen is composed, whatever the size of the catalog.
  */
 @Composable
-fun HomeScreen(index: CatalogIndex, onOpen: (MediaItem) -> Unit) {
+fun HomeScreen(
+    index: CatalogIndex,
+    continueWatching: List<PlaybackProgress>,
+    onOpen: (MediaItem) -> Unit,
+    onDismiss: (PlaybackProgress) -> Unit,
+) {
     val layout = LocalAppLayout.current
     val rows = remember(index) {
         buildList {
@@ -52,6 +65,9 @@ fun HomeScreen(index: CatalogIndex, onOpen: (MediaItem) -> Unit) {
         }
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 12.dp)) {
+        if (continueWatching.isNotEmpty()) {
+            item(key = "continue", contentType = "continue") { ContinueRow(continueWatching, onOpen, onDismiss) }
+        }
         items(rows, key = { it.key }, contentType = { if (it.ranked) "ranked" else "row" }) { row ->
             val title = row.title ?: stringResource(row.titleRes ?: R.string.app_name)
             if (row.ranked) RankedRow(title, row.items, onOpen) else PosterRow(title, row.items, layout.posterWidth, onOpen)
@@ -81,6 +97,53 @@ private fun RankedRow(title: String, items: List<MediaItem>, onOpen: (MediaItem)
                         )
                     }
                     PosterCard(item, layout.posterWidth, onClick = { onOpen(item) }, modifier = Modifier.offset(x = (-16).dp))
+                }
+            }
+        }
+    }
+}
+
+/** Films and series being watched: wide cards with how far they have gone. */
+@Composable
+private fun ContinueRow(entries: List<PlaybackProgress>, onOpen: (MediaItem) -> Unit, onDismiss: (PlaybackProgress) -> Unit) {
+    val layout = LocalAppLayout.current
+    val width = layout.posterWidth * 2
+    Column(Modifier.padding(vertical = 8.dp)) {
+        Text(
+            stringResource(R.string.continue_watching),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = layout.gutter, vertical = 6.dp),
+        )
+        LazyRow(contentPadding = PaddingValues(horizontal = layout.gutter, vertical = 6.dp)) {
+            items(entries, key = { it.key }) { entry ->
+                val item = entry.item ?: return@items
+                Column(Modifier.padding(end = 12.dp).width(width)) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(16f / 9f)
+                            .focusLift(RoundedCornerShape(14.dp), onClick = { onOpen(item) }, onLongClick = { onDismiss(entry) })
+                            .background(Palette.Surface),
+                    ) {
+                        Artwork(item.posterUrl, item.name, Modifier.fillMaxSize())
+                        LinearProgressIndicator(
+                            progress = { entry.fraction },
+                            modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().height(4.dp),
+                        )
+                    }
+                    val episode = if (entry.season != null && entry.episode != null) {
+                        stringResource(R.string.episode_line, entry.season, entry.episode)
+                    } else {
+                        null
+                    }
+                    Text(
+                        listOfNotNull(item.name, episode).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Palette.TextDim,
+                        maxLines = 1,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
                 }
             }
         }

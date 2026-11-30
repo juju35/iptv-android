@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -36,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import me.jstephan.iptv.AppViewModel
 import me.jstephan.iptv.CatalogState
 import me.jstephan.iptv.R
@@ -65,7 +67,7 @@ fun IptvApp(model: AppViewModel, isTv: Boolean) {
             CompositionLocalProvider(LocalAppLayout provides layout) {
                 val playback = model.playback
                 if (playback != null) {
-                    PlayerScreen(playback, model.client, model.guide, onClose = model::stopPlayback)
+                    PlayerScreen(model, playback)
                 } else {
                     Screens(model, layout)
                 }
@@ -125,6 +127,7 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
 
 @Composable
 private fun Content(model: AppViewModel, modifier: Modifier) {
+    val scope = rememberCoroutineScope()
     Box(modifier.fillMaxSize()) {
         when (val state = model.catalog) {
             CatalogState.Loading -> Centered { CircularProgressIndicator() }
@@ -142,7 +145,13 @@ private fun Content(model: AppViewModel, modifier: Modifier) {
                 val detail = model.details.lastOrNull()
                 when {
                     detail != null -> DetailScreen(model, detail)
-                    model.tab == Tab.HOME -> HomeScreen(state.index, onOpen = model::open)
+                    model.tab == Tab.HOME -> HomeScreen(
+                        state.index,
+                        model.progressStore.continueWatching(),
+                        onOpen = model::open,
+                        // Off Continue watching: the film, or the series with all its episodes.
+                        onDismiss = { scope.launch { model.progressStore.dismiss(it.itemId) } },
+                    )
                     model.tab == Tab.MOVIES -> BrowseScreen(state.index[MediaKind.MOVIE], onOpen = model::open)
                     model.tab == Tab.SERIES -> BrowseScreen(state.index[MediaKind.SERIES], onOpen = model::open)
                     model.tab == Tab.LIVE -> LiveScreen(model, state.index[MediaKind.LIVE])

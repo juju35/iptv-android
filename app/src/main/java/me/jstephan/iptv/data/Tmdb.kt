@@ -45,7 +45,8 @@ object Tmdb {
         return json("search/multi", key, mapOf("query" to title)).resultList().firstNotNullOfOrNull { result ->
             val type = result["media_type"].text()
             val id = result["id"].int()
-            if ((type == "movie" || type == "tv") && id != null && names(result).any { MetadataText.key(it) == wanted }) {
+            val isTitle = type == "movie" || type == "tv"
+            if (isTitle && id != null && names(result).any { MetadataText.key(it) == wanted }) {
                 id to (type == "tv")
             } else {
                 null
@@ -72,7 +73,7 @@ object Tmdb {
 /** Comparing and cleaning titles across catalogues. */
 object MetadataText {
     private val diacritics = Regex("""\p{Mn}+""")
-    private val genericEpisode = Regex("""(?i)^[ée]pisode\s*\d+$""")
+    private val genericEpisode = Regex("""(?iu)^[ée]pisode\s*\d+$""")
     private val leadingTag = Regex("""^\s*[|\[(]?\s*[A-Za-z]{2,3}\s*[|\])\:-]+\s*""")
     private val trailingYear = Regex("""\s*[(\[]\s*(\d{4})\s*[)\]]\s*$""")
     private val releaseTags = Regex("""(?i)\s*[(\[](multi|vostfr|vf|vo|4k|uhd|hd)[)\]]""")

@@ -88,7 +88,8 @@ object EpisodeMetadata {
             val matches = artist == wanted || MetadataText.key(collection).startsWith(wanted)
             val id = result["collectionId"].text()
             val season = seasonNumber.find(collection)?.groupValues?.get(2)?.toIntOrNull() ?: 1
-            if (!matches || id == null || season !in seasons || season in catalogue) continue
+            val wantedSeason = season in seasons && season !in catalogue
+            if (!matches || id == null || !wantedSeason) continue
             val lookup = "https://itunes.apple.com/lookup".toHttpUrl().newBuilder()
                 .addQueryParameter("id", id)
                 .addQueryParameter("entity", "tvEpisode")

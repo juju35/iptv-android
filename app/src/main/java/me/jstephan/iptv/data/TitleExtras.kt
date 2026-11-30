@@ -48,9 +48,9 @@ object TitleExtrasLoader {
     private const val MAX_VIDEOS = 12
     private const val MAX_NAMES = 2
     private val videoOrder = listOf("Trailer", "Teaser", "Clip", "Featurette", "Behind the Scenes", "Bloopers")
-    private val programmePrefix = Regex("""(?i)^(film|série|serie|téléfilm|telefilm|documentaire)\s*:\s*""")
+    private val programmePrefix = Regex("""(?iu)^(film|série|serie|téléfilm|telefilm|documentaire)\s*:\s*""")
     private val programmeSuffix = Regex("""\s*\([^)]*\)\s*$""")
-    private val programmeEpisode = Regex("""(?i)\s+[-–:]\s+(saison|season|épisode|episode|ép\.?|s\d).*$""")
+    private val programmeEpisode = Regex("""(?iu)\s+[-–:]\s+(saison|season|épisode|episode|ép\.?|s\d).*$""")
 
     private val mutex = Mutex()
     private val cache = HashMap<String, TitleExtras>()

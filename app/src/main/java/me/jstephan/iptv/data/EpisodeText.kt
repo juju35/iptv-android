@@ -12,7 +12,7 @@ object EpisodeText {
 
     /** "S03E01", "3x01", "E01", "Episode 1" and what follows it. */
     private val numbered = Regex(
-        """(?i)(?:\bs\d{1,3}\s*e\d{1,4}|\b\d{1,3}x\d{1,4}|\be\d{1,4}|épisode\s*\d+|episode\s*\d+)\s*[-:–—.]*\s*(.*)$""",
+        """(?iu)(?:\bs\d{1,3}\s*e\d{1,4}|\b\d{1,3}x\d{1,4}|\be\d{1,4}|épisode\s*\d+|episode\s*\d+)\s*[-:–—.]*\s*(.*)$""",
     )
 
     private val diacritics = Regex("""\p{Mn}+""")

@@ -143,20 +143,22 @@ private fun EngineLifecycle(model: AppViewModel, request: PlaybackRequest, engin
     }
 }
 
+/** What opens over the picture beside the controls. */
+private enum class PlayerPanel { NONE, CHANNELS, TRACKS }
+
 @Composable
 private fun PlayerControls(model: AppViewModel, request: PlaybackRequest, engine: PlaybackEngine) {
     var shown by remember { mutableStateOf(true) }
     var interaction by remember { mutableIntStateOf(0) }
-    var channelsOpen by remember { mutableStateOf(false) }
-    var tracksOpen by remember { mutableStateOf(false) }
+    var panel by remember { mutableStateOf(PlayerPanel.NONE) }
     val focus = remember { FocusRequester() }
     val touch = remember { MutableInteractionSource() }
     val poke: () -> Unit = {
         shown = true
         interaction++
     }
-    LaunchedEffect(shown, interaction, engine.isPlaying, channelsOpen, tracksOpen) {
-        if (shown && engine.isPlaying && !channelsOpen && !tracksOpen) {
+    LaunchedEffect(shown, interaction, engine.isPlaying, panel) {
+        if (shown && engine.isPlaying && panel == PlayerPanel.NONE) {
             delay(HIDE_AFTER_MILLIS)
             shown = false
         }
@@ -164,8 +166,7 @@ private fun PlayerControls(model: AppViewModel, request: PlaybackRequest, engine
     LaunchedEffect(Unit) { focus.requestFocus() }
     BackHandler {
         when {
-            channelsOpen -> channelsOpen = false
-            tracksOpen -> tracksOpen = false
+            panel != PlayerPanel.NONE -> panel = PlayerPanel.NONE
             shown -> shown = false
             else -> model.stopPlayback()
         }
@@ -178,8 +179,8 @@ private fun PlayerControls(model: AppViewModel, request: PlaybackRequest, engine
             .focusable()
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                val handled = remoteKey(event.nativeKeyEvent.keyCode, shown || channelsOpen || tracksOpen, request, engine, model)
-                if (handled) return@onPreviewKeyEvent true
+                val controlsShown = shown || panel != PlayerPanel.NONE
+                if (remoteKey(event.nativeKeyEvent.keyCode, controlsShown, request, engine, model)) return@onPreviewKeyEvent true
                 // Any other key shows the controls; the first press only does that.
                 val wasHidden = !shown
                 poke()
@@ -187,40 +188,51 @@ private fun PlayerControls(model: AppViewModel, request: PlaybackRequest, engine
             }
             .clickable(interactionSource = touch, indication = null) { if (shown) shown = false else poke() },
     ) {
-        val tabletop = LocalAppLayout.current.tabletopFold
-        val overlay = @Composable {
-            Overlay(model, request, engine, onPoke = poke, onChannels = { channelsOpen = !channelsOpen }, onTracks = { tracksOpen = true })
-        }
         if (model.isInPictureInPicture) {
             // Picture-in-picture: the picture alone, the system draws its own controls.
             engine.Surface(Modifier.fillMaxSize())
             return@Box
         }
-        if (tabletop == null) {
-            engine.Surface(Modifier.fillMaxSize())
-            if (engine.isBuffering) CircularProgressIndicator(Modifier.align(Alignment.Center))
-            if (shown) overlay()
-        } else {
-            // Tabletop: the picture above the fold, the controls always on the half lying on the table.
-            val density = LocalDensity.current
-            Box(Modifier.fillMaxWidth().height(with(density) { tabletop.startPx.toDp() })) {
-                engine.Surface(Modifier.fillMaxSize())
-                if (engine.isBuffering) CircularProgressIndicator(Modifier.align(Alignment.Center))
-            }
-            Box(Modifier.fillMaxSize().padding(top = with(density) { tabletop.endPx.toDp() })) {
-                overlay()
-            }
+        PictureAndControls(engine, shown) {
+            Overlay(
+                model,
+                request,
+                engine,
+                onPoke = poke,
+                onChannels = { panel = if (panel == PlayerPanel.CHANNELS) PlayerPanel.NONE else PlayerPanel.CHANNELS },
+                onTracks = { panel = PlayerPanel.TRACKS },
+            )
         }
         UpNext(model, request, engine, Modifier.align(Alignment.BottomEnd))
-        if (tracksOpen) TracksPanel(engine, Modifier.align(Alignment.CenterEnd)) { tracksOpen = false }
         val channel = request.channel
-        if (channelsOpen && channel != null) {
-            ChannelPicker(model, channel, Modifier.align(Alignment.CenterStart)) {
-                channelsOpen = false
+        when {
+            panel == PlayerPanel.TRACKS -> TracksPanel(engine, Modifier.align(Alignment.CenterEnd)) { panel = PlayerPanel.NONE }
+            panel == PlayerPanel.CHANNELS && channel != null -> ChannelPicker(model, channel, Modifier.align(Alignment.CenterStart)) {
+                panel = PlayerPanel.NONE
                 model.play(it)
             }
         }
     }
+}
+
+/** The picture full screen with the controls over it when [shown]; on a foldable in tabletop, above the fold, controls below. */
+@Composable
+private fun PictureAndControls(engine: PlaybackEngine, shown: Boolean, overlay: @Composable () -> Unit) {
+    val tabletop = LocalAppLayout.current.tabletopFold
+    if (tabletop == null) {
+        Box(Modifier.fillMaxSize()) {
+            engine.Surface(Modifier.fillMaxSize())
+            if (engine.isBuffering) CircularProgressIndicator(Modifier.align(Alignment.Center))
+            if (shown) overlay()
+        }
+        return
+    }
+    val density = LocalDensity.current
+    Box(Modifier.fillMaxWidth().height(with(density) { tabletop.startPx.toDp() })) {
+        engine.Surface(Modifier.fillMaxSize())
+        if (engine.isBuffering) CircularProgressIndicator(Modifier.align(Alignment.Center))
+    }
+    Box(Modifier.fillMaxSize().padding(top = with(density) { tabletop.endPx.toDp() })) { overlay() }
 }
 
 /** The remote: Channel +/-, and up / down with the controls hidden, zap; the media keys act. False for any other key. */

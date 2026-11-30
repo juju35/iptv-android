@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.1
+
+### Fixes
+- Live TV: the next programmes' times stay on one line with 12-hour clocks ("10:00 AM").
+
+### Maintenance
+- The demo mode shows guides at a fixed 9:30, so the screenshots no longer change with the time of day.
+
 ## 0.10.0
 
 ### Features

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -323,7 +324,8 @@ private fun ChannelPanel(
                 Text(stringResource(R.string.next).uppercase(), style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
                 after.take(4).forEach { entry ->
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(time(entry.startMillis), color = Palette.AccentSoft, modifier = Modifier.width(52.dp))
+                        // On one line, 12-hour times ("10:00 AM") included.
+                        Text(time(entry.startMillis), color = Palette.AccentSoft, maxLines = 1, modifier = Modifier.widthIn(min = 52.dp))
                         Text(entry.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }

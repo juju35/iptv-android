@@ -35,7 +35,15 @@ shot() {
     adb logcat -d -b crash | tail -60
     exit 1
   fi
-  adb exec-out screencap -p > "$OUT/$DEVICE-$name.png"
+  # A capture now and then comes back cut short: taken again until it is a whole PNG.
+  local file="$OUT/$DEVICE-$name.png"
+  for _ in 1 2 3; do
+    adb exec-out screencap -p > "$file"
+    if python3 -c "import sys; d = open(sys.argv[1], 'rb').read(); sys.exit(not (d[:8] == b'\x89PNG\r\n\x1a\n' and d[-8:-4] == b'IEND'))" "$file"; then
+      break
+    fi
+    sleep 2
+  done
   echo "::notice::$DEVICE-$name.png"
 }
 

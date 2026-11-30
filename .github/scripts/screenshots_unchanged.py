@@ -43,7 +43,8 @@ def main(folders: list[str]) -> None:
             if strong <= THRESHOLD:
                 subprocess.run(["git", "checkout", "--", str(path)], check=True)
             else:
-                print(f"changed ({strong:.3f} %): {path}")
+                box = diff.point(lambda value: 255 if value > STRONG else 0).getbbox()
+                print(f"changed ({strong:.3f} %, in {box}): {path}")
 
 
 if __name__ == "__main__":

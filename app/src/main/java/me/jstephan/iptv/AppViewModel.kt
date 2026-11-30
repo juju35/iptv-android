@@ -67,6 +67,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private var demo: Provider? = null
 
+    /** The demo mode: made-up titles, so no metadata is looked up for them (and the screenshots stay the same). */
+    val isDemo: Boolean get() = demo != null
+
     /** Providers, settings, lists and progress through the Google account; off in the demo. */
     val sync = GoogleSync(application, viewModelScope, progressStore, isPaused = { demo != null })
 

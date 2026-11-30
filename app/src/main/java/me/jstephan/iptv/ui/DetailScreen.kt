@@ -71,7 +71,7 @@ fun DetailScreen(model: AppViewModel, item: MediaItem) {
         val detail = attempt { client.seriesDetail(item) }.getOrNull() ?: return@produceState
         value = detail
         // Titles and summaries the panel left out, from the catalogues, once the panel's episodes show.
-        value = attempt { EpisodeMetadata.complete(detail) }.getOrDefault(detail)
+        if (!model.isDemo) value = attempt { EpisodeMetadata.complete(detail) }.getOrDefault(detail)
     }
     val extras = rememberExtras(model, item)
     var season by remember(series?.seasons?.keys) { mutableStateOf(series?.seasons?.keys?.firstOrNull()) }

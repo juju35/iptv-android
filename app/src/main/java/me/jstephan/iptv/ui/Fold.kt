@@ -1,12 +1,11 @@
 package me.jstephan.iptv.ui
 
-import android.app.Activity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
 import androidx.window.layout.WindowLayoutInfo
@@ -38,7 +37,7 @@ data class Fold(val isVertical: Boolean, val isTabletop: Boolean, val startPx: I
 /** The activity's fold, followed as the device opens and closes; null on other devices. */
 @Composable
 fun rememberFold(): Fold? {
-    val activity = LocalContext.current as? Activity ?: return null
+    val activity = LocalActivity.current ?: return null
     val flow = remember(activity) { WindowInfoTracker.getOrCreate(activity).windowLayoutInfo(activity).map(Fold::of) }
     val fold by flow.collectAsState(initial = null)
     return fold

@@ -26,7 +26,7 @@ class GuideStore(
     private val provider: Provider,
     private val client: IptvClient,
     cacheDir: File,
-    private val now: () -> Long = System::currentTimeMillis,
+    private val now: () -> Long = AppClock::now,
 ) {
     var full by mutableStateOf<Guide>(emptyMap())
         private set

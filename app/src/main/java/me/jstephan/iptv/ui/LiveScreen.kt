@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import me.jstephan.iptv.AppViewModel
 import me.jstephan.iptv.R
+import me.jstephan.iptv.data.AppClock
 import me.jstephan.iptv.data.GuideMerge
 import me.jstephan.iptv.data.GuideStore
 import me.jstephan.iptv.data.KindIndex
@@ -189,11 +190,11 @@ private fun SelectedChannel(
 /** Now, updated every 30 s: enough for programmes' progress bars, no constant recomposition. */
 @Composable
 fun rememberClock(): Long {
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var now by remember { mutableLongStateOf(AppClock.now()) }
     LaunchedEffect(Unit) {
         while (true) {
             delay(30_000)
-            now = System.currentTimeMillis()
+            now = AppClock.now()
         }
     }
     return now

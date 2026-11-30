@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import me.jstephan.iptv.data.AppClock
 import me.jstephan.iptv.data.CatalogCache
 import me.jstephan.iptv.data.CatalogIndex
 import me.jstephan.iptv.data.EncryptedDns
@@ -175,6 +176,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     /** The demo mode (screenshots): a made-up provider, nothing saved. */
     fun startDemo() {
+        AppClock.freezeForDemo()
         if (demo != null) return
         val provider = Provider(id = "demo", name = "Demo", kind = ProviderKind.DEMO, serverUrl = "")
         demo = provider

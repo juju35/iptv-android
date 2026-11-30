@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -50,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import me.jstephan.iptv.AppViewModel
 import me.jstephan.iptv.R
+import me.jstephan.iptv.data.AppClock
 import me.jstephan.iptv.data.GuideMerge
 import me.jstephan.iptv.data.GuideStore
 import me.jstephan.iptv.data.KindIndex
@@ -189,11 +191,11 @@ private fun SelectedChannel(
 /** Now, updated every 30 s: enough for programmes' progress bars, no constant recomposition. */
 @Composable
 fun rememberClock(): Long {
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var now by remember { mutableLongStateOf(AppClock.now()) }
     LaunchedEffect(Unit) {
         while (true) {
             delay(30_000)
-            now = System.currentTimeMillis()
+            now = AppClock.now()
         }
     }
     return now
@@ -322,7 +324,8 @@ private fun ChannelPanel(
                 Text(stringResource(R.string.next).uppercase(), style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
                 after.take(4).forEach { entry ->
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(time(entry.startMillis), color = Palette.AccentSoft, modifier = Modifier.width(52.dp))
+                        // On one line, 12-hour times ("10:00 AM") included.
+                        Text(time(entry.startMillis), color = Palette.AccentSoft, maxLines = 1, modifier = Modifier.widthIn(min = 52.dp))
                         Text(entry.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }

@@ -66,7 +66,7 @@ class DemoClient(private val provider: Provider) : IptvClient {
 
     override suspend fun shortEpg(channel: MediaItem): List<EpgEntry> {
         val hour = 3_600_000L
-        val start = System.currentTimeMillis() / hour * hour
+        val start = AppClock.now() / hour * hour
         return listOf("Morning Edition", "The Long Interview", "Weather & Traffic").mapIndexed { index, title ->
             EpgEntry(title, start + index * hour, start + (index + 1) * hour, "A made-up programme.")
         }

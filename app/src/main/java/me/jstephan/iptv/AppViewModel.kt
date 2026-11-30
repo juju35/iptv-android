@@ -77,6 +77,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** An item to open once its provider's catalogue is ready (`iptv://item/<id>`, from Android TV's home screen). */
     var pendingLink by mutableStateOf<Pair<String, Boolean>?>(null)
 
+    /** The player shrunk to picture-in-picture: only the picture shows. */
+    var isInPictureInPicture by mutableStateOf(false)
+
     /** A connected Chromecast plays what's chosen instead of this device. */
     val cast = CastController()
 

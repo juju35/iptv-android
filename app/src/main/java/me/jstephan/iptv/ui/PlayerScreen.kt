@@ -82,6 +82,7 @@ fun PlayerScreen(model: AppViewModel, request: PlaybackRequest) {
         if (useVlc) VlcEngine(context, start) else Media3Engine(context, start)
     }
     EngineLifecycle(model, request, engine)
+    PictureInPictureWhilePlaying()
     // A Chromecast picked while playing: it goes on there, where it was.
     LaunchedEffect(model.cast.isConnected) { if (model.cast.isConnected) model.castFromPlayer(request, engine.positionMillis) }
     LaunchedEffect(engine.failure) {
@@ -112,7 +113,8 @@ private fun EngineLifecycle(model: AppViewModel, request: PlaybackRequest, engin
         val insets = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
         insets?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         insets?.hide(WindowInsetsCompat.Type.systemBars())
-        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_PAUSE) engine.pause() }
+        // On stop, not on pause: picture-in-picture pauses the activity and keeps playing.
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) engine.pause() }
         lifecycle.addObserver(observer)
         onDispose {
             lifecycle.removeObserver(observer)
@@ -146,14 +148,15 @@ private fun PlayerControls(model: AppViewModel, request: PlaybackRequest, engine
     var shown by remember { mutableStateOf(true) }
     var interaction by remember { mutableIntStateOf(0) }
     var channelsOpen by remember { mutableStateOf(false) }
+    var tracksOpen by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     val touch = remember { MutableInteractionSource() }
     val poke: () -> Unit = {
         shown = true
         interaction++
     }
-    LaunchedEffect(shown, interaction, engine.isPlaying, channelsOpen) {
-        if (shown && engine.isPlaying && !channelsOpen) {
+    LaunchedEffect(shown, interaction, engine.isPlaying, channelsOpen, tracksOpen) {
+        if (shown && engine.isPlaying && !channelsOpen && !tracksOpen) {
             delay(HIDE_AFTER_MILLIS)
             shown = false
         }
@@ -162,6 +165,7 @@ private fun PlayerControls(model: AppViewModel, request: PlaybackRequest, engine
     BackHandler {
         when {
             channelsOpen -> channelsOpen = false
+            tracksOpen -> tracksOpen = false
             shown -> shown = false
             else -> model.stopPlayback()
         }
@@ -174,7 +178,7 @@ private fun PlayerControls(model: AppViewModel, request: PlaybackRequest, engine
             .focusable()
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                val handled = remoteKey(event.nativeKeyEvent.keyCode, shown || channelsOpen, request, engine, model)
+                val handled = remoteKey(event.nativeKeyEvent.keyCode, shown || channelsOpen || tracksOpen, request, engine, model)
                 if (handled) return@onPreviewKeyEvent true
                 // Any other key shows the controls; the first press only does that.
                 val wasHidden = !shown
@@ -184,10 +188,18 @@ private fun PlayerControls(model: AppViewModel, request: PlaybackRequest, engine
             .clickable(interactionSource = touch, indication = null) { if (shown) shown = false else poke() },
     ) {
         val tabletop = LocalAppLayout.current.tabletopFold
+        val overlay = @Composable {
+            Overlay(model, request, engine, onPoke = poke, onChannels = { channelsOpen = !channelsOpen }, onTracks = { tracksOpen = true })
+        }
+        if (model.isInPictureInPicture) {
+            // Picture-in-picture: the picture alone, the system draws its own controls.
+            engine.Surface(Modifier.fillMaxSize())
+            return@Box
+        }
         if (tabletop == null) {
             engine.Surface(Modifier.fillMaxSize())
             if (engine.isBuffering) CircularProgressIndicator(Modifier.align(Alignment.Center))
-            if (shown) Overlay(model, request, engine, onPoke = poke, onChannels = { channelsOpen = !channelsOpen })
+            if (shown) overlay()
         } else {
             // Tabletop: the picture above the fold, the controls always on the half lying on the table.
             val density = LocalDensity.current
@@ -196,10 +208,11 @@ private fun PlayerControls(model: AppViewModel, request: PlaybackRequest, engine
                 if (engine.isBuffering) CircularProgressIndicator(Modifier.align(Alignment.Center))
             }
             Box(Modifier.fillMaxSize().padding(top = with(density) { tabletop.endPx.toDp() })) {
-                Overlay(model, request, engine, onPoke = poke, onChannels = { channelsOpen = !channelsOpen })
+                overlay()
             }
         }
         UpNext(model, request, engine, Modifier.align(Alignment.BottomEnd))
+        if (tracksOpen) TracksPanel(engine, Modifier.align(Alignment.CenterEnd)) { tracksOpen = false }
         val channel = request.channel
         if (channelsOpen && channel != null) {
             ChannelPicker(model, channel, Modifier.align(Alignment.CenterStart)) {
@@ -235,7 +248,14 @@ private fun remoteKey(code: Int, controlsShown: Boolean, request: PlaybackReques
 }
 
 @Composable
-private fun Overlay(model: AppViewModel, request: PlaybackRequest, engine: PlaybackEngine, onPoke: () -> Unit, onChannels: () -> Unit) {
+private fun Overlay(
+    model: AppViewModel,
+    request: PlaybackRequest,
+    engine: PlaybackEngine,
+    onPoke: () -> Unit,
+    onChannels: () -> Unit,
+    onTracks: () -> Unit,
+) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
         Column(
             Modifier
@@ -267,6 +287,9 @@ private fun Overlay(model: AppViewModel, request: PlaybackRequest, engine: Playb
             if (!request.isLive && engine.durationMillis > 0) SeekBar(engine, onPoke)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (request.isLive) ControlButton(R.drawable.ic_list, R.string.channels, onClick = onChannels)
+                if (engine.audioTracks.size > 1 || engine.subtitleTracks.isNotEmpty()) {
+                    ControlButton(R.drawable.ic_audio, R.string.tracks, onClick = onTracks)
+                }
                 if (engine.supportsAudioDelay) AudioDelay(engine, onPoke)
             }
         }

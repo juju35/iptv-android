@@ -129,4 +129,10 @@
     <string name="sync_last">Last synced %1$s</string>
     <string name="cast_playing_on">On %1$s</string>
     <string name="cast_stop">Stop casting</string>
+    <string name="tracks">Audio and subtitles</string>
+    <string name="audio">Audio</string>
+    <string name="subtitles">Subtitles</string>
+    <string name="subtitles_off">Off</string>
+    <string name="track_number">Track %1$d</string>
+    <string name="no_tracks">None in this stream</string>
 </resources>

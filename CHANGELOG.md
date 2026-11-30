@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.11.0
+
+### Features
+- Audio and subtitles: a button in the player lists the stream's audio tracks and subtitles (named by the stream or by their language), Off included; with Media3 and VLC alike.
+- Picture-in-picture on phones and tablets: leaving the app while something plays keeps the picture in a small window (on its own from Android 12, on Home before).
+- Media session: the system's media controls, headset buttons, the remote's media keys and Google Assistant on Android TV drive Media3 playback.
+
+### Fixes
+- Playback pauses when the app is left (stopped), not as soon as something covers it.
+
 ## 0.10.1
 
 ### Fixes

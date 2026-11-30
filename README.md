@@ -31,7 +31,7 @@ Taken from the demo mode by the Screenshots workflow (made-up catalogue, no real
 - Film and series pages with seasons and episodes, trailers, cast and credits (TMDB key optional; TVmaze and iTunes fill missing episode titles)
 - Encrypted DNS (DNS over HTTPS) for providers blocked by the network's DNS
 - Sync of providers, My list, filters, progress and settings through the Google account (hidden Drive app folder)
-- Playback with Media3 (HLS, MPEG-TS, MP4, MKV), VLC as fallback, and Chromecast
+- Playback with Media3 (HLS, MPEG-TS, MP4, MKV), VLC as fallback, and Chromecast; audio and subtitle tracks, picture-in-picture
 - Built for very large catalogs: streamed parsing, on-device catalog cache, precomputed search index and lists,
   guides asked only for the rows on screen
 

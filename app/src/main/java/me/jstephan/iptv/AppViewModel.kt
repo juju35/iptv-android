@@ -230,7 +230,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val next = episodes.getOrNull(episodes.indexOfFirst { it.id == episode.id } + 1)
         start(
             title = series.name,
-            subtitle = getApplication<Application>().episodeLabel(episode) + episode.title.takeIf { it.isNotEmpty() }?.let { " · $it" }.orEmpty(),
+            subtitle = listOf(getApplication<Application>().episodeLabel(episode), episode.title).filter { it.isNotEmpty() }.joinToString(" · "),
             startAt = resumeAt,
             context = ProgressContext(key, series, episode.id, episode.season, episode.number),
             nextLabel = next?.let { getApplication<Application>().episodeLabel(it) },

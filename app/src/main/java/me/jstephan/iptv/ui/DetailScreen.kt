@@ -48,10 +48,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.jstephan.iptv.AppViewModel
 import me.jstephan.iptv.R
-import me.jstephan.iptv.episodeLabel
 import me.jstephan.iptv.data.PlaybackProgress
 import me.jstephan.iptv.data.ProgressStore
 import me.jstephan.iptv.data.attempt
+import me.jstephan.iptv.episodeLabel
 import me.jstephan.iptv.model.Episode
 import me.jstephan.iptv.model.MediaItem
 import me.jstephan.iptv.model.MediaKind

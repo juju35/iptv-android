@@ -123,7 +123,7 @@ private fun ContinueRow(entries: List<PlaybackProgress>, onOpen: (MediaItem) -> 
                         Modifier
                             .fillMaxWidth()
                             .aspectRatio(16f / 9f)
-                            .focusLift(RoundedCornerShape(14.dp), onLongClick = { onDismiss(entry) }) { onOpen(item) }
+                            .focusLift(RoundedCornerShape(14.dp), onClick = { onOpen(item) }, onLongClick = { onDismiss(entry) })
                             .background(Palette.Surface),
                     ) {
                         Artwork(item.posterUrl, item.name, Modifier.fillMaxSize())

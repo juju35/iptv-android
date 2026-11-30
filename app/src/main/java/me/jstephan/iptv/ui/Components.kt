@@ -41,7 +41,7 @@ import kotlin.math.absoluteValue
 
 /** Clickable with the remote too: lifts and outlines what has the focus (Android TV, keyboards). */
 @Composable
-fun Modifier.focusLift(shape: RoundedCornerShape, onLongClick: (() -> Unit)? = null, onClick: () -> Unit): Modifier {
+fun Modifier.focusLift(shape: RoundedCornerShape, onClick: () -> Unit, onLongClick: (() -> Unit)? = null): Modifier {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val scale by animateFloatAsState(if (focused) 1.08f else 1f, label = "focus")

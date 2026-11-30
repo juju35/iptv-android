@@ -40,7 +40,7 @@ shot() {
   adb shell screencap -p /data/local/tmp/shot.png
   adb pull -q /data/local/tmp/shot.png "$file" >/dev/null
   python3 -c "import sys; from PIL import Image; Image.open(sys.argv[1]).load()" "$file"
-  echo "::notice::$DEVICE-$name.png"
+  echo "::notice::$DEVICE-$name.png $(sha256sum "$file" | cut -c1-12)"
 }
 
 shot 1-home

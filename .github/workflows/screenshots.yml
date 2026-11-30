@@ -146,10 +146,18 @@ jobs:
           GH_TOKEN: ${{ steps.token.outputs.token }}
           BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
+          python3 -m pip install --quiet --break-system-packages pillow
           mkdir -p screenshots
-          cp shots/screenshots/*.png screenshots/
+          for f in shots/screenshots/*.png; do
+            # Only whole images: a damaged one stays as committed.
+            if python3 -c "import sys; from PIL import Image; Image.open(sys.argv[1]).load()" "$f"; then
+              echo "$(basename "$f") $(sha256sum "$f" | cut -c1-12)"
+              cp "$f" screenshots/
+            else
+              echo "::warning::damaged screenshot $(basename "$f") $(sha256sum "$f" | cut -c1-12)"
+            fi
+          done
           if [ "${{ inputs.force }}" != "true" ]; then
-            python3 -m pip install --quiet --break-system-packages pillow
             python3 .github/scripts/screenshots_unchanged.py screenshots
           fi
           git add screenshots

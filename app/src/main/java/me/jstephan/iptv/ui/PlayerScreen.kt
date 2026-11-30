@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -42,6 +43,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -181,9 +183,22 @@ private fun PlayerControls(model: AppViewModel, request: PlaybackRequest, engine
             }
             .clickable(interactionSource = touch, indication = null) { if (shown) shown = false else poke() },
     ) {
-        engine.Surface(Modifier.fillMaxSize())
-        if (engine.isBuffering) CircularProgressIndicator(Modifier.align(Alignment.Center))
-        if (shown) Overlay(model, request, engine, onPoke = poke, onChannels = { channelsOpen = !channelsOpen })
+        val tabletop = LocalAppLayout.current.tabletopFold
+        if (tabletop == null) {
+            engine.Surface(Modifier.fillMaxSize())
+            if (engine.isBuffering) CircularProgressIndicator(Modifier.align(Alignment.Center))
+            if (shown) Overlay(model, request, engine, onPoke = poke, onChannels = { channelsOpen = !channelsOpen })
+        } else {
+            // Tabletop: the picture above the fold, the controls always on the half lying on the table.
+            val density = LocalDensity.current
+            Box(Modifier.fillMaxWidth().height(with(density) { tabletop.startPx.toDp() })) {
+                engine.Surface(Modifier.fillMaxSize())
+                if (engine.isBuffering) CircularProgressIndicator(Modifier.align(Alignment.Center))
+            }
+            Box(Modifier.fillMaxSize().padding(top = with(density) { tabletop.endPx.toDp() })) {
+                Overlay(model, request, engine, onPoke = poke, onChannels = { channelsOpen = !channelsOpen })
+            }
+        }
         UpNext(model, request, engine, Modifier.align(Alignment.BottomEnd))
         val channel = request.channel
         if (channelsOpen && channel != null) {

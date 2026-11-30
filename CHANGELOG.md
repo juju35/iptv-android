@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0
+
+### Features
+- Foldables, tabletop posture: half folded on a table, the picture plays above the fold and the controls stay on the lower half.
+- Foldables, book posture: open with the hinge down the middle, Live TV puts the lists and channels on the left page and the selected channel with its guide on the right one, nothing under the hinge.
+
 ## 0.8.0
 
 ### Features

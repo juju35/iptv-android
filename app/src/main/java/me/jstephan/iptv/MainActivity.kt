@@ -20,6 +20,12 @@ class MainActivity : ComponentActivity() {
         setContent { IptvApp(model, isTv) }
     }
 
+    /** Back in the app: what another device changed meanwhile. */
+    override fun onStart() {
+        super.onStart()
+        model.sync.requestSync()
+    }
+
     private companion object {
         const val EXTRA_DEMO = "demo"
     }

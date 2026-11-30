@@ -70,7 +70,13 @@ jobs:
         run: |
           BIN="$ANDROID_HOME/cmdline-tools/latest/bin"
           yes | "$BIN/sdkmanager" --licenses >/dev/null || true
-          "$BIN/sdkmanager" "emulator" "platform-tools" "${{ matrix.image }}" > sdk.log 2>&1 || { tail -5 sdk.log; exit 1; }
+          # A download cut short now and then: tried again.
+          for attempt in 1 2 3; do
+            "$BIN/sdkmanager" "emulator" "platform-tools" "${{ matrix.image }}" > sdk.log 2>&1 && break
+            tail -3 sdk.log
+            [ "$attempt" = 3 ] && exit 1
+            sleep 20
+          done
           mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$BIN/avdmanager" create avd -p "$ANDROID_AVD_HOME/test.avd" -n test -k "${{ matrix.image }}" -d "${{ matrix.device }}"
           if [ ! -f "$ANDROID_AVD_HOME/test.ini" ]; then
@@ -114,7 +120,10 @@ jobs:
     needs: emulator
     runs-on: ubuntu-latest
     # Not on pull requests from forks: no secrets, and their branch isn't ours to push to.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    # The devices that got through, even when another failed.
+    if: >-
+      !cancelled() && needs.emulator.result != 'skipped' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     steps:
       - uses: actions/create-github-app-token@v2
         id: token

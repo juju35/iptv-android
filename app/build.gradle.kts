@@ -7,7 +7,7 @@ plugins {
 }
 
 // The one place to bump before a release: versionCode follows (1.2.3 -> 10203).
-val appVersion = "0.7.0"
+val appVersion = "0.8.0"
 
 android {
     namespace = "me.jstephan.iptv"
@@ -110,6 +110,7 @@ dependencies {
     implementation(libs.cast.framework)
     implementation(libs.mediarouter)
     implementation(libs.appcompat)
+    implementation(libs.tvprovider)
     implementation(libs.serialization.json)
     implementation(libs.datastore.preferences)
     implementation(libs.okhttp)

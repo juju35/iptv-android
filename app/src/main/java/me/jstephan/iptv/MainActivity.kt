@@ -1,11 +1,13 @@
 package me.jstephan.iptv
 
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.fragment.app.FragmentActivity
+import me.jstephan.iptv.tv.TvHome
 import me.jstephan.iptv.ui.IptvApp
 
 /** A FragmentActivity for the Cast button's device picker. */
@@ -19,6 +21,19 @@ class MainActivity : FragmentActivity() {
         if (intent?.getBooleanExtra(EXTRA_DEMO, false) == true) model.startDemo()
         val isTv = packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
         setContent { IptvApp(model, isTv) }
+        if (savedInstanceState == null) openLink(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openLink(intent)
+    }
+
+    /** A card of Android TV's home screen: its page or playback once the lists are there. */
+    private fun openLink(intent: Intent?) {
+        val (id, play) = TvHome.parse(intent?.data) ?: return
+        model.stopPlayback()
+        model.pendingLink = id to play
     }
 
     /** Back in the app: what another device changed meanwhile. */

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0
+
+### Features
+- Android TV home screen: films and episodes in progress go to the system's Continue watching row (Watch Next), with how far they've gone; a film resumes straight from its card, a series opens on its page. Cards taken off the row by the user stay off.
+- A "My list" channel on the home screen with the films, series and channels of My list: a channel card plays it, the others open their page, switching provider when needed.
+
 ## 0.7.0
 
 ### Features

@@ -21,6 +21,7 @@ playServicesAuth = "21.4.0"
 castFramework = "22.1.0"
 mediarouter = "1.8.1"
 appcompat = "1.7.1"
+tvprovider = "1.0.0"
 
 [libraries]
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
@@ -51,6 +52,7 @@ coroutines-play-services = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-
 cast-framework = { module = "com.google.android.gms:play-services-cast-framework", version.ref = "castFramework" }
 mediarouter = { module = "androidx.mediarouter:mediarouter", version.ref = "mediarouter" }
 appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
+tvprovider = { module = "androidx.tvprovider:tvprovider", version.ref = "tvprovider" }
 detekt-formatting = { module = "io.gitlab.arturbosch.detekt:detekt-formatting", version.ref = "detekt" }
 
 [plugins]

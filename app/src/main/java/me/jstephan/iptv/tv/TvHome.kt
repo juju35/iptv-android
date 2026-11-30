@@ -1,9 +1,9 @@
 package me.jstephan.iptv.tv
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.provider.BaseColumns
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
 import androidx.tvprovider.media.tv.PreviewChannel
@@ -153,31 +153,27 @@ object TvHome {
         }
     }
 
-    @SuppressLint("RestrictedApi")
-    private fun watchNext(context: Context): Map<String, WatchNextProgram> =
-        context.contentResolver.query(TvContractCompat.WatchNextPrograms.CONTENT_URI, WatchNextProgram.PROJECTION, null, null, null)
-            ?.use { cursor ->
-                buildMap {
-                    while (cursor.moveToNext()) {
-                        val program = WatchNextProgram.fromCursor(cursor)
-                        program.internalProviderId?.let { put(it, program) }
-                    }
-                }
-            }.orEmpty()
+    /** A row of ours in the TV provider: read by column, the library's getters being internal. */
+    private class Row(val id: Long, val isBrowsable: Boolean)
 
-    @SuppressLint("RestrictedApi")
-    private fun previewPrograms(context: Context, channelId: Long): Map<String, PreviewProgram> = context.contentResolver.query(
-        TvContractCompat.buildPreviewProgramsUriForChannel(channelId),
-        PreviewProgram.PROJECTION,
-        null,
-        null,
-        null,
-    )?.use { cursor ->
-        buildMap {
-            while (cursor.moveToNext()) {
-                val program = PreviewProgram.fromCursor(cursor)
-                program.internalProviderId?.let { put(it, program) }
+    private fun watchNext(context: Context): Map<String, Row> = rows(context, TvContractCompat.WatchNextPrograms.CONTENT_URI)
+
+    private fun previewPrograms(context: Context, channelId: Long): Map<String, Row> =
+        rows(context, TvContractCompat.buildPreviewProgramsUriForChannel(channelId))
+
+    private fun rows(context: Context, uri: Uri): Map<String, Row> {
+        val projection = arrayOf(
+            BaseColumns._ID,
+            TvContractCompat.PreviewPrograms.COLUMN_INTERNAL_PROVIDER_ID,
+            TvContractCompat.PreviewPrograms.COLUMN_BROWSABLE,
+        )
+        return context.contentResolver.query(uri, projection, null, null, null)?.use { cursor ->
+            buildMap {
+                while (cursor.moveToNext()) {
+                    val key = cursor.getString(1) ?: continue
+                    put(key, Row(id = cursor.getLong(0), isBrowsable = cursor.isNull(2) || cursor.getInt(2) != 0))
+                }
             }
-        }
-    }.orEmpty()
+        }.orEmpty()
+    }
 }

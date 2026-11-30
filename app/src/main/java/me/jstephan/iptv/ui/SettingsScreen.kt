@@ -123,6 +123,10 @@ fun SettingsScreen(model: AppViewModel) {
             )
         }
         item {
+            val metadata by model.settings.metadata.collectAsState()
+            MetadataSettingsSection(metadata, onChange = model.settings::updateMetadata, modifier = Modifier.padding(top = 24.dp))
+        }
+        item {
             Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(R.string.player_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

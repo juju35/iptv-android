@@ -88,6 +88,8 @@ data class PlaybackRequest(
     val progress: ProgressContext? = null,
     /** The episode after this one, offered 30 s before the end and played when this one ends. */
     val nextLabel: String? = null,
+    /** [url] by address when the network's DNS blocks its host and an encrypted resolver is chosen: VLC resolves on its own. */
+    val vlcUrl: String? = null,
 ) {
     val isLive: Boolean get() = channel != null
 }

@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -47,6 +49,7 @@ import me.jstephan.iptv.R
 import me.jstephan.iptv.data.GuideMerge
 import me.jstephan.iptv.data.GuideStore
 import me.jstephan.iptv.data.KindIndex
+import me.jstephan.iptv.data.TitleExtras
 import me.jstephan.iptv.data.toggledInMyList
 import me.jstephan.iptv.model.EpgEntry
 import me.jstephan.iptv.model.MediaItem
@@ -105,6 +108,7 @@ fun LiveScreen(model: AppViewModel, index: KindIndex, myList: List<MediaItem>) {
         }
         selected?.let { channel ->
             ChannelPanel(
+                model,
                 channel,
                 epg,
                 clock,
@@ -231,6 +235,7 @@ internal fun ChannelRow(
 
 @Composable
 private fun ChannelPanel(
+    model: AppViewModel,
     channel: MediaItem,
     epg: GuideStore?,
     clock: Long,
@@ -241,7 +246,41 @@ private fun ChannelPanel(
 ) {
     val guide = rememberGuide(channel, epg, clock)
     val (now, after) = GuideMerge.schedule(guide, clock)
-    Column(modifier.fillMaxHeight().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    val extras = rememberProgrammeExtras(model, now?.title)
+    Column(
+        modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        ChannelSummary(channel, now, extras, inMyList, onPlay, onToggleList)
+        if (after.isNotEmpty()) {
+            Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.next).uppercase(), style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
+                after.take(4).forEach { entry ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(time(entry.startMillis), color = Palette.AccentSoft, modifier = Modifier.width(52.dp))
+                        Text(entry.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+        extras?.let {
+            CastRow(it.cast, 24.dp)
+            VideosRow(it.videos, 24.dp)
+        }
+    }
+}
+
+/** The channel's artwork, what it shows now (with TMDB's summary and credits when the guide has none), Play and My list. */
+@Composable
+private fun ChannelSummary(
+    channel: MediaItem,
+    now: EpgEntry?,
+    extras: TitleExtras?,
+    inMyList: Boolean,
+    onPlay: () -> Unit,
+    onToggleList: () -> Unit,
+) {
+    Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(18.dp)).background(Palette.Surface)) {
             Artwork(channel.posterUrl, channel.name, Modifier.fillMaxSize().padding(32.dp), ContentScale.Fit)
             Text(
@@ -264,15 +303,10 @@ private fun ChannelPanel(
             }
             MyListButton(inMyList, onToggleList)
         }
-        if (after.isNotEmpty()) {
-            Text(stringResource(R.string.next).uppercase(), style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
-            after.take(4).forEach { entry ->
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(time(entry.startMillis), color = Palette.AccentSoft, modifier = Modifier.width(52.dp))
-                    Text(entry.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
+        (now?.description ?: extras?.overview)?.let {
+            Text(it, color = Palette.TextDim, style = MaterialTheme.typography.bodyMedium, maxLines = 6, overflow = TextOverflow.Ellipsis)
         }
+        CreditsLine(extras?.credits)
     }
 }
 

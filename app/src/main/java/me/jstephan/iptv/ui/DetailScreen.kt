@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.jstephan.iptv.AppViewModel
 import me.jstephan.iptv.R
+import me.jstephan.iptv.data.EpisodeMetadata
 import me.jstephan.iptv.data.PlaybackProgress
 import me.jstephan.iptv.data.ProgressStore
 import me.jstephan.iptv.data.attempt
@@ -66,9 +67,14 @@ fun DetailScreen(model: AppViewModel, item: MediaItem) {
     val client = model.client
     val plot by produceState(item.plot, item.id) { if (value == null && client != null) value = attempt { client.plot(item) }.getOrNull() }
     val series by produceState<SeriesDetail?>(null, item.id) {
-        if (item.kind == MediaKind.SERIES && client != null) value = attempt { client.seriesDetail(item) }.getOrNull()
+        if (item.kind != MediaKind.SERIES || client == null) return@produceState
+        val detail = attempt { client.seriesDetail(item) }.getOrNull() ?: return@produceState
+        value = detail
+        // Titles and summaries the panel left out, from the catalogues, once the panel's episodes show.
+        value = attempt { EpisodeMetadata.complete(detail) }.getOrDefault(detail)
     }
-    var season by remember(series) { mutableStateOf(series?.seasons?.keys?.firstOrNull()) }
+    val extras = rememberExtras(model, item)
+    var season by remember(series?.seasons?.keys) { mutableStateOf(series?.seasons?.keys?.firstOrNull()) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
         item(key = "hero") { Hero(item, onBack = { model.back() }) }
         item(key = "info") {
@@ -80,8 +86,15 @@ fun DetailScreen(model: AppViewModel, item: MediaItem) {
                 PlayButton(item, series, model)
                 val organize by model.settings.organize.collectAsState()
                 MyListButton(item.id in organize.myList, onToggle = { model.settings.updateOrganize { it.toggledInMyList(item.id) } })
-                (series?.item?.plot ?: plot)?.let { Text(it, color = Palette.TextDim, style = MaterialTheme.typography.bodyMedium) }
+                (series?.item?.plot ?: plot ?: extras?.overview)?.let {
+                    Text(it, color = Palette.TextDim, style = MaterialTheme.typography.bodyMedium)
+                }
+                CreditsLine(extras?.credits)
             }
+        }
+        extras?.let {
+            item(key = "videos") { VideosRow(it.videos, layout.gutter) }
+            item(key = "cast") { CastRow(it.cast, layout.gutter) }
         }
         if (item.kind == MediaKind.SERIES) {
             val detail = series

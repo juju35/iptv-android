@@ -15,7 +15,8 @@ Supports two provider protocols:
 - Home with the Top 10 of films and series and the provider's lists; Movies and Series grids with the lists as chips
 - Live TV with each channel's programme on now; three panes on tablets in landscape and Android TV
 - Adaptive layout: bottom bar on phones, navigation rail on tablets and TV, full remote support
-- Film and series pages with seasons and episodes
+- Film and series pages with seasons and episodes, trailers, cast and credits (TMDB key optional; TVmaze and iTunes fill missing episode titles)
+- Encrypted DNS (DNS over HTTPS) for providers blocked by the network's DNS
 - Playback with Media3 (HLS, MPEG-TS, MP4, MKV)
 - Built for very large catalogs: streamed parsing, on-device catalog cache, precomputed search index and lists,
   guides asked only for the rows on screen

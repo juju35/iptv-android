@@ -135,4 +135,12 @@
     <string name="subtitles_off">Off</string>
     <string name="track_number">Track %1$d</string>
     <string name="no_tracks">None in this stream</string>
+    <string name="account_no_expiry">No expiry</string>
+    <string name="account_expires">Expires %1$s</string>
+    <string name="account_expired">Expired %1$s</string>
+    <string name="account_connections">Connections: %1$d</string>
+    <string name="account_connections_used">Connections: %1$d/%2$d</string>
+    <string name="test_connection">Test the connection</string>
+    <string name="testing">Testing…</string>
+    <string name="test_ok">Connected</string>
 </resources>

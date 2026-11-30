@@ -50,3 +50,8 @@ interface IptvClient {
         }
     }
 }
+
+/** A provider that tells when its subscription ends and how many connections it allows. */
+interface AccountSource {
+    suspend fun accountInfo(): AccountInfo
+}

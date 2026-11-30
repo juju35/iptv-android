@@ -25,6 +25,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +44,8 @@ import androidx.compose.ui.unit.dp
 import me.jstephan.iptv.AppViewModel
 import me.jstephan.iptv.CatalogState
 import me.jstephan.iptv.R
+import me.jstephan.iptv.data.AccountInfo
+import me.jstephan.iptv.data.AccountStore
 import me.jstephan.iptv.data.PlayerEngine
 import me.jstephan.iptv.model.Provider
 import me.jstephan.iptv.model.ProviderKind
@@ -86,12 +89,14 @@ fun SettingsScreen(model: AppViewModel) {
         )
         return
     }
+    LaunchedEffect(providers) { AccountStore.refresh(providers.filter { it.kind != ProviderKind.DEMO }) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(layout.gutter), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { Text(stringResource(R.string.providers), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
         items(providers, key = { it.id }) { provider ->
             ProviderRow(
                 provider,
                 provider.id == selected?.id,
+                AccountStore.infos[provider.id],
                 onSelect = { model.selectProvider(provider.id) },
                 onEdit = { editing = provider },
             )
@@ -145,7 +150,7 @@ fun SettingsScreen(model: AppViewModel) {
 }
 
 @Composable
-private fun ProviderRow(provider: Provider, isSelected: Boolean, onSelect: () -> Unit, onEdit: () -> Unit) {
+private fun ProviderRow(provider: Provider, isSelected: Boolean, account: AccountInfo?, onSelect: () -> Unit, onEdit: () -> Unit) {
     Row(
         Modifier
             .widthIn(max = 720.dp)
@@ -166,6 +171,7 @@ private fun ProviderRow(provider: Provider, isSelected: Boolean, onSelect: () ->
                 style = MaterialTheme.typography.bodySmall,
                 color = Palette.TextDim,
             )
+            account?.let { AccountLine(it) }
         }
         if (isSelected) {
             Icon(
@@ -193,6 +199,16 @@ private fun ProviderForm(initial: Provider?, onSave: (Provider) -> Unit, onCance
     val macValid = MacAddress.isValid(mac)
     val canSave = name.isNotBlank() && url.isNotBlank() &&
         if (kind == ProviderKind.XTREAM) username.isNotBlank() && password.isNotBlank() else macValid
+    val edited = {
+        (initial ?: Provider(name = name, kind = kind, serverUrl = url)).copy(
+            name = name.trim(),
+            kind = kind,
+            serverUrl = url,
+            username = username,
+            password = password,
+            macAddress = mac,
+        )
+    }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(layout.gutter), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -227,22 +243,12 @@ private fun ProviderForm(initial: Provider?, onSave: (Provider) -> Unit, onCance
                 )
             }
         }
+        item { ConnectionTest(enabled = canSave, provider = edited) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(
                     enabled = canSave,
-                    onClick = {
-                        val base = initial ?: Provider(name = name, kind = kind, serverUrl = url)
-                        val provider = base.copy(
-                            name = name.trim(),
-                            kind = kind,
-                            serverUrl = url,
-                            username = username,
-                            password = password,
-                            macAddress = mac,
-                        )
-                        onSave(provider)
-                    },
+                    onClick = { onSave(edited()) },
                 ) { Text(stringResource(R.string.save)) }
                 TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
                 onDelete?.let { TextButton(onClick = it) { Text(stringResource(R.string.delete), color = Palette.AccentSoft) } }

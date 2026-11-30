@@ -22,7 +22,7 @@ import java.nio.charset.CodingErrorAction
 import java.util.Base64
 
 /** Xtream Codes client (`player_api.php`). */
-class XtreamClient(private val provider: Provider) : IptvClient {
+class XtreamClient(private val provider: Provider) : IptvClient, AccountSource {
     /** Live output formats the panel allows for this account (`m3u8`, `ts`). */
     private var allowedOutputFormats: List<String> = emptyList()
 
@@ -50,6 +50,18 @@ class XtreamClient(private val provider: Provider) : IptvClient {
             throw IptvException("Authentication failed: ${userInfo["status"].text() ?: "unknown"}")
         }
         allowedOutputFormats = userInfo["allowed_output_formats"].array()?.mapNotNull { it.text()?.lowercase() }.orEmpty()
+    }
+
+    override suspend fun accountInfo(): AccountInfo {
+        val userInfo = api(null).obj()?.get("user_info").obj() ?: return AccountInfo()
+        // `exp_date` is a Unix timestamp, or null / empty for accounts that never expire.
+        val expiresAt = AccountInfo.date(userInfo["exp_date"].text())
+        return AccountInfo(
+            expiresAtMillis = expiresAt,
+            isUnlimited = expiresAt == null,
+            maxConnections = userInfo["max_connections"].int(),
+            activeConnections = userInfo["active_cons"].int(),
+        )
     }
 
     override suspend fun categories(kind: MediaKind): List<Category> {

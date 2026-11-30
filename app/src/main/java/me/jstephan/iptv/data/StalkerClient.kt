@@ -21,7 +21,7 @@ import okhttp3.Request
 import kotlin.math.ceil
 
 /** Stalker / Ministra middleware client (`portal.php` or `server/load.php`, MAC-address authentication). */
-class StalkerClient(private val provider: Provider) : IptvClient {
+class StalkerClient(private val provider: Provider) : IptvClient, AccountSource {
     private var token: String? = null
 
     private val baseUrl: HttpUrl
@@ -65,6 +65,21 @@ class StalkerClient(private val provider: Provider) : IptvClient {
             ?: throw IptvException("Handshake rejected: check the MAC address")
         // get_profile completes the login; some portals require it before any content call.
         runCatching { js("stb", "get_profile") }
+    }
+
+    /** The end date from the account's info or the box's profile, under whichever name the portal uses. */
+    override suspend fun accountInfo(): AccountInfo {
+        ensureToken()
+        for ((type, action) in listOf("account_info" to "get_main_info", "stb" to "get_profile")) {
+            val info = attempt { js(type, action).obj() }.getOrNull() ?: continue
+            for (key in EXPIRY_KEYS) {
+                val value = info[key].text() ?: continue
+                if ("unlimited" in value.lowercase()) return AccountInfo(isUnlimited = true)
+                // `phone` only counts when it really holds a date.
+                AccountInfo.date(value)?.let { return AccountInfo(expiresAtMillis = it) }
+            }
+        }
+        return AccountInfo()
     }
 
     private suspend fun ensureToken() {
@@ -130,23 +145,6 @@ class StalkerClient(private val provider: Provider) : IptvClient {
                 year = vod["year"].meaningful()?.take(4),
             )
         }
-    }
-
-    /**
-     * Follows `get_ordered_list` pagination (portals return ~14 entries a page): the first page gives the total, the others
-     * come [PAGE_REQUESTS] at a time, in order, [MAX_PAGES] at most.
-     */
-    private suspend fun pages(fetch: suspend (Int) -> JsonElement?): List<JsonObject> = coroutineScope {
-        val first = runCatching { fetch(1) }.getOrNull().obj() ?: return@coroutineScope emptyList()
-        val data = first["data"].objects()
-        if (data.isEmpty()) return@coroutineScope emptyList()
-        val total = first["total_items"].int() ?: data.size
-        val pageCount = minOf(MAX_PAGES, maxOf(1, ceil(total.toDouble() / data.size).toInt()))
-        val gate = Semaphore(PAGE_REQUESTS)
-        val rest = (2..pageCount).map { page ->
-            async { gate.withPermit { runCatching { fetch(page) }.getOrNull().obj()?.get("data").objects() } }
-        }
-        data + rest.awaitAll().flatten()
     }
 
     /**
@@ -256,6 +254,32 @@ class StalkerClient(private val provider: Provider) : IptvClient {
     }
 
     private companion object {
+        /**
+         * Follows `get_ordered_list` pagination (portals return ~14 entries a page): the first page gives the total, the others
+         * come [PAGE_REQUESTS] at a time, in order, [MAX_PAGES] at most.
+         */
+        private suspend fun pages(fetch: suspend (Int) -> JsonElement?): List<JsonObject> = coroutineScope {
+            val first = runCatching { fetch(1) }.getOrNull().obj() ?: return@coroutineScope emptyList()
+            val data = first["data"].objects()
+            if (data.isEmpty()) return@coroutineScope emptyList()
+            val total = first["total_items"].int() ?: data.size
+            val pageCount = minOf(MAX_PAGES, maxOf(1, ceil(total.toDouble() / data.size).toInt()))
+            val gate = Semaphore(PAGE_REQUESTS)
+            val rest = (2..pageCount).map { page ->
+                async { gate.withPermit { runCatching { fetch(page) }.getOrNull().obj()?.get("data").objects() } }
+            }
+            data + rest.awaitAll().flatten()
+        }
+
+        val EXPIRY_KEYS = listOf(
+            "end_date",
+            "expire_billing_date",
+            "tariff_expired_date",
+            "expire_date",
+            "exp_date",
+            "expiry_date",
+            "phone",
+        )
         const val STB_USER_AGENT =
             "Mozilla/5.0 (QtEmbedded; U; Linux; C) AppleWebKit/533.3 (KHTML, like Gecko) MAG200 stbapp ver: 2 rev: 250 Safari/533.3"
         const val EPISODE_SEPARATOR = "|episode="

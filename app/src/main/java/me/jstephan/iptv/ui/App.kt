@@ -3,7 +3,6 @@ package me.jstephan.iptv.ui
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -203,8 +201,8 @@ private fun Content(model: AppViewModel, modifier: Modifier) {
 }
 
 /**
- * While a provider's lists load (at launch with no copy on the device, or after switching): the icon, the provider, and after
- * a few seconds a way to pick another provider.
+ * While a provider's lists load (at launch with no copy on the device, or after switching): Home's shape pulsing, the provider
+ * at the bottom, and after a few seconds a way to pick another provider.
  */
 @Composable
 private fun Splash(model: AppViewModel) {
@@ -214,11 +212,21 @@ private fun Splash(model: AppViewModel) {
         delay(SLOW_MILLIS)
         slow = true
     }
-    Centered {
-        Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.size(160.dp))
-        Text(stringResource(R.string.loading_provider, provider?.name.orEmpty()), style = MaterialTheme.typography.titleMedium)
-        LinearProgressIndicator(Modifier.widthIn(max = 280.dp).fillMaxWidth())
-        if (slow) OutlinedButton(onClick = { model.tab = Tab.SETTINGS }) { Text(stringResource(R.string.switch_provider)) }
+    Box(Modifier.fillMaxSize()) {
+        HomeSkeleton()
+        Column(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .padding(24.dp)
+                .background(Palette.SurfaceHigh, MaterialTheme.shapes.large)
+                .padding(horizontal = 24.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(stringResource(R.string.loading_provider, provider?.name.orEmpty()), style = MaterialTheme.typography.titleMedium)
+            LinearProgressIndicator(Modifier.widthIn(max = 280.dp).fillMaxWidth())
+            if (slow) OutlinedButton(onClick = { model.tab = Tab.SETTINGS }) { Text(stringResource(R.string.switch_provider)) }
+        }
     }
 }
 

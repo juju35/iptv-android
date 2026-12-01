@@ -371,8 +371,22 @@ private fun ChannelSummary(
             }
             MyListButton(inMyList, onToggleList)
         }
-        (now?.description ?: extras?.overview)?.let {
-            Text(it, color = Palette.TextDim, style = MaterialTheme.typography.bodyMedium, maxLines = 6, overflow = TextOverflow.Ellipsis)
+        // The programme's poster (TMDB) beside its summary, as on iptv for Apple.
+        val summary = now?.description ?: extras?.overview
+        val poster = extras?.posterUrl
+        if (summary != null || poster != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                poster?.let {
+                    Artwork(
+                        it,
+                        now?.title ?: channel.name,
+                        Modifier.width(96.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(10.dp)).background(Palette.Surface),
+                    )
+                }
+                summary?.let {
+                    Text(it, color = Palette.TextDim, style = MaterialTheme.typography.bodyMedium, maxLines = 8, overflow = TextOverflow.Ellipsis)
+                }
+            }
         }
         CreditsLine(extras?.credits)
     }

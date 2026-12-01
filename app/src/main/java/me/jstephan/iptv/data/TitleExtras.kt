@@ -53,7 +53,13 @@ object TitleExtrasLoader {
     private val programmeEpisode = Regex("""(?iu)\s+[-–:]\s+(saison|season|épisode|episode|ép\.?|s\d).*$""")
 
     private val mutex = Mutex()
-    private val cache = HashMap<String, TitleExtras>()
+    private const val CACHE_SIZE = 200
+
+    /** The last [CACHE_SIZE] pages' extras, least recently used out first. */
+    private val cache = object : LinkedHashMap<String, TitleExtras>(CACHE_SIZE, LOAD_FACTOR, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, TitleExtras>?) = size > CACHE_SIZE
+    }
+    private const val LOAD_FACTOR = 0.75f
 
     private suspend fun cached(key: String) = mutex.withLock { cache[key] }
 

@@ -1,7 +1,5 @@
 package me.jstephan.iptv.data
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -60,9 +58,8 @@ class DriveAppData(private val accessToken: String) {
         return json.obj()?.get("user").obj()?.get("emailAddress").text()
     }
 
-    private suspend fun call(builder: Request.Builder): String = withContext(Dispatchers.IO) {
-        val request = builder.header("Authorization", "Bearer $accessToken").build()
-        Http.client.newCall(request).execute().use { response ->
+    private suspend fun call(builder: Request.Builder): String =
+        Http.execute(builder.header("Authorization", "Bearer $accessToken").build()) { response ->
             val body = response.body.string()
             when {
                 response.code == HTTP_UNAUTHORIZED -> throw AuthorizationExpired()
@@ -70,7 +67,6 @@ class DriveAppData(private val accessToken: String) {
                 else -> body
             }
         }
-    }
 
     private companion object {
         const val API = "https://www.googleapis.com/drive/v3"

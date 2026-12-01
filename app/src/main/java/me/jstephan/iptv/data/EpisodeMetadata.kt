@@ -43,7 +43,7 @@ object EpisodeMetadata {
     private suspend fun catalogue(name: String, year: String?, seasons: Set<Int>): EpisodeCatalogue {
         val key = Tmdb.apiKey
         // A key added later must not be hidden by what was found without it.
-        val cacheKey = "${name.lowercase()}-${year.orEmpty()}${if (key == null) "" else "-tmdb"}"
+        val cacheKey = "${name.lowercase()}-${year.orEmpty()}${if (key == null) "" else "-tmdb-${Tmdb.language}"}"
         load(cacheKey)?.let { return it }
         var result: EpisodeCatalogue = emptyMap()
         if (key != null) result = merge(result, attempt { Tmdb.catalogue(name, year, seasons, key) }.getOrDefault(emptyMap()))

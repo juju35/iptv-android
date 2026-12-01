@@ -1,7 +1,5 @@
 package me.jstephan.iptv.data
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import me.jstephan.iptv.model.Category
@@ -180,7 +178,7 @@ class XtreamClient(private val provider: Provider) : IptvClient, AccountSource {
         .build()
         .toString()
 
-    /** Set once `get_simple_data_table` answers nothing: not asked again for this client. */
+    /** Set once `get_simple_data_table` is refused: not asked again for this client. */
     @Volatile
     private var dayTableUnavailable = false
 
@@ -191,8 +189,10 @@ class XtreamClient(private val provider: Provider) : IptvClient, AccountSource {
     override suspend fun shortEpg(channel: MediaItem): List<EpgEntry> {
         val upcoming = listings("get_short_epg", "stream_id" to channel.playbackRef, "limit" to "10")
         if (dayTableUnavailable) return upcoming
-        val table = attempt { listings("get_simple_data_table", "stream_id" to channel.playbackRef) }.getOrDefault(emptyList())
-        if (table.isEmpty()) dayTableUnavailable = true
+        // Refused by the panel: not asked again. Empty: that channel has no guide, the others may.
+        val table = attempt { listings("get_simple_data_table", "stream_id" to channel.playbackRef) }
+            .onFailure { dayTableUnavailable = true }
+            .getOrDefault(emptyList())
         val now = System.currentTimeMillis()
         val day = table.filter { it.endMillis > now - 6 * HOUR && it.startMillis < now + 24 * HOUR }
         return day.ifEmpty { upcoming }
@@ -221,26 +221,24 @@ class XtreamClient(private val provider: Provider) : IptvClient, AccountSource {
             .addQueryParameter("password", provider.password)
             .build()
         val request = Request.Builder().url(url).header("User-Agent", Http.USER_AGENT).build()
-        return withContext(Dispatchers.IO) {
-            Http.client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) throw IptvException("HTTP ${response.code}")
-                val guide = HashMap<String, MutableList<EpgEntry>>()
-                val handler = object : XmltvReader.Handler {
-                    override fun wants(channel: String) = channel.lowercase() in byGuideId
+        return Http.execute(request) { response ->
+            if (!response.isSuccessful) throw IptvException("HTTP ${response.code}")
+            val guide = HashMap<String, MutableList<EpgEntry>>()
+            val handler = object : XmltvReader.Handler {
+                override fun wants(channel: String) = channel.lowercase() in byGuideId
 
-                    override fun programme(channel: String, startMillis: Long, stopMillis: Long, title: String, description: String?) {
-                        if (stopMillis <= now - 6 * HOUR || startMillis >= now + 36 * HOUR) return
-                        val entry = EpgEntry(title, startMillis, stopMillis, description)
-                        byGuideId[channel.lowercase()]?.forEach { guide.getOrPut(it) { ArrayList() } += entry }
-                    }
+                override fun programme(channel: String, startMillis: Long, stopMillis: Long, title: String, description: String?) {
+                    if (stopMillis <= now - 6 * HOUR || startMillis >= now + 36 * HOUR) return
+                    val entry = EpgEntry(title, startMillis, stopMillis, description)
+                    byGuideId[channel.lowercase()]?.forEach { guide.getOrPut(it) { ArrayList() } += entry }
                 }
-                try {
-                    XmltvReader(response.body.charStream()).read(handler)
-                } catch (error: IOException) {
-                    if (guide.isEmpty()) throw error
-                }
-                guide.mapValues { (_, entries) -> entries.sortedBy { it.startMillis } }
             }
+            try {
+                XmltvReader(response.body.charStream()).read(handler)
+            } catch (error: IOException) {
+                if (guide.isEmpty()) throw error
+            }
+            guide.mapValues { (_, entries) -> entries.sortedBy { it.startMillis } }
         }
     }
 

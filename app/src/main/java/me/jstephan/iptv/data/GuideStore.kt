@@ -86,7 +86,12 @@ class GuideStore(
             if (preferences.lifetimeHours == 0) fullCache.clear()
             return
         }
-        if (channels.isEmpty() || fullJob?.isActive == true) return
+        if (channels.isEmpty()) return
+        // A download already running stands, unless asked again (Refresh, a new setting): then it starts over.
+        if (fullJob?.isActive == true) {
+            if (!force) return
+            fullJob?.cancel()
+        }
         fullJob = scope.launch {
             val cached = if (force) null else fullCache.load(provider.id)
             if (cached != null) {
@@ -119,7 +124,7 @@ class GuideStore(
             return
         }
         val key = "${provider.id}-${source.key}-${preferences.customUrl.hashCode().toUInt().toString(RADIX)}"
-        if (channels.isEmpty() || (fallbackJob?.isActive == true && fallbackKey == key)) return
+        if (channels.isEmpty() || (fallbackJob?.isActive == true && fallbackKey == key && !force)) return
         if (fallbackKey != key) fallback = emptyMap()
         fallbackKey = key
         fallbackJob?.cancel()

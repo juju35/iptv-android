@@ -43,7 +43,7 @@ object MetadataCache {
         text?.let { runCatching { Json.parseToJsonElement(it) }.getOrNull() }
     }
 
-    private fun download(url: String, bearer: String?): String? {
+    private suspend fun download(url: String, bearer: String?): String? {
         val request = Request.Builder()
             .url(url)
             .header("Accept", "application/json")
@@ -51,7 +51,7 @@ object MetadataCache {
             .apply { bearer?.let { header("Authorization", "Bearer $it") } }
             .build()
         return try {
-            client.newCall(request).execute().use { response -> if (response.code == HTTP_OK) response.body.string() else null }
+            Http.execute(request, client) { response -> if (response.code == HTTP_OK) response.body.string() else null }
         } catch (error: IOException) {
             null
         }

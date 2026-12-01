@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.14.2
+
+### Fixes
+- Downloads stop when they're no longer wanted (another provider chosen, a guide refreshed): the connection is cut instead of reading tens of megabytes to the end.
+- A list cut midway no longer stands for the whole one, and a kind that failed to download (no series this time) keeps the copy on the device instead of wiping it on screen and on disk.
+- VLC: the picture follows picture-in-picture, tabletop and folds (the old view is detached), and one libVLC serves every channel, so zapping is faster.
+- Xtream: a channel without programmes no longer turns off the day's guide for all the others.
+- Settings and providers are read off the main thread (the Keystore can take tens of milliseconds).
+- Refresh and a new guide setting restart a guide download already running instead of being ignored.
+- Episode titles follow a change of the app's language; the trailers and cast kept in memory are capped to the last 200 pages.
+
 ## 0.14.1
 
 ### Fixes

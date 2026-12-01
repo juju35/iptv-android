@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -123,18 +126,26 @@ private fun Screens(model: AppViewModel, layout: AppLayout) {
 
 @Composable
 private fun Rail(selected: Tab, isTv: Boolean, onSelect: (Tab) -> Unit) {
-    NavigationRail(containerColor = Color.Transparent, modifier = Modifier.padding(vertical = if (isTv) 24.dp else 8.dp)) {
-        Spacer(Modifier.weight(1f))
+    // A phone held sideways is too short for six tabs with their labels: icons only (the chosen tab keeps its label),
+    // packed from the top, and the rail scrolls if even that doesn't fit.
+    val short = !isTv && LocalConfiguration.current.screenHeightDp < SHORT_RAIL_HEIGHT_DP
+    NavigationRail(
+        containerColor = Color.Transparent,
+        modifier = Modifier
+            .padding(vertical = if (isTv) 24.dp else if (short) 0.dp else 8.dp)
+            .then(if (short) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+    ) {
+        if (!short) Spacer(Modifier.weight(1f))
         tabs.forEach { item ->
             NavigationRailItem(
                 selected = item.tab == selected,
                 onClick = { onSelect(item.tab) },
-                icon = { Icon(painterResource(item.icon), contentDescription = null) },
+                icon = { Icon(painterResource(item.icon), contentDescription = stringResource(item.label)) },
                 label = { Text(stringResource(item.label)) },
-                alwaysShowLabel = !isTv,
+                alwaysShowLabel = !isTv && !short,
             )
         }
-        Spacer(Modifier.weight(1f))
+        if (!short) Spacer(Modifier.weight(1f))
     }
 }
 
@@ -278,3 +289,6 @@ private fun MessageSnackbar(model: AppViewModel) {
         Snackbar(modifier = Modifier.padding(16.dp)) { Text(stringResource(R.string.playback_error, message)) }
     }
 }
+
+/** Below this height (a phone in landscape), the rail shows icons only. */
+private const val SHORT_RAIL_HEIGHT_DP = 480

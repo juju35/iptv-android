@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,11 +36,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
@@ -69,6 +72,7 @@ import me.jstephan.iptv.model.MediaItem as Channel
 /**
  * Full-screen playback with the app's own controls (the same with Media3 and VLC). Media3 first; a stream it can't play goes
  * to VLC where it stopped. Live TV: the channel's guide, zapping (up / down on the remote, Channel +/-) and the list of channels.
+ * The poster (or the channel's logo) beside the title, and a Stop button.
  * Films and episodes: deferred scrubbing, progress saved every 10 s, the next episode offered 30 s before the end.
  */
 @Composable
@@ -286,7 +290,10 @@ private fun Overlay(
                 .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.75f), Color.Transparent)))
                 .padding(horizontal = 24.dp, vertical = 20.dp),
         ) {
-            Row(verticalAlignment = Alignment.Top) {
+            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                // Stop: back to the page the film or the channel was started from (the system's Back does the same).
+                ControlButton(R.drawable.ic_close, R.string.stop_playback) { model.stopPlayback() }
+                Thumbnail(request)
                 Column(Modifier.weight(1f)) {
                     val channel = request.channel
                     if (channel != null) {
@@ -316,6 +323,26 @@ private fun Overlay(
                 if (engine.supportsAudioDelay) AudioDelay(engine, onPoke)
             }
         }
+    }
+}
+
+/** The film's or series' poster, or the channel's logo, beside the title. */
+@Composable
+private fun Thumbnail(request: PlaybackRequest) {
+    val shape = RoundedCornerShape(8.dp)
+    val live = request.isLive
+    Box(
+        Modifier
+            .size(width = if (live) 96.dp else 56.dp, height = if (live) 54.dp else 84.dp)
+            .clip(shape)
+            .background(Palette.Surface, shape),
+    ) {
+        Artwork(
+            request.artworkUrl,
+            request.channel?.name ?: request.title,
+            Modifier.fillMaxSize().padding(if (live) 6.dp else 0.dp),
+            if (live) ContentScale.Fit else ContentScale.Crop,
+        )
     }
 }
 

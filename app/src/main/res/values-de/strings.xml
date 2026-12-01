@@ -130,6 +130,7 @@
     <string name="sync_passphrase_remove">Passphrase entfernen</string>
     <string name="cast_playing_on">Auf %1$s</string>
     <string name="cast_stop">Streaming beenden</string>
+    <string name="stop_playback">Beenden</string>
     <string name="tracks">Audio und Untertitel</string>
     <string name="audio">Audio</string>
     <string name="subtitles">Untertitel</string>

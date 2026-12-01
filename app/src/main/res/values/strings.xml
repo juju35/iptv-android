@@ -134,6 +134,7 @@
     <string name="sync_passphrase_remove">Remove passphrase</string>
     <string name="cast_playing_on">On %1$s</string>
     <string name="cast_stop">Stop casting</string>
+    <string name="stop_playback">Stop</string>
     <string name="tracks">Audio and subtitles</string>
     <string name="audio">Audio</string>
     <string name="subtitles">Subtitles</string>

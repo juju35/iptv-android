@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.4
+
+### Fixes
+- Player: a Stop button (top left) ends playback on phones and tablets, where only the system's Back did; the film's or series' poster (or the channel's logo) shows beside the title.
+- The system's media controls (and Android TV's "now playing") show the film's poster or the channel's logo.
+
 ## 0.14.3
 
 ### Security

@@ -92,6 +92,9 @@ data class PlaybackRequest(
     val vlcUrl: String? = null,
 ) {
     val isLive: Boolean get() = channel != null
+
+    /** The channel's logo, or the film's / series' poster: shown in the player, the Cast bar and the system's media controls. */
+    val artworkUrl: String? get() = channel?.posterUrl ?: progress?.item?.posterUrl
 }
 
 /** What a film's or an episode's progress is saved under. */

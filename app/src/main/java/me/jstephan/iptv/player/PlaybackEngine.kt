@@ -102,7 +102,11 @@ class Media3Engine(context: Context, request: PlaybackRequest) : PlaybackEngine(
             .build()
         // The system's media controls, headset buttons and the TV remote's media keys, and Google Assistant on TV.
         session = MediaSession.Builder(context, player).setId("iptv-${sessions.incrementAndGet()}").build()
-        val metadata = MediaMetadata.Builder().setTitle(request.title).setSubtitle(request.subtitle).build()
+        val metadata = MediaMetadata.Builder()
+            .setTitle(request.title)
+            .setSubtitle(request.subtitle)
+            .setArtworkUri(request.artworkUrl?.let(Uri::parse))
+            .build()
         player.setMediaItem(Media3Item.Builder().setUri(request.url).setMediaMetadata(metadata).build(), request.startPositionMillis)
         player.addListener(
             object : Player.Listener {

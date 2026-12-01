@@ -74,9 +74,8 @@ fun CastBar(model: AppViewModel, modifier: Modifier = Modifier) {
             )
         }
         Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val poster = request.channel?.posterUrl ?: request.progress?.item?.posterUrl
-            Box(Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(Palette.Surface)) {
-                Artwork(poster, request.title, Modifier.fillMaxSize())
+                        Box(Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(Palette.Surface)) {
+                Artwork(request.artworkUrl, request.title, Modifier.fillMaxSize())
             }
             Column(Modifier.weight(1f)) {
                 Text(request.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)

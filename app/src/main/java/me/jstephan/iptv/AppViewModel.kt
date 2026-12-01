@@ -201,7 +201,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             // Not while playing: progress moves every 10 s, the row gets the position once playback ends.
             snapshotFlow {
                 val idle = playback == null && cast.current == null
-                Triple(idle, progressStore.continueWatching(), (catalog as? CatalogState.Ready)?.index?.myList)
+                Triple(idle, progressStore.continueWatching(selected.value?.id), (catalog as? CatalogState.Ready)?.index?.myList)
             }
                 .distinctUntilChanged()
                 .collectLatest { (idle, continueWatching, myList) ->

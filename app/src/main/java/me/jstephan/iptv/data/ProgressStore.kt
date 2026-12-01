@@ -76,7 +76,9 @@ class ProgressStore(filesDir: File, private val now: () -> Long = System::curren
     operator fun get(key: String): PlaybackProgress? = entries[key]
 
     /** Films and series being watched, most recent first: an episode stands for its series. */
-    fun continueWatching(): List<PlaybackProgress> = entries.values
+    /** [providerId]'s films and episodes only (item ids start with their provider's): each provider has its own row. */
+    fun continueWatching(providerId: String?): List<PlaybackProgress> = entries.values
+        .filter { providerId != null && it.itemId.startsWith("$providerId-") }
         .filter { it.isResumable && it.positionMillis > MIN_RESUME_MILLIS }
         .sortedByDescending { it.updatedAtMillis }
         .distinctBy { it.itemId }

@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -182,14 +183,14 @@ private fun Content(model: AppViewModel, modifier: Modifier) {
                     detail != null -> DetailScreen(model, detail)
                     model.tab == Tab.HOME -> HomeScreen(
                         state.index,
-                        model.progressStore.continueWatching(),
+                        model.progressStore.continueWatching(model.selected.collectAsState().value?.id),
                         onOpen = model::open,
                         // Off Continue watching: the film, or the series with all its episodes.
                         onDismiss = { scope.launch { model.progressStore.dismiss(it.itemId) } },
                     )
                     model.tab == Tab.MOVIES || model.tab == Tab.SERIES -> BrowseScreen(
                         state.index[if (model.tab == Tab.MOVIES) MediaKind.MOVIE else MediaKind.SERIES],
-                        model.progressStore.continueWatching(),
+                        model.progressStore.continueWatching(model.selected.collectAsState().value?.id),
                         state.index.myList,
                         onOpen = model::open,
                         onDismiss = { scope.launch { model.progressStore.dismiss(it.itemId) } },

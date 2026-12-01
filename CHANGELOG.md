@@ -16,6 +16,7 @@
 - Google TV: Back closes the player (or the open channel list) instead of only showing the controls again.
 - Live TV (tablets, TV): the selected channel plays silently in its panel, as on iptv for Apple, once the selection has rested 0.7 s (not for every channel passed), never while something plays; its logo until the picture comes, a tap opens the player. On TV the focus selects the channel, as on Apple TV.
 - Splash screen as on iptv for Apple: the icon's gradient edge to edge with its TV large in the middle, the provider and "Loading…" at the bottom, then after 6 s the other providers and Settings.
+- Continue watching is per provider: another provider's films and episodes no longer show in its row (Home, Films, Series, the TV home screen).
 - Choosing a tab closes the film, series or channel page opened over it, instead of staying on it.
 - Live TV channel page: the programme's poster (TMDB) beside its summary.
 - The system's media controls (and Android TV's "now playing") show the film's poster or the channel's logo.

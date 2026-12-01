@@ -49,9 +49,11 @@ data class AccountInfo(
 object AccountStore {
     val infos = mutableStateMapOf<String, AccountInfo>()
 
-    suspend fun refresh(providers: List<Provider>) {
+    /** [clientFor]: a client already signed in for that provider (the selected one's), else a new one. */
+    suspend fun refresh(providers: List<Provider>, clientFor: (Provider) -> IptvClient? = { null }) {
         for (provider in providers) {
-            attempt { (IptvClient.forProvider(provider) as? AccountSource)?.accountInfo() }.getOrNull()?.let { infos[provider.id] = it }
+            val client = clientFor(provider) ?: IptvClient.forProvider(provider)
+            attempt { (client as? AccountSource)?.accountInfo() }.getOrNull()?.let { infos[provider.id] = it }
         }
     }
 }

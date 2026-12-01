@@ -46,6 +46,7 @@ import me.jstephan.iptv.CatalogState
 import me.jstephan.iptv.R
 import me.jstephan.iptv.data.AccountInfo
 import me.jstephan.iptv.data.AccountStore
+import me.jstephan.iptv.data.IptvClient
 import me.jstephan.iptv.data.PlayerEngine
 import me.jstephan.iptv.model.Provider
 import me.jstephan.iptv.model.ProviderKind
@@ -71,6 +72,8 @@ fun SettingsScreen(model: AppViewModel) {
     if (form != null || adding) {
         ProviderForm(
             initial = form,
+            // The playing client for the selected provider, unchanged: a second sign-in can end its session.
+            clientFor = { provider -> model.client.takeIf { provider == selected } },
             onSave = {
                 model.saveProvider(it)
                 editing = null
@@ -89,7 +92,9 @@ fun SettingsScreen(model: AppViewModel) {
         )
         return
     }
-    LaunchedEffect(providers) { AccountStore.refresh(providers.filter { it.kind != ProviderKind.DEMO }) }
+    LaunchedEffect(providers) {
+        AccountStore.refresh(providers.filter { it.kind != ProviderKind.DEMO }) { provider -> model.client.takeIf { provider == selected } }
+    }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(layout.gutter), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { Text(stringResource(R.string.providers), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
         items(providers, key = { it.id }) { provider ->
@@ -188,7 +193,13 @@ private fun initials(name: String): String =
     name.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }.ifEmpty { "?" }
 
 @Composable
-private fun ProviderForm(initial: Provider?, onSave: (Provider) -> Unit, onCancel: () -> Unit, onDelete: (() -> Unit)?) {
+private fun ProviderForm(
+    initial: Provider?,
+    clientFor: (Provider) -> IptvClient?,
+    onSave: (Provider) -> Unit,
+    onCancel: () -> Unit,
+    onDelete: (() -> Unit)?,
+) {
     val layout = LocalAppLayout.current
     var kind by remember { mutableStateOf(initial?.kind?.takeIf { it != ProviderKind.DEMO } ?: ProviderKind.XTREAM) }
     var name by remember { mutableStateOf(initial?.name.orEmpty()) }
@@ -243,7 +254,7 @@ private fun ProviderForm(initial: Provider?, onSave: (Provider) -> Unit, onCance
                 )
             }
         }
-        item { ConnectionTest(enabled = canSave, provider = edited) }
+        item { ConnectionTest(enabled = canSave, provider = edited, clientFor = clientFor) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(

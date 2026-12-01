@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.14.1
+
+### Fixes
+- Stalker: an expired token (or one another session took for the MAC) is renewed with a new handshake and the call made again, instead of every later call failing; calls made at once share one handshake.
+- Settings and the connection test use the selected provider's client already signed in, so they no longer end its session on portals that allow one per MAC.
+- Switching provider stops the previous provider's guide download.
+- A live channel whose stream ends is opened again (twice at most), then a message says it stopped, instead of a frozen picture.
+- Google sync no longer uploads at every return to the app when nothing changed.
+- Stalker portals get the device's time zone instead of Europe/Paris.
+
 ## 0.14.0
 
 ### Features

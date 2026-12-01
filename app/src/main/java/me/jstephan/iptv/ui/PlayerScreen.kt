@@ -77,7 +77,9 @@ fun PlayerScreen(model: AppViewModel, request: PlaybackRequest) {
     val preferred = model.settings.playerEngine
     var useVlc by remember(request) { mutableStateOf(preferred == PlayerEngine.VLC) }
     var resumeAt by remember(request) { mutableStateOf(request.startPositionMillis) }
-    val engine = remember(request, useVlc) {
+    // A channel whose stream ends (cut by the provider) is opened again, twice at most.
+    var restarts by remember(request) { mutableIntStateOf(0) }
+    val engine = remember(request, useVlc, restarts) {
         val start = request.copy(startPositionMillis = resumeAt)
         if (useVlc) VlcEngine(context, start) else Media3Engine(context, start)
     }
@@ -95,9 +97,18 @@ fun PlayerScreen(model: AppViewModel, request: PlaybackRequest) {
             model.stopPlayback()
         }
     }
+    val ended = stringResource(R.string.stream_ended)
     LaunchedEffect(engine.hasEnded) {
-        if (!engine.hasEnded || request.isLive) return@LaunchedEffect
-        if (request.nextLabel != null) model.playNextEpisode() else model.stopPlayback()
+        if (!engine.hasEnded) return@LaunchedEffect
+        when {
+            request.isLive && restarts < MAX_LIVE_RESTARTS -> restarts++
+            request.isLive -> {
+                model.message = ended
+                model.stopPlayback()
+            }
+            request.nextLabel != null -> model.playNextEpisode()
+            else -> model.stopPlayback()
+        }
     }
     PlayerControls(model, request, engine)
 }
@@ -440,6 +451,7 @@ fun duration(millis: Long): String {
     return if (hours > 0) "%d:%02d:%02d".format(hours, minutes, seconds % 60) else "%d:%02d".format(minutes, seconds % 60)
 }
 
+private const val MAX_LIVE_RESTARTS = 2
 private const val POLL_MILLIS = 500L
 private const val SAVE_EVERY_TICKS = 20
 private const val KEEP_ALIVE_MILLIS = 30_000L

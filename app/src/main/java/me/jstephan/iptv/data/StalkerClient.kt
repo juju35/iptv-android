@@ -3,7 +3,9 @@ package me.jstephan.iptv.data
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -18,11 +20,14 @@ import me.jstephan.iptv.model.SeriesDetail
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
+import java.util.TimeZone
 import kotlin.math.ceil
 
 /** Stalker / Ministra middleware client (`portal.php` or `server/load.php`, MAC-address authentication). */
 class StalkerClient(private val provider: Provider) : IptvClient, AccountSource {
+    @Volatile
     private var token: String? = null
+    private val authLock = Mutex()
 
     private val baseUrl: HttpUrl
         get() = provider.serverUrl.trim().trimEnd('/').toHttpUrlOrNull() ?: throw IptvException("Invalid portal URL")
@@ -49,22 +54,42 @@ class StalkerClient(private val provider: Provider) : IptvClient, AccountSource 
             .build()
         return Request.Builder()
             .url(url)
-            .header("Cookie", "mac=${provider.macAddress.uppercase()}; stb_lang=en; timezone=Europe/Paris")
+            .header("Cookie", "mac=${provider.macAddress.uppercase()}; stb_lang=en; timezone=${TimeZone.getDefault().id}")
             .header("User-Agent", STB_USER_AGENT)
             .header("X-User-Agent", "Model: MAG250; Link: WiFi")
             .apply { token?.let { header("Authorization", "Bearer $it") } }
             .build()
     }
 
-    private suspend fun js(type: String, action: String, vararg extra: Pair<String, String>): JsonElement? =
+    private suspend fun call(type: String, action: String, vararg extra: Pair<String, String>): JsonElement? =
         Http.json(request(type, action, *extra)).obj()?.get("js")
 
+    /** A portal call, signed in again once when the token has expired or another session took the MAC's. */
+    private suspend fun js(type: String, action: String, vararg extra: Pair<String, String>): JsonElement? =
+        signedIn(retryIf = { false }) { call(type, action, *extra) }
+
+    /**
+     * [block], and once more after a new handshake when the portal refuses it (an error, or an answer that isn't JSON:
+     * "Authorization failed") or when [retryIf] finds the answer suspicious. Calls made at once share a single handshake.
+     */
+    private suspend fun <T> signedIn(retryIf: (T) -> Boolean, block: suspend () -> T): T {
+        val used = token
+        try {
+            val result = block()
+            if (!retryIf(result)) return result
+        } catch (expected: IptvException) {
+            // Refused: signed in again below.
+        }
+        authLock.withLock { if (token == used) authenticate() }
+        return block()
+    }
+
     override suspend fun authenticate() {
-        val handshake = js("stb", "handshake", "token" to "").obj()
+        val handshake = call("stb", "handshake", "token" to "").obj()
         token = handshake?.get("token").text()?.takeIf { it.isNotEmpty() }
             ?: throw IptvException("Handshake rejected: check the MAC address")
         // get_profile completes the login; some portals require it before any content call.
-        runCatching { js("stb", "get_profile") }
+        attempt { call("stb", "get_profile") }
     }
 
     /** The end date from the account's info or the box's profile, under whichever name the portal uses. */
@@ -88,7 +113,7 @@ class StalkerClient(private val provider: Provider) : IptvClient, AccountSource 
 
     /** The MAG box watchdog: without it, many portals end the stream after a minute or so. */
     override suspend fun keepAlive() {
-        runCatching { js("watchdog", "get_events", "init" to "0", "cur_play_type" to "1", "event_active_id" to "0") }
+        attempt { js("watchdog", "get_events", "init" to "0", "cur_play_type" to "1", "event_active_id" to "0") }
     }
 
     override val streamHeaders: Map<String, String> get() = mapOf("User-Agent" to STB_USER_AGENT)
@@ -113,19 +138,21 @@ class StalkerClient(private val provider: Provider) : IptvClient, AccountSource 
         return if (kind == MediaKind.LIVE) channels() else vodItems(kind)
     }
 
-    /** Every channel at once (thousands): streamed. */
-    private suspend fun channels(): List<MediaItem> = Http.stream(request("itv", "get_all_channels"), listOf("js", "data")) { channel ->
-        val id = channel["id"] ?: return@stream null
-        val name = channel["name"] ?: return@stream null
-        val cmd = channel["cmd"] ?: return@stream null
-        MediaItem(
-            id = "${provider.id}-live-$id",
-            kind = MediaKind.LIVE,
-            name = name.trim(),
-            posterUrl = absoluteUrl(channel.meaningful("logo")),
-            categoryIds = listOfNotNull(channel["tv_genre_id"]),
-            playbackRef = cmd,
-        )
+    /** Every channel at once (thousands), streamed; an empty list is an expired token's answer: signed in again once. */
+    private suspend fun channels(): List<MediaItem> = signedIn(retryIf = { it.isEmpty() }) {
+        Http.stream(request("itv", "get_all_channels"), listOf("js", "data")) { channel ->
+            val id = channel["id"] ?: return@stream null
+            val name = channel["name"] ?: return@stream null
+            val cmd = channel["cmd"] ?: return@stream null
+            MediaItem(
+                id = "${provider.id}-live-$id",
+                kind = MediaKind.LIVE,
+                name = name.trim(),
+                posterUrl = baseUrl.absolute(channel.meaningful("logo")),
+                categoryIds = listOfNotNull(channel["tv_genre_id"]),
+                playbackRef = cmd,
+            )
+        }
     }
 
     private suspend fun vodItems(kind: MediaKind): List<MediaItem> {
@@ -137,7 +164,7 @@ class StalkerClient(private val provider: Provider) : IptvClient, AccountSource 
                 id = "${provider.id}-${kind.key}-$id",
                 kind = kind,
                 name = name.trim(),
-                posterUrl = absoluteUrl(vod["screenshot_uri"].meaningful()),
+                posterUrl = baseUrl.absolute(vod["screenshot_uri"].meaningful()),
                 categoryIds = listOfNotNull(vod["category_id"].text()),
                 playbackRef = vod["cmd"].text() ?: "/media/$id.mpg",
                 rating = vod["rating_imdb"].double()?.takeIf { it > 0 },
@@ -168,7 +195,7 @@ class StalkerClient(private val provider: Provider) : IptvClient, AccountSource 
     }
 
     private suspend fun episodes(season: JsonObject, seriesId: String, seasonId: String, number: Int, seriesName: String): List<Episode> {
-        val poster = absoluteUrl(season["screenshot_uri"].meaningful())
+        val poster = baseUrl.absolute(season["screenshot_uri"].meaningful())
         val inline = season["series"].array().orEmpty().mapNotNull { it.int() }
         val seasonCmd = season["cmd"].text()
         if (inline.isNotEmpty() && !seasonCmd.isNullOrEmpty()) {
@@ -193,7 +220,7 @@ class StalkerClient(private val provider: Provider) : IptvClient, AccountSource 
                 season = number,
                 number = entry["series_number"].int() ?: (index + 1),
                 plot = entry["description"].meaningful(),
-                posterUrl = absoluteUrl(entry["screenshot_uri"].meaningful()) ?: poster,
+                posterUrl = baseUrl.absolute(entry["screenshot_uri"].meaningful()) ?: poster,
                 playbackRef = cmd,
             )
         }
@@ -220,16 +247,10 @@ class StalkerClient(private val provider: Provider) : IptvClient, AccountSource 
         val raw = answer.obj()?.get("cmd").text()
             ?: throw IptvException("The portal gave no stream link")
         val address = raw.split(' ').firstOrNull { it.startsWith("http") } ?: throw IptvException("Unexpected stream link: $raw")
-        return withPortalHost(address)
+        return baseUrl.hosting(address)
     }
 
     /** Some portals answer `localhost` in their links: the portal's own host is meant. */
-    private fun withPortalHost(address: String): String {
-        val url = address.toHttpUrlOrNull() ?: return address
-        if (url.host != "localhost" && url.host != "127.0.0.1") return address
-        return url.newBuilder().host(baseUrl.host).port(baseUrl.port).build().toString()
-    }
-
     override suspend fun shortEpg(channel: MediaItem): List<EpgEntry> {
         ensureToken()
         val channelId = channel.id.substringAfterLast("-live-")
@@ -247,26 +268,20 @@ class StalkerClient(private val provider: Provider) : IptvClient, AccountSource 
         }
     }
 
-    private fun absoluteUrl(path: String?): String? {
-        path ?: return null
-        if (path.startsWith("http://") || path.startsWith("https://")) return path
-        return baseUrl.resolve(path)?.toString()
-    }
-
     private companion object {
         /**
          * Follows `get_ordered_list` pagination (portals return ~14 entries a page): the first page gives the total, the others
          * come [PAGE_REQUESTS] at a time, in order, [MAX_PAGES] at most.
          */
         private suspend fun pages(fetch: suspend (Int) -> JsonElement?): List<JsonObject> = coroutineScope {
-            val first = runCatching { fetch(1) }.getOrNull().obj() ?: return@coroutineScope emptyList()
+            val first = attempt { fetch(1) }.getOrNull().obj() ?: return@coroutineScope emptyList()
             val data = first["data"].objects()
             if (data.isEmpty()) return@coroutineScope emptyList()
             val total = first["total_items"].int() ?: data.size
             val pageCount = minOf(MAX_PAGES, maxOf(1, ceil(total.toDouble() / data.size).toInt()))
             val gate = Semaphore(PAGE_REQUESTS)
             val rest = (2..pageCount).map { page ->
-                async { gate.withPermit { runCatching { fetch(page) }.getOrNull().obj()?.get("data").objects() } }
+                async { gate.withPermit { attempt { fetch(page) }.getOrNull().obj()?.get("data").objects() } }
             }
             data + rest.awaitAll().flatten()
         }
@@ -286,4 +301,18 @@ class StalkerClient(private val provider: Provider) : IptvClient, AccountSource 
         const val MAX_PAGES = 400
         const val PAGE_REQUESTS = 4
     }
+}
+
+/** [path] (a logo, a cover) against the portal, unless already absolute. */
+private fun HttpUrl.absolute(path: String?): String? {
+    path ?: return null
+    if (path.startsWith("http://") || path.startsWith("https://")) return path
+    return resolve(path)?.toString()
+}
+
+/** A stream link the portal gave on localhost: the same on the portal's host. */
+private fun HttpUrl.hosting(address: String): String {
+    val url = address.toHttpUrlOrNull() ?: return address
+    if (url.host != "localhost" && url.host != "127.0.0.1") return address
+    return url.newBuilder().host(host).port(port).build().toString()
 }

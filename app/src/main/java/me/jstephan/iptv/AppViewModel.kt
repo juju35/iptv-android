@@ -10,6 +10,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -22,7 +23,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import me.jstephan.iptv.data.AppClock
 import me.jstephan.iptv.data.CatalogCache
 import me.jstephan.iptv.data.CatalogIndex
@@ -117,6 +120,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private var loading: Job? = null
 
+    /** The guide's downloads for the provider on screen: cancelled when another is chosen (a full XMLTV runs for minutes). */
+    private var guideJob: Job? = null
+
     /** The catalog on screen, as the provider sent it: indexed again when the filters change. */
     private var shown: Catalog? = null
 
@@ -194,6 +200,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun load(provider: Provider?) {
         loading?.cancel()
+        guideJob?.cancel()
         details.clear()
         shown = null
         if (provider == null) {
@@ -203,7 +210,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         val client = IptvClient.forProvider(provider).also { client = it }
-        val guide = GuideStore(viewModelScope, provider, client, getApplication<Application>().cacheDir).also { guide = it }
+        val guideScope = viewModelScope + SupervisorJob(viewModelScope.coroutineContext.job).also { guideJob = it }
+        val guide = GuideStore(guideScope, provider, client, getApplication<Application>().cacheDir).also { guide = it }
         catalog = CatalogState.Loading
         loading = viewModelScope.launch {
             // The copy on disk first: the lists show at once, then update when the provider has answered.

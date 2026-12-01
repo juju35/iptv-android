@@ -5,10 +5,13 @@ import kotlinx.coroutines.withContext
 import okhttp3.Dns
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import okhttp3.dnsoverhttps.DnsOverHttps
+import java.io.IOException
 import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.UnknownHostException
+import java.util.concurrent.TimeUnit
 
 /**
  * Name resolution through an encrypted resolver (DNS over HTTPS) instead of the network's, for providers the internet provider's
@@ -68,10 +71,32 @@ enum class EncryptedDns(val key: String, private val url: String?, private val b
             } catch (error: UnknownHostException) {
                 emptySet()
             }
-            val loopback = network.any { it.startsWith("127.") || it == "0.0.0.0" }
-            val blocked = network.isEmpty() || network.none(encrypted::contains) || loopback
+            val sinkhole = network.any { it.startsWith("127.") || it == "0.0.0.0" }
+            // Different answers are often a CDN's, near each resolver: the network's address is only distrusted when it
+            // serves a page (an internet provider's block page) or nothing, not the stream.
+            val blocked = network.isEmpty() || sinkhole || (network.none(encrypted::contains) && !servesStream(url))
             if (blocked) parsed.newBuilder().host(encrypted.min()).build().toString() else url
         }
+
+        /** The stream's first byte through the network's own DNS: answered, and not as an HTML page. */
+        private fun servesStream(url: String): Boolean {
+            val request = Request.Builder().url(url).header("Range", "bytes=0-0").header("User-Agent", Http.USER_AGENT).build()
+            return try {
+                probe.newCall(request).execute().use { response ->
+                    val type = response.header("Content-Type").orEmpty()
+                    response.code < HTTP_ERRORS && !type.startsWith("text/html")
+                }
+            } catch (error: IOException) {
+                false
+            }
+        }
+
+        private val probe by lazy {
+            OkHttpClient.Builder().dns(Dns.SYSTEM).callTimeout(PROBE_SECONDS, TimeUnit.SECONDS).followRedirects(false).build()
+        }
+
+        private const val PROBE_SECONDS = 3L
+        private const val HTTP_ERRORS = 400
 
         private fun isNamedHttp(scheme: String, host: String): Boolean {
             val isAddress = host.all { it.isDigit() || it == '.' } || host.contains(':')

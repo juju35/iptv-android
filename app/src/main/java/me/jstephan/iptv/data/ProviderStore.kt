@@ -16,27 +16,27 @@ import me.jstephan.iptv.model.ProviderKind
 class ProviderStore(context: Context) {
     private val store = context.applicationContext.settings
 
-    val providers: Flow<List<Provider>> = store.data.map { decode(it[PROVIDERS]) }
+    val providers: Flow<List<Provider>> = store.data.map { decode(Secrets.open(it[PROVIDERS])) }
 
     val selectedId: Flow<String?> = store.data.map { it[SELECTED] }
 
     suspend fun save(provider: Provider) {
         store.edit { preferences ->
-            val current = decode(preferences[PROVIDERS])
+            val current = decode(Secrets.open(preferences[PROVIDERS]))
             val updated = if (current.any { it.id == provider.id }) {
                 current.map { if (it.id == provider.id) provider else it }
             } else {
                 current + provider
             }
-            preferences[PROVIDERS] = encode(updated)
+            preferences[PROVIDERS] = sealed(updated)
             if (preferences[SELECTED] == null) preferences[SELECTED] = provider.id
         }
     }
 
     suspend fun delete(id: String) {
         store.edit { preferences ->
-            val remaining = decode(preferences[PROVIDERS]).filterNot { it.id == id }
-            preferences[PROVIDERS] = encode(remaining)
+            val remaining = decode(Secrets.open(preferences[PROVIDERS])).filterNot { it.id == id }
+            preferences[PROVIDERS] = sealed(remaining)
             if (preferences[SELECTED] == id) {
                 val next = remaining.firstOrNull()
                 if (next != null) preferences[SELECTED] = next.id else preferences.remove(SELECTED)
@@ -47,7 +47,7 @@ class ProviderStore(context: Context) {
     /** Sync: the providers merged with another device's; the selected one stays, or the first one is selected. */
     suspend fun replaceAll(providers: List<Provider>) {
         store.edit { preferences ->
-            preferences[PROVIDERS] = encode(providers)
+            preferences[PROVIDERS] = sealed(providers)
             if (providers.none { it.id == preferences[SELECTED] }) {
                 val first = providers.firstOrNull()
                 if (first != null) preferences[SELECTED] = first.id else preferences.remove(SELECTED)
@@ -58,6 +58,9 @@ class ProviderStore(context: Context) {
     suspend fun select(id: String) {
         store.edit { it[SELECTED] = id }
     }
+
+    /** The list as stored: sealed, passwords included. */
+    private fun sealed(providers: List<Provider>) = Secrets.seal(encode(providers))
 
     internal companion object {
         private val PROVIDERS = stringPreferencesKey("providers")

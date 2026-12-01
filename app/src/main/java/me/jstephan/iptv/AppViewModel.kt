@@ -163,7 +163,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 val provider = selected.value ?: return@collectLatest
                 // A list a filter can't index stays as it was rather than taking the app down.
                 attempt { index(catalogShown, provider, previous = ready.index, organize = organize) }
-                    .onSuccess { catalog = ready.copy(index = it) }
+                    .onSuccess { built ->
+                        // Applied to the state as it is now, and only to the lists it was built from: the download may
+                        // have finished meanwhile (copying the old state put back "Updating lists…" for good).
+                        val current = catalog as? CatalogState.Ready
+                        if (current != null && shown === catalogShown) catalog = current.copy(index = built)
+                    }
             }
         }
         viewModelScope.launch {

@@ -8,7 +8,7 @@
 - Films and Series: a Continue watching row of that kind above the posters (under "All", without a search), as on iptv for Apple.
 - A phone in landscape: the side menu shows its icons only (the chosen tab keeps its label) so every tab fits, Settings included.
 - Google sign-in: an account picked without access to Drive says why on screen (Google's refusal, or a build whose SHA-1 has no OAuth client) instead of doing nothing.
-- "Updating lists…" no longer stays on screen once the lists are downloaded (a filter applied meanwhile put it back).
+- "Updating lists…" no longer stays on screen: a filter applied during the download put it back, and a list that never finishes downloading is given up after 5 minutes (the copy on the device is kept).
 - The Settings icon is a cog (it read as a sun).
 - Choosing a tab closes the film, series or channel page opened over it, instead of staying on it.
 - Live TV channel page: the programme's poster (TMDB) beside its summary.

@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
+import kotlinx.coroutines.withTimeoutOrNull
 import me.jstephan.iptv.data.AppClock
 import me.jstephan.iptv.data.CatalogCache
 import me.jstephan.iptv.data.CatalogIndex
@@ -276,8 +277,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** The three lists together; one that fails (no series on this panel) leaves the others. */
     private suspend fun fetchCatalog(client: IptvClient): Catalog = coroutineScope {
         val kinds = MediaKind.entries
-        val categories = kinds.map { kind -> async { kind to attempt { client.categories(kind) }.getOrDefault(emptyList()) } }
-        val items = kinds.map { kind -> async { kind to attempt { client.items(kind) }.getOrDefault(emptyList()) } }
+        // A list that never finishes (a portal trickling its answer) is given up: the copy on disk stands in for it
+        // ([Catalog.completedWith]) rather than "Updating lists…" staying on screen.
+        val categories = kinds.map { kind ->
+            async { kind to (withTimeoutOrNull(LIST_TIMEOUT_MILLIS) { attempt { client.categories(kind) }.getOrNull() }.orEmpty()) }
+        }
+        val items = kinds.map { kind ->
+            async { kind to (withTimeoutOrNull(LIST_TIMEOUT_MILLIS) { attempt { client.items(kind) }.getOrNull() }.orEmpty()) }
+        }
         Catalog(categories.awaitAll().toMap(), items.awaitAll().toMap())
     }
 
@@ -428,6 +435,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 }
 
 private const val TV_HOME_DELAY_MILLIS = 2_000L
+
+/** How long one list (a kind's categories or items) may take to download before the copy on disk is kept. */
+private const val LIST_TIMEOUT_MILLIS = 300_000L
 
 /** "S1 · E4", localised. */
 fun Context.episodeLabel(episode: Episode): String = getString(R.string.episode_line, episode.season, episode.number)

@@ -28,7 +28,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -161,11 +160,8 @@ private fun Content(model: AppViewModel, modifier: Modifier) {
     val scope = rememberCoroutineScope()
     Box(modifier.fillMaxSize()) {
         when (val state = model.catalog) {
-            CatalogState.Loading -> if (model.tab == Tab.SETTINGS) {
-                SettingsScreen(model)
-            } else {
-                SplashScreen(model) { model.tab = Tab.SETTINGS }
-            }
+            // Loading shows here only in Settings: elsewhere IptvApp shows the splash, full screen.
+            CatalogState.Loading -> SettingsScreen(model)
             CatalogState.NoProvider -> if (model.tab == Tab.SETTINGS) SettingsScreen(model) else Welcome { model.tab = Tab.SETTINGS }
             is CatalogState.Failed -> if (model.tab == Tab.SETTINGS) {
                 SettingsScreen(model)
@@ -182,14 +178,14 @@ private fun Content(model: AppViewModel, modifier: Modifier) {
                     detail != null -> DetailScreen(model, detail)
                     model.tab == Tab.HOME -> HomeScreen(
                         state.index,
-                        model.progressStore.continueWatching(model.selected.collectAsState().value?.id),
+                        model.progressStore.continueWatching(model.providerId),
                         onOpen = model::open,
                         // Off Continue watching: the film, or the series with all its episodes.
                         onDismiss = { scope.launch { model.progressStore.dismiss(it.itemId) } },
                     )
                     model.tab == Tab.MOVIES || model.tab == Tab.SERIES -> BrowseScreen(
                         state.index[if (model.tab == Tab.MOVIES) MediaKind.MOVIE else MediaKind.SERIES],
-                        model.progressStore.continueWatching(model.selected.collectAsState().value?.id),
+                        model.progressStore.continueWatching(model.providerId),
                         state.index.myList,
                         onOpen = model::open,
                         onDismiss = { scope.launch { model.progressStore.dismiss(it.itemId) } },
@@ -212,10 +208,7 @@ private fun Content(model: AppViewModel, modifier: Modifier) {
     }
 }
 
-/**
- * While a provider's lists load (at launch with no copy on the device, or after switching): Home's shape pulsing, the provider
- * at the bottom, and after a few seconds a way to pick another provider.
- */
+/** "Updating lists…": the lists on screen are the copy on the device while they download again from the provider. */
 @Composable
 private fun RefreshingBadge(modifier: Modifier) {
     Text(

@@ -2,6 +2,7 @@ package me.jstephan.iptv.player
 
 import android.content.Context
 import android.net.Uri
+import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.annotation.OptIn
@@ -25,6 +26,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import me.jstephan.iptv.R
 import me.jstephan.iptv.data.Http
 import me.jstephan.iptv.model.PlaybackRequest
 import org.videolan.libvlc.LibVLC
@@ -88,11 +90,16 @@ abstract class PlaybackEngine {
 
     @Composable
     abstract fun Surface(modifier: Modifier)
+
+    companion object {
+        /** [failure] when Media3 can't decode any of the stream's sound (AC3, DTS…): the screen hands over to VLC. */
+        const val AUDIO_UNSUPPORTED = "AUDIO_UNSUPPORTED"
+    }
 }
 
 /** Media3 / ExoPlayer: HLS, MPEG-TS, MP4, MKV with the device's decoders. */
 @OptIn(UnstableApi::class)
-class Media3Engine(context: Context, request: PlaybackRequest, controlsMedia: Boolean = true) : PlaybackEngine() {
+class Media3Engine(context: Context, request: PlaybackRequest, private val controlsMedia: Boolean = true) : PlaybackEngine() {
     private val player: ExoPlayer
     private val session: MediaSession?
 
@@ -130,7 +137,7 @@ class Media3Engine(context: Context, request: PlaybackRequest, controlsMedia: Bo
                     // Sound the device can't decode (AC3, DTS…): Media3 would play the picture alone, silently. Failing
                     // hands over to VLC, where it stopped. Not for a preview, which plays without sound anyway.
                     val audio = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO && it.length > 0 }
-                    if (controlsMedia && audio.isNotEmpty() && audio.none { it.isSupported }) failure = "AUDIO_UNSUPPORTED"
+                    if (controlsMedia && audio.isNotEmpty() && audio.none { it.isSupported }) failure = AUDIO_UNSUPPORTED
                 }
 
                 override fun onPlayerError(error: PlaybackException) {
@@ -204,11 +211,16 @@ class Media3Engine(context: Context, request: PlaybackRequest, controlsMedia: Bo
     override fun Surface(modifier: Modifier) {
         AndroidView(
             factory = { context ->
-                PlayerView(context).apply {
-                    useController = false
-                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                    player = this@Media3Engine.player
+                // A preview (no media controls) draws into a TextureView, which follows the panel's rounded corners.
+                val view = if (controlsMedia) {
+                    PlayerView(context).apply {
+                        useController = false
+                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    }
+                } else {
+                    LayoutInflater.from(context).inflate(R.layout.preview_player_view, FrameLayout(context), false) as PlayerView
                 }
+                view.apply { player = this@Media3Engine.player }
             },
             modifier = modifier,
             // The view goes (picture-in-picture, tabletop): it lets go of the player for the next one.

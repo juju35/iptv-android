@@ -2,10 +2,7 @@
 <resources>
     <!-- Android 12 and later always show a launch screen: no icon on it (the app's own splash draws the TV large right after),
          and the colour the app's splash starts from, so it reads as one screen. -->
-    <style name="Theme.Iptv" parent="Theme.AppCompat.NoActionBar">
-        <item name="android:windowBackground">@color/background</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
+    <style name="Theme.Iptv" parent="Base.Theme.Iptv">
         <item name="android:windowSplashScreenBackground">@color/icon_violet_start</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_no_icon</item>
     </style>

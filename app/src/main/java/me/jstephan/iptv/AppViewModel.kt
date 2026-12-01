@@ -120,6 +120,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     var playback by mutableStateOf<PlaybackRequest?>(null)
         private set
 
+    /**
+     * A stream being asked for, before [playback] is set: Live TV's preview lets go of its own stream at once, since portals
+     * often allow a single one (as iptv for Apple pauses its preview while resolving).
+     */
+    var isPreparingPlayback by mutableStateOf(false)
+        private set
+
+    /** The provider whose lists are on screen (the demo's included, which isn't among the stored ones). */
+    val providerId: String? get() = demo?.id ?: selected.value?.id
+
     private var shownMessage by mutableStateOf<String?>(null)
 
     /** A message for a snackbar (a stream that wouldn't start…), without the account in it; cleared once shown. */
@@ -201,7 +211,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             // Not while playing: progress moves every 10 s, the row gets the position once playback ends.
             snapshotFlow {
                 val idle = playback == null && cast.current == null
-                Triple(idle, progressStore.continueWatching(selected.value?.id), (catalog as? CatalogState.Ready)?.index?.myList)
+                Triple(idle, progressStore.continueWatching(providerId), (catalog as? CatalogState.Ready)?.index?.myList)
             }
                 .distinctUntilChanged()
                 .collectLatest { (idle, continueWatching, myList) ->
@@ -386,8 +396,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         url: suspend (IptvClient) -> String,
     ) {
         val client = client ?: return
+        isPreparingPlayback = true
         viewModelScope.launch {
             attempt { url(client) }
+                .also { isPreparingPlayback = false }
                 .onSuccess {
                     val vlcUrl = EncryptedDns.playableByVlc(it).takeIf { address -> address != it }
                     val request = PlaybackRequest(

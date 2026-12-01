@@ -109,10 +109,17 @@ fun LiveScreen(model: AppViewModel, index: KindIndex, myList: List<MediaItem>) {
                 stringResource(R.string.search_channels),
                 Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp),
             )
-            // TV, as on Apple TV: the focus selects (its programme, its preview once it rests), a click plays.
-            val onFocus: ((MediaItem) -> Unit)? = if (layout.isTv) ({ selected = it }) else null
+            // TV, as on Apple TV: the focus selects once it rests a moment (its programme, its guide and TMDB are only asked
+            // for then, not for every channel passed), and a click plays.
+            var focused by remember(channels) { mutableStateOf<MediaItem?>(null) }
+            LaunchedEffect(focused) {
+                val channel = focused ?: return@LaunchedEffect
+                delay(FOCUS_SELECT_MILLIS)
+                selected = channel
+            }
+            val onFocus: ((MediaItem) -> Unit)? = if (layout.isTv) ({ focused = it }) else null
             ChannelList(channels, epg, clock, selected?.id, onLongClick = toggle, onFocus = onFocus) { channel ->
-                if (selected?.id == channel.id) model.play(channel, channels) else selected = channel
+                if (layout.isTv || selected?.id == channel.id) model.play(channel, channels) else selected = channel
             }
         }
         selected?.let { channel ->
@@ -414,3 +421,6 @@ private fun ChannelSummary(
 private val timeFormat: DateFormat = DateFormat.getTimeInstance(DateFormat.SHORT)
 
 fun time(millis: Long): String = timeFormat.format(Date(millis))
+
+/** TV: how long the focus rests on a channel before it is selected. */
+private const val FOCUS_SELECT_MILLIS = 300L

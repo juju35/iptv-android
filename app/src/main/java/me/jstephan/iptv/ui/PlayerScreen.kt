@@ -96,14 +96,26 @@ fun PlayerScreen(model: AppViewModel, request: PlaybackRequest) {
     PictureInPictureWhilePlaying()
     // A Chromecast picked while playing: it goes on there, where it was.
     LaunchedEffect(model.cast.isConnected) { if (model.cast.isConnected) model.castFromPlayer(request, engine.positionMillis) }
+    // Started in VLC for its container (MKV…) and VLC failed: Media3 once, where it stopped, even without the sound.
+    var media3Fallback by remember(request) { mutableStateOf(false) }
     LaunchedEffect(engine.failure) {
         val failure = engine.failure ?: return@LaunchedEffect
-        if (!useVlc) {
-            resumeAt = engine.positionMillis
-            useVlc = true
-        } else {
-            model.message = failure
-            model.stopPlayback()
+        when {
+            // Media3 as the last resort: its picture without the sound beats nothing.
+            media3Fallback && !useVlc && failure == PlaybackEngine.AUDIO_UNSUPPORTED -> Unit
+            !useVlc && !media3Fallback -> {
+                resumeAt = engine.positionMillis
+                useVlc = true
+            }
+            useVlc && request.prefersVlc && preferred != PlayerEngine.VLC && !media3Fallback -> {
+                resumeAt = engine.positionMillis
+                media3Fallback = true
+                useVlc = false
+            }
+            else -> {
+                model.message = failure
+                model.stopPlayback()
+            }
         }
     }
     val ended = stringResource(R.string.stream_ended)

@@ -35,7 +35,8 @@ import me.jstephan.iptv.player.PlaybackEngine
 fun ChannelPreview(model: AppViewModel, channel: MediaItem, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var engine by remember(channel.id) { mutableStateOf<PlaybackEngine?>(null) }
-    val idle = model.playback == null && !model.cast.isConnected
+    // Off as soon as a stream is asked for the player, not once it plays: portals often allow a single stream.
+    val idle = model.playback == null && !model.isPreparingPlayback && !model.cast.isConnected
     LaunchedEffect(channel.id, idle) {
         if (!idle) return@LaunchedEffect
         delay(PREVIEW_DELAY_MILLIS)
@@ -69,7 +70,7 @@ fun ChannelPreview(model: AppViewModel, channel: MediaItem, modifier: Modifier =
  */
 private suspend fun AppViewModel.previewRequest(channel: MediaItem): PlaybackRequest? {
     val client = client ?: return null
-    if (isDemo || playback != null || cast.isConnected) return null
+    if (isDemo || playback != null || isPreparingPlayback || cast.isConnected) return null
     val url = attempt { client.streamUrl(channel) }.getOrNull() ?: return null
     return PlaybackRequest(
         url = url,

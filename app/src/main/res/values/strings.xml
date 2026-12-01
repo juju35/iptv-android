@@ -78,6 +78,8 @@
     <string name="in_list">In My list</string>
     <string name="filters_title">Filters</string>
     <string name="filters_languages">Languages</string>
+    <string name="show_all">Show all</string>
+    <string name="hide_all">Hide all</string>
     <string name="filters_qualities">Live TV quality</string>
     <string name="filters_help">Tap a tag to hide or show what carries it.</string>
     <string name="hide_test">Hide test channels and separator lines</string>

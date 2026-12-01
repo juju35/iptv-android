@@ -74,6 +74,8 @@
     <string name="in_list">En Mi lista</string>
     <string name="filters_title">Filtros</string>
     <string name="filters_languages">Idiomas</string>
+    <string name="show_all">Mostrar todo</string>
+    <string name="hide_all">Ocultar todo</string>
     <string name="filters_qualities">Calidad de la TV en directo</string>
     <string name="filters_help">Toca una etiqueta para ocultar o mostrar lo que la lleva.</string>
     <string name="hide_test">Ocultar los canales de prueba y las líneas separadoras</string>

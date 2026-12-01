@@ -74,6 +74,8 @@
     <string name="in_list">In Meiner Liste</string>
     <string name="filters_title">Filter</string>
     <string name="filters_languages">Sprachen</string>
+    <string name="show_all">Alle anzeigen</string>
+    <string name="hide_all">Alle ausblenden</string>
     <string name="filters_qualities">Live-TV-Qualität</string>
     <string name="filters_help">Tippe auf ein Etikett, um auszublenden oder einzublenden, was es trägt.</string>
     <string name="hide_test">Testsender und Trennzeilen ausblenden</string>

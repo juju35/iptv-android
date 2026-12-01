@@ -74,6 +74,8 @@
     <string name="in_list">Dans Ma liste</string>
     <string name="filters_title">Filtres</string>
     <string name="filters_languages">Langues</string>
+    <string name="show_all">Tout afficher</string>
+    <string name="hide_all">Tout masquer</string>
     <string name="filters_qualities">Qualité (Direct)</string>
     <string name="filters_help">Touchez une étiquette pour masquer ou afficher ce qui la porte.</string>
     <string name="hide_test">Masquer les chaînes de test et les lignes de séparation</string>

@@ -20,6 +20,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,10 +55,20 @@ fun FiltersSection(
     Column(modifier.widthIn(max = 720.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(R.string.filters_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text(stringResource(R.string.filters_help), style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
-        TagChips(R.string.filters_languages, index.languages, organize.hiddenLanguages) { tag ->
+        TagChips(
+            R.string.filters_languages,
+            index.languages,
+            organize.hiddenLanguages,
+            onAll = { tags, hide -> onChange { it.copy(hiddenLanguages = it.hiddenLanguages.all(tags, hide)) } },
+        ) { tag ->
             onChange { it.copy(hiddenLanguages = it.hiddenLanguages.toggled(tag)) }
         }
-        TagChips(R.string.filters_qualities, index.qualities, organize.hiddenQualities) { tag ->
+        TagChips(
+            R.string.filters_qualities,
+            index.qualities,
+            organize.hiddenQualities,
+            onAll = { tags, hide -> onChange { it.copy(hiddenQualities = it.hiddenQualities.all(tags, hide)) } },
+        ) { tag ->
             onChange { it.copy(hiddenQualities = it.hiddenQualities.toggled(tag)) }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -71,12 +82,26 @@ fun FiltersSection(
 
 private fun Set<String>.toggled(value: String) = if (value in this) this - value else this + value
 
+/** Every one of [tags] hidden, or shown again: "Hide all", then the one language to keep. */
+private fun Set<String>.all(tags: List<String>, hide: Boolean) = if (hide) this + tags else this - tags.toSet()
+
 /** Selected: shown. A tag hidden takes away what carries it, and the lists named with it. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TagChips(title: Int, options: List<ContentTags.Option>, hidden: Set<String>, onToggle: (String) -> Unit) {
+private fun TagChips(
+    title: Int,
+    options: List<ContentTags.Option>,
+    hidden: Set<String>,
+    onAll: (List<String>, Boolean) -> Unit,
+    onToggle: (String) -> Unit,
+) {
     if (options.isEmpty()) return
-    Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
+    val tags = options.map { it.tag }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+        TextButton(onClick = { onAll(tags, false) }, enabled = tags.any { it in hidden }) { Text(stringResource(R.string.show_all)) }
+        TextButton(onClick = { onAll(tags, true) }, enabled = tags.any { it !in hidden }) { Text(stringResource(R.string.hide_all)) }
+    }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { option ->
             FilterChip(

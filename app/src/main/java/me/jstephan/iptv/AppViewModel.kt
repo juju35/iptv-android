@@ -33,6 +33,7 @@ import me.jstephan.iptv.data.EncryptedDns
 import me.jstephan.iptv.data.GoogleSync
 import me.jstephan.iptv.data.GuideStore
 import me.jstephan.iptv.data.IptvClient
+import me.jstephan.iptv.data.Organize
 import me.jstephan.iptv.data.PlaybackProgress
 import me.jstephan.iptv.data.ProgressStore
 import me.jstephan.iptv.data.ProviderStore
@@ -133,8 +134,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** The catalog on screen, as the provider sent it: indexed again when the filters change. */
     private var shown: Catalog? = null
 
-    private suspend fun index(catalog: Catalog, provider: Provider, previous: CatalogIndex? = null) =
-        CatalogIndex.build(catalog, settings.organize.value, provider.id, previous)
+    private suspend fun index(catalog: Catalog, provider: Provider, previous: CatalogIndex? = null, organize: Organize? = null) =
+        CatalogIndex.build(catalog, organize ?: settings.savedOrganize(), provider.id, previous)
 
     init {
         cast.start(application)
@@ -148,12 +149,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
         viewModelScope.launch {
             // A filter changed: the lists on screen again, without downloading them.
-            settings.organize.drop(1).collectLatest {
+            settings.organize.drop(1).collectLatest { organize ->
                 val ready = catalog as? CatalogState.Ready ?: return@collectLatest
                 val catalogShown = shown ?: return@collectLatest
                 val provider = selected.value ?: return@collectLatest
                 // A list a filter can't index stays as it was rather than taking the app down.
-                attempt { index(catalogShown, provider, previous = ready.index) }.onSuccess { catalog = ready.copy(index = it) }
+                attempt { index(catalogShown, provider, previous = ready.index, organize = organize) }.onSuccess { catalog = ready.copy(index = it) }
             }
         }
         viewModelScope.launch {

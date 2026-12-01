@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -33,6 +34,9 @@ class AppSettings(application: Application, private val scope: CoroutineScope) {
     val guide: StateFlow<GuidePreferences> = guideSettings.preferences.stateIn(scope, SharingStarted.Eagerly, GuidePreferences())
 
     val organize: StateFlow<Organize> = organizeSettings.values.stateIn(scope, SharingStarted.Eagerly, Organize())
+
+    /** The filters as saved: [organize] holds the defaults until the file is read, and lists indexed then lost them. */
+    suspend fun savedOrganize(): Organize = organizeSettings.values.first()
 
     /** Applied to TMDB, the metadata cache and the resolver as soon as read, before the catalogue loads. */
     val metadata: StateFlow<MetadataPreferences> = metadataSettings.preferences

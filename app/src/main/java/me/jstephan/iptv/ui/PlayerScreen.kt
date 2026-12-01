@@ -40,8 +40,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -297,7 +299,7 @@ private fun Overlay(
         Column(
             Modifier
                 .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.75f), Color.Transparent)))
+                .background(Brush.verticalGradient(topShade))
                 .padding(horizontal = 24.dp, vertical = 20.dp),
         ) {
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -310,7 +312,9 @@ private fun Overlay(
                         LiveInfo(channel, model.guide)
                     } else {
                         Text(request.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
-                        request.subtitle?.let { Text(it, color = Palette.TextDim) }
+                        request.subtitle?.let {
+                            Text(it, color = overlaySecondary, style = MaterialTheme.typography.bodyMedium.copy(shadow = overPicture))
+                        }
                     }
                 }
                 CastButton(model.cast)
@@ -487,23 +491,43 @@ private fun UpNext(model: AppViewModel, request: PlaybackRequest, engine: Playba
     }
 }
 
-/** Over the controls of a channel: what's on, how far it has gone, and what comes next. */
+/** Over the controls of a channel: what's on, how far it has gone, and what comes next; shadowed to read over any picture. */
 @Composable
 private fun LiveInfo(channel: Channel, guide: GuideStore?) {
     val clock = rememberClock()
     val (now, after) = GuideMerge.schedule(rememberGuide(channel, guide, clock), clock)
+    val shadowed = MaterialTheme.typography.bodyMedium.copy(shadow = overPicture)
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(channel.name, style = MaterialTheme.typography.labelLarge, color = Palette.AccentSoft)
-        Text(now?.title ?: channel.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
+        Text(channel.name, style = MaterialTheme.typography.labelLarge.copy(shadow = overPicture), color = Palette.AccentSoft)
+        Text(
+            now?.title ?: channel.name,
+            style = MaterialTheme.typography.titleLarge.copy(shadow = overPicture),
+            fontWeight = FontWeight.Bold,
+            color = Color.White,
+        )
         now?.let { programme ->
-            Text("${time(programme.startMillis)} – ${time(programme.endMillis)}", color = Palette.TextDim)
+            Text("${time(programme.startMillis)} – ${time(programme.endMillis)}", style = shadowed, color = overlaySecondary)
             LinearProgressIndicator(progress = { programme.progress(clock) }, modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth())
         }
         after.firstOrNull()?.let { next ->
-            Text(stringResource(R.string.next_programme, time(next.startMillis), next.title), color = Palette.TextDim, maxLines = 1)
+            Text(
+                stringResource(R.string.next_programme, time(next.startMillis), next.title),
+                style = shadowed,
+                color = overlaySecondary,
+                maxLines = 1,
+            )
         }
     }
 }
+
+/** Secondary text over the video: white, a little dimmed (the app's grey was lost over bright pictures). */
+private val overlaySecondary = Color.White.copy(alpha = 0.88f)
+
+/** The band behind the title and the programme: dark enough for text over a bright picture. */
+private val topShade = listOf(Color.Black.copy(alpha = 0.9f), Color.Black.copy(alpha = 0.55f), Color.Transparent)
+
+/** A soft dark halo under text over the video. */
+private val overPicture = Shadow(color = Color.Black.copy(alpha = 0.85f), offset = Offset(0f, 1f), blurRadius = 8f)
 
 /** H:MM:SS or M:SS. */
 fun duration(millis: Long): String {

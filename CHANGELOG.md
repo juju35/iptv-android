@@ -11,6 +11,7 @@
 - "Updating lists…" no longer stays on screen: a filter applied during the download put it back, and a list that never finishes downloading is given up after 5 minutes (the copy on the device is kept).
 - The Settings icon is a cog (it read as a sun).
 - Live TV: another channel picked from the list in the player (or zapped to) shows its picture, not only its sound.
+- Player: the programme on now and the next one read over any picture (white text with a shadow, a darker top band).
 - Choosing a tab closes the film, series or channel page opened over it, instead of staying on it.
 - Live TV channel page: the programme's poster (TMDB) beside its summary.
 - The system's media controls (and Android TV's "now playing") show the film's poster or the channel's logo.

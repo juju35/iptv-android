@@ -5,6 +5,7 @@
 ### Fixes
 - Player: a Stop button (top left) ends playback on phones and tablets, where only the system's Back did; the film's or series' poster shows beside the title, as large as on iptv for Apple (half again on a TV); live, the programme's poster with the channel's logo in its bottom right corner (the logo alone when the programme has none).
 - Films and Series: a Continue watching row of that kind above the posters (under "All", without a search), as on iptv for Apple.
+- A phone in landscape: the side menu shows its icons only (the chosen tab keeps its label) so every tab fits, Settings included.
 - Choosing a tab closes the film, series or channel page opened over it, instead of staying on it.
 - Live TV channel page: the programme's poster (TMDB) beside its summary.
 - The system's media controls (and Android TV's "now playing") show the film's poster or the channel's logo.

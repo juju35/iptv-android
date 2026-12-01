@@ -82,8 +82,8 @@ Bump `appVersion` in `app/build.gradle.kts`, add its `## x.y.z` section to [CHAN
 bundle also goes to Google Play (track from the `PLAY_TRACK` variable, status from `PLAY_RELEASE_STATUS`).
 
 The store listing (title, short and full description, icon, feature graphic, TV banner, captioned phone and tablet screenshots,
-TV screenshots, in English, French, Spanish and German) is in `play/listing/<locale>/`. `python3 play/graphics.py` makes them again from
-`screenshots/` once the Screenshots workflow has updated those.
+TV screenshots, in English, French, Spanish and German) is in `play/listing/<locale>/`. `python3 play/graphics.py` makes the
+images again from `screenshots/` once the Screenshots workflow has updated those.
 
 ## License
 

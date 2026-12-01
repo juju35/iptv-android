@@ -84,6 +84,8 @@ bundle also goes to Google Play (track from the `PLAY_TRACK` variable, status fr
 The store listing (title, short and full description, icon, feature graphic, TV banner, captioned phone and tablet screenshots,
 TV screenshots, in English, French, Spanish and German) is in `play/listing/<locale>/`. `python3 play/graphics.py` makes the
 images again from `screenshots/` once the Screenshots workflow has updated those.
+The Play listing workflow checks it against Google Play's limits (`play/check_listing.py`) on pull requests, and sends it to
+Google Play with fastlane supply once on `main` when `PLAY_SERVICE_ACCOUNT_JSON` is set (the account needs the "Manage store presence" permission).
 
 ## License
 

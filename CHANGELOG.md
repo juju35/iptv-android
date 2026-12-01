@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.1
+
+### Fixes
+- Google sync: an account file that can't be read (cut short, damaged) is replaced by this device's state instead of being taken as empty, which deleted the providers, My list and hidden lists here and in the account.
+- Providers the Keystore can't open are never written over as if there were none: they are set aside, the sync leaves the providers alone meanwhile, and the next one merges the account's back in.
+- Sync: an answer that isn't Google's (a Wi-Fi sign-in page, a proxy) is a failed sync instead of closing the app.
+- Zapping quickly ends on the last channel asked for: only one stream is asked for at a time.
+- Refresh in the guide settings no longer stays greyed out after a download is cancelled.
+- Chromecast: a Stalker film's container (`stream=123.mkv`) is told to the receiver; the poster comes from the same place as in the player.
+
 ## 1.0.0
 
 First stable version: the features of iptv for Apple on Android phones, tablets and Android TV (Xtream and Stalker providers, live TV with its guide and preview, films and series with Continue watching and My list, VLC and Media3, Chromecast, Google sync). No change since 0.14.4.

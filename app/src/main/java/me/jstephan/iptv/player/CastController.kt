@@ -1,11 +1,11 @@
 package me.jstephan.iptv.player
 
 import android.content.Context
-import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.net.toUri
 import com.google.android.gms.cast.CastMediaControlIntent
 import com.google.android.gms.cast.MediaInfo
 import com.google.android.gms.cast.MediaLoadRequestData
@@ -21,6 +21,7 @@ import com.google.android.gms.cast.framework.SessionManagerListener
 import com.google.android.gms.cast.framework.SessionProvider
 import com.google.android.gms.common.images.WebImage
 import me.jstephan.iptv.model.PlaybackRequest
+import me.jstephan.iptv.model.streamContainers
 
 /** Chromecast with Google's default media receiver: HLS, MP4 and WebM; most MKV with H.264 play too. */
 class CastOptionsProvider : OptionsProvider {
@@ -122,7 +123,7 @@ class CastController {
         val metadata = MediaMetadata(if (request.isLive) MediaMetadata.MEDIA_TYPE_GENERIC else MediaMetadata.MEDIA_TYPE_MOVIE).apply {
             putString(MediaMetadata.KEY_TITLE, request.title)
             (request.channel?.name ?: request.subtitle)?.let { putString(MediaMetadata.KEY_SUBTITLE, it) }
-            (request.channel?.posterUrl ?: request.progress?.item?.posterUrl)?.let { addImage(WebImage(Uri.parse(it))) }
+            request.artworkUrl?.let { addImage(WebImage(it.toUri())) }
         }
         val info = MediaInfo.Builder(request.url)
             .setStreamType(if (request.isLive) MediaInfo.STREAM_TYPE_LIVE else MediaInfo.STREAM_TYPE_BUFFERED)
@@ -166,14 +167,20 @@ class CastController {
     }
 
     companion object {
-        /** By the address's extension: the receiver needs it for HLS and MPEG-TS. Live without one: MPEG-TS (Stalker). */
-        fun contentType(url: String, isLive: Boolean): String = when (url.substringBefore('?').substringAfterLast('.', "").lowercase()) {
-            "m3u8" -> "application/x-mpegURL"
-            "ts" -> "video/mp2t"
-            "mkv" -> "video/x-matroska"
-            "webm" -> "video/webm"
-            "avi" -> "video/x-msvideo"
-            else -> if (isLive) "video/mp2t" else "video/mp4"
-        }
+        private val CONTENT_TYPES = mapOf(
+            "m3u8" to "application/x-mpegURL",
+            "ts" to "video/mp2t",
+            "mkv" to "video/x-matroska",
+            "webm" to "video/webm",
+            "avi" to "video/x-msvideo",
+            "mp4" to "video/mp4",
+        )
+
+        /**
+         * By the address's extension, the path's or one in its query (Stalker's `stream=123.mkv`), as the player's engine is
+         * chosen: the receiver needs it for HLS and MPEG-TS. Live without one: MPEG-TS (Stalker).
+         */
+        fun contentType(url: String, isLive: Boolean): String =
+            streamContainers(url).firstNotNullOfOrNull { CONTENT_TYPES[it] } ?: if (isLive) "video/mp2t" else "video/mp4"
     }
 }

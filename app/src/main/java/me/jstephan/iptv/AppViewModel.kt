@@ -340,6 +340,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     var liveQueue by mutableStateOf<List<MediaItem>>(emptyList())
         private set
 
+    /** The stream being asked for: cancelled by the next one. */
+    private var starting: Job? = null
+
     /** The series playing and its episodes in order, for the next one. */
     private var episodeQueue: Pair<MediaItem, List<Episode>>? = null
 
@@ -396,8 +399,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         url: suspend (IptvClient) -> String,
     ) {
         val client = client ?: return
+        // One stream asked for at a time: zapping twice quickly, the first answer arriving last no longer wins.
+        starting?.cancel()
         isPreparingPlayback = true
-        viewModelScope.launch {
+        starting = viewModelScope.launch {
             attempt { url(client) }
                 .also { isPreparingPlayback = false }
                 .onSuccess {

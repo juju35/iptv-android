@@ -1,7 +1,6 @@
 package me.jstephan.iptv.player
 
 import android.content.Context
-import android.net.Uri
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -13,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.net.toUri
 import androidx.media3.common.C
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
@@ -116,7 +116,7 @@ class Media3Engine(context: Context, request: PlaybackRequest, private val contr
         val metadata = MediaMetadata.Builder()
             .setTitle(request.title)
             .setSubtitle(request.subtitle)
-            .setArtworkUri(request.artworkUrl?.let(Uri::parse))
+            .setArtworkUri(request.artworkUrl?.toUri())
             .build()
         player.setMediaItem(Media3Item.Builder().setUri(request.url).setMediaMetadata(metadata).build(), request.startPositionMillis)
         player.addListener(
@@ -258,7 +258,7 @@ class VlcEngine(context: Context, request: PlaybackRequest) : PlaybackEngine() {
     override val supportsAudioDelay: Boolean = true
 
     init {
-        val media = Media(vlc, Uri.parse(request.vlcUrl ?: request.url))
+        val media = Media(vlc, (request.vlcUrl ?: request.url).toUri())
         request.headers["User-Agent"]?.let { media.addOption(":http-user-agent=$it") }
         if (request.startPositionMillis > 0) media.addOption(":start-time=${request.startPositionMillis / 1000.0}")
         player.media = media

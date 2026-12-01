@@ -60,7 +60,7 @@ class GoogleSync(
     private val guide = GuideSettings(application)
     private val metadata = MetadataSettings(application)
     private val organize = OrganizeSettings(application)
-    private val baseFile = File(application.filesDir, "sync-base.json")
+    private val baseFile = File(application.filesDir, BASE_FILE)
     private val mutex = Mutex()
 
     var isEnabled by mutableStateOf(false)
@@ -181,6 +181,11 @@ class GoogleSync(
                 needsSignIn = true
                 return@withLock
             }
+            // Providers this device can't open would read as none, and the merge would delete them in the account too.
+            if (!providers.isReadable()) {
+                error = PROVIDERS_UNREADABLE
+                return@withLock
+            }
             exchange(DriveAppData(token))
             needsSignIn = false
             error = null
@@ -189,6 +194,9 @@ class GoogleSync(
         } catch (failure: IOException) {
             error = failure.message
         } catch (failure: ApiException) {
+            error = failure.message
+        } catch (failure: IllegalArgumentException) {
+            // An answer that isn't Google's JSON (a Wi-Fi sign-in page, a proxy's): a failed sync, not a crash.
             error = failure.message
         } finally {
             isSyncing = false
@@ -204,20 +212,25 @@ class GoogleSync(
         val text = id?.let { drive.download(it) }
         val read = text?.let { SyncSnapshot.read(it, passphrase) } ?: Read.Open(SyncSnapshot())
         // Sealed with a passphrase this device doesn't have (or a wrong one): nothing is read nor written over it.
-        if (read !is Read.Open) {
+        if (read == Read.Locked) {
             needsPassphrase = true
             return
         }
         needsPassphrase = false
-        val remote = read.snapshot
         val remoteSealed = text?.let { SyncSnapshot.read(it, null) } == Read.Locked
         val local = local()
-        val merged = SyncMerge.merge(loadBase() ?: SyncSnapshot(), local, remote)
-        if (merged != local) apply(merged)
+        // A file that can't be read (cut short, damaged) is replaced by this device's state, nothing merged from it: taken as
+        // empty, the merge would have deleted everything here.
+        val remote = (read as? Read.Open)?.snapshot
+        if (remote != null) {
+            val merged = SyncMerge.merge(loadBase() ?: SyncSnapshot(), local, remote)
+            if (merged != local) apply(merged)
+        }
         // As saved here (progress pruned), so the next merge starts from the same state on both sides.
         val result = local()
-        // Also when the passphrase was set or removed: the file is sealed again, or opened.
-        if (id == null || result != remote || remoteSealed != !passphrase.isNullOrEmpty()) {
+        // No file yet, an unreadable one, another content, or the passphrase set or removed: the file is written again.
+        val differs = remote == null || result != remote
+        if (id == null || differs || remoteSealed != !passphrase.isNullOrEmpty()) {
             drive.upload(id, SyncSnapshot.stored(result, passphrase))
         }
         saveBase(result)
@@ -274,12 +287,15 @@ class GoogleSync(
         }
     }
 
-    private companion object {
-        val ENABLED = booleanPreferencesKey("sync_enabled")
-        val EMAIL = stringPreferencesKey("sync_email")
-        val PASSPHRASE = stringPreferencesKey("sync_passphrase")
-        val LAST_SYNC = longPreferencesKey("sync_last")
-        const val SETTINGS_DELAY_MILLIS = 3_000L
-        const val PROGRESS_DELAY_MILLIS = 60_000L
+    companion object {
+        /** The snapshot both sides last agreed on, in the app's files. */
+        const val BASE_FILE = "sync-base.json"
+        private const val PROVIDERS_UNREADABLE = "The providers saved on this device can't be opened: not synced, so the account's stay."
+        private val ENABLED = booleanPreferencesKey("sync_enabled")
+        private val EMAIL = stringPreferencesKey("sync_email")
+        private val PASSPHRASE = stringPreferencesKey("sync_passphrase")
+        private val LAST_SYNC = longPreferencesKey("sync_last")
+        private const val SETTINGS_DELAY_MILLIS = 3_000L
+        private const val PROGRESS_DELAY_MILLIS = 60_000L
     }
 }

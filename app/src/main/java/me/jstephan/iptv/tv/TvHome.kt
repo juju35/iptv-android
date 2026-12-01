@@ -7,6 +7,7 @@ import android.net.Uri
 import android.provider.BaseColumns
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
+import androidx.core.net.toUri
 import androidx.tvprovider.media.tv.PreviewChannel
 import androidx.tvprovider.media.tv.PreviewChannelHelper
 import androidx.tvprovider.media.tv.PreviewProgram
@@ -126,7 +127,7 @@ object TvHome {
             .apply {
                 entry.season?.let { setSeasonNumber(it) }
                 entry.episode?.let { setEpisodeNumber(it) }
-                item.posterUrl?.let { setPosterArtUri(Uri.parse(it)) }
+                item.posterUrl?.let { setPosterArtUri(it.toUri()) }
             }
             .setPosterArtAspectRatio(TvContractCompat.PreviewPrograms.ASPECT_RATIO_2_3)
             // A film resumes at once; a series opens on its page, where Play resumes its episode.
@@ -146,7 +147,7 @@ object TvHome {
             .setChannelId(channelId)
             .setType(type)
             .setTitle(item.name)
-            .apply { item.posterUrl?.let { setPosterArtUri(Uri.parse(it)) } }
+            .apply { item.posterUrl?.let { setPosterArtUri(it.toUri()) } }
             .setPosterArtAspectRatio(
                 if (isLive) TvContractCompat.PreviewPrograms.ASPECT_RATIO_16_9 else TvContractCompat.PreviewPrograms.ASPECT_RATIO_2_3,
             )
@@ -164,7 +165,7 @@ object TvHome {
         val logo = ContextCompat.getDrawable(context, R.mipmap.ic_launcher)?.toBitmap(LOGO_SIZE, LOGO_SIZE) ?: return null
         val channel = PreviewChannel.Builder()
             .setDisplayName(context.getString(R.string.my_list))
-            .setAppLinkIntentUri(Uri.parse("$SCHEME://home"))
+            .setAppLinkIntentUri("$SCHEME://home".toUri())
             .setInternalProviderId(MY_LIST_CHANNEL)
             .setLogo(logo)
             .build()

@@ -101,8 +101,12 @@ class GuideStore(
             }
             isLoading = true
             lastError = null
-            val result = attempt { client.fullGuide(channels, now()) }
-            isLoading = false
+            // Back off even when cancelled (the guide turned off, another download): Refresh stayed greyed out otherwise.
+            val result = try {
+                attempt { client.fullGuide(channels, now()) }
+            } finally {
+                isLoading = false
+            }
             val fetched = result.getOrElse {
                 lastError = it.message ?: it.javaClass.simpleName
                 return@launch
@@ -136,8 +140,11 @@ class GuideStore(
                 if (now() - cached.savedAtMillis < FallbackGuide.LIFETIME_MILLIS) return@launch
             }
             isLoadingFallback = true
-            val loaded = attempt { FallbackGuide.load(source, preferences.customUrl, channels, now()) }.getOrNull()
-            isLoadingFallback = false
+            val loaded = try {
+                attempt { FallbackGuide.load(source, preferences.customUrl, channels, now()) }.getOrNull()
+            } finally {
+                isLoadingFallback = false
+            }
             // A failure keeps what is shown. An empty result (none of these channels in the guide) is kept too.
             if (loaded != null && fallbackKey == key) {
                 fallback = loaded

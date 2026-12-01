@@ -56,14 +56,14 @@ data class SyncSnapshot(
         }
 
         /**
-         * The account's file: [Read.Open] (a plain file whatever the passphrase, or a sealed one it opens), or [Read.Locked]
-         * when it's sealed and the passphrase is missing or wrong.
+         * The account's file: [Read.Open] (a plain file whatever the passphrase, or a sealed one it opens), [Read.Locked] when
+         * it's sealed and the passphrase is missing or wrong, [Read.Unreadable] when it isn't a snapshot at all (cut short, damaged).
          */
         fun read(text: String, passphrase: String?): Read {
             val sealed = runCatching { Json.parseToJsonElement(text) }.getOrNull().obj()?.get(SEALED).text()
-                ?: return Read.Open(decode(text) ?: SyncSnapshot())
+                ?: return decode(text)?.let(Read::Open) ?: Read.Unreadable
             val opened = passphrase?.takeIf { it.isNotEmpty() }?.let { SyncCipher.open(sealed, it) } ?: return Read.Locked
-            return Read.Open(decode(opened) ?: SyncSnapshot())
+            return decode(opened)?.let(Read::Open) ?: Read.Unreadable
         }
 
         private const val SEALED = "sealed"
@@ -135,6 +135,9 @@ sealed interface Read {
     data class Open(val snapshot: SyncSnapshot) : Read
 
     data object Locked : Read
+
+    /** Not a snapshot: never taken for an empty one (the merge would delete everything the other side has). */
+    data object Unreadable : Read
 }
 
 /**

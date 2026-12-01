@@ -101,15 +101,24 @@ data class PlaybackRequest(
     val prefersVlc: Boolean
         get() {
             if (isLive) return false
-            val path = url.substringBefore('?').substringBefore('#')
-            val candidates = listOf(path.substringAfterLast('/').substringAfterLast('.', "")) +
-                url.substringAfter('?', "").split('&').map { it.substringAfter('=', "") }.filter { '.' in it }
-                    .map { it.substringAfterLast('.') }
-            return candidates.none { it.lowercase() in MEDIA3_CONTAINERS }
+            return streamContainers(url).none { it in MEDIA3_CONTAINERS }
         }
 
     /** The channel's logo, or the film's / series' poster: shown in the player, the Cast bar and the system's media controls. */
     val artworkUrl: String? get() = channel?.posterUrl ?: progress?.item?.posterUrl
+}
+
+/**
+ * The file extensions a stream address hints at, lowercase: its path's (`…/42.mkv`), then those in its query values (Stalker's
+ * `…/movie.php?stream=123.mkv`). Picks the player engine and tells the Chromecast what it receives.
+ */
+fun streamContainers(url: String): List<String> {
+    val path = url.substringBefore('?').substringBefore('#')
+    val query = url.substringAfter('?', "").substringBefore('#')
+    return (
+        listOf(path.substringAfterLast('/').substringAfterLast('.', "")) +
+            query.split('&').map { it.substringAfter('=', "") }.filter { '.' in it }.map { it.substringAfterLast('.') }
+        ).map { it.lowercase() }.filter { it.isNotEmpty() }
 }
 
 /** Containers Media3 plays with their sound; anything else goes to VLC (films and episodes). */

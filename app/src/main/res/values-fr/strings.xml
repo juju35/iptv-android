@@ -92,9 +92,7 @@
     <string name="hide_these">Masquer celles-ci</string>
     <string name="search_lists">Rechercher une liste</string>
     <string name="on_home">Accueil</string>
-    <string name="loading_provider">Chargement de %1$s…</string>
     <string name="loading">Chargement…</string>
-    <string name="switch_provider">Changer de fournisseur</string>
     <string name="extras_videos">Vidéos</string>
     <string name="extras_cast">Distribution</string>
     <string name="credits_directed">Réalisé par %1$s</string>

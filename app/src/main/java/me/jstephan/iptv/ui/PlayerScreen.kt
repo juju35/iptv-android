@@ -49,7 +49,6 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -367,7 +366,7 @@ private fun Thumbnail(model: AppViewModel, request: PlaybackRequest) {
     val scale = when {
         LocalAppLayout.current.isTv -> TV_THUMBNAIL_SCALE
         // A phone on its side: smaller, so the poster, the programme and the controls fit the height.
-        LocalConfiguration.current.screenHeightDp < SHORT_SCREEN_DP -> SHORT_THUMBNAIL_SCALE
+        isShortWindow() -> SHORT_THUMBNAIL_SCALE
         else -> 1f
     }
     if (channel != null && programme == null) {
@@ -590,4 +589,3 @@ private const val AUDIO_STEP_MILLIS = 50L
 private const val AUDIO_MAX_MILLIS = 1_000L
 private const val TV_THUMBNAIL_SCALE = 1.5f
 private const val SHORT_THUMBNAIL_SCALE = 0.65f
-private const val SHORT_SCREEN_DP = 480

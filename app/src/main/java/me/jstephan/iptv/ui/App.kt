@@ -35,7 +35,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -121,7 +120,7 @@ private fun Screens(model: AppViewModel, layout: AppLayout) {
 private fun Rail(selected: Tab, isTv: Boolean, onSelect: (Tab) -> Unit) {
     // A phone held sideways is too short for six tabs with their labels: icons only (the chosen tab keeps its label),
     // packed from the top, and the rail scrolls if even that doesn't fit.
-    val short = !isTv && LocalConfiguration.current.screenHeightDp < SHORT_RAIL_HEIGHT_DP
+    val short = !isTv && isShortWindow()
     NavigationRail(
         containerColor = Color.Transparent,
         modifier = Modifier
@@ -260,5 +259,3 @@ private fun MessageSnackbar(model: AppViewModel) {
     }
 }
 
-/** Below this height (a phone in landscape), the rail shows icons only. */
-private const val SHORT_RAIL_HEIGHT_DP = 480

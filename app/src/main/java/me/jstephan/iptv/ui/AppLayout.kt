@@ -1,7 +1,10 @@
 package me.jstephan.iptv.ui
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -45,3 +48,12 @@ data class AppLayout(val width: WidthClass, val isTv: Boolean, val fold: Fold? =
 }
 
 val LocalAppLayout = staticCompositionLocalOf { AppLayout(WidthClass.COMPACT, isTv = false) }
+
+/** The window is short (a phone held sideways): below [heightDp] tall. */
+@Composable
+fun isShortWindow(heightDp: Int = SHORT_WINDOW_DP): Boolean {
+    val height = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    return height < heightDp.dp
+}
+
+private const val SHORT_WINDOW_DP = 480

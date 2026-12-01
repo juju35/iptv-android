@@ -92,9 +92,7 @@
     <string name="hide_these">Diese ausblenden</string>
     <string name="search_lists">Listen suchen</string>
     <string name="on_home">Start</string>
-    <string name="loading_provider">%1$s wird geladen…</string>
     <string name="loading">Wird geladen…</string>
-    <string name="switch_provider">Anbieter wechseln</string>
     <string name="extras_videos">Videos</string>
     <string name="extras_cast">Besetzung</string>
     <string name="credits_directed">Regie: %1$s</string>

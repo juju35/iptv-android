@@ -180,8 +180,12 @@ private fun Content(model: AppViewModel, modifier: Modifier) {
                         // Off Continue watching: the film, or the series with all its episodes.
                         onDismiss = { scope.launch { model.progressStore.dismiss(it.itemId) } },
                     )
-                    model.tab == Tab.MOVIES -> BrowseScreen(state.index[MediaKind.MOVIE], onOpen = model::open)
-                    model.tab == Tab.SERIES -> BrowseScreen(state.index[MediaKind.SERIES], onOpen = model::open)
+                    model.tab == Tab.MOVIES || model.tab == Tab.SERIES -> BrowseScreen(
+                        state.index[if (model.tab == Tab.MOVIES) MediaKind.MOVIE else MediaKind.SERIES],
+                        model.progressStore.continueWatching(),
+                        onOpen = model::open,
+                        onDismiss = { scope.launch { model.progressStore.dismiss(it.itemId) } },
+                    )
                     model.tab == Tab.SEARCH -> SearchScreen(
                         state.index,
                         model.demoQuery,

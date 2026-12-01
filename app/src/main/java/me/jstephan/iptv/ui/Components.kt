@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -159,7 +160,7 @@ fun PosterRow(title: String, items: List<MediaItem>, posterWidth: Dp, onSeeAll: 
 
 /** Posters as many abreast as fit, lazily: the browse tabs and See all. */
 @Composable
-fun PosterGrid(items: List<MediaItem>, onOpen: (MediaItem) -> Unit) {
+fun PosterGrid(items: List<MediaItem>, onOpen: (MediaItem) -> Unit, header: (@Composable () -> Unit)? = null) {
     val layout = LocalAppLayout.current
     LazyVerticalGrid(
         columns = GridCells.Adaptive(layout.posterWidth),
@@ -168,6 +169,8 @@ fun PosterGrid(items: List<MediaItem>, onOpen: (MediaItem) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
+        // Across the whole width, above the posters (Continue watching on Films and Series).
+        header?.let { content -> item(key = "header", span = { GridItemSpan(maxLineSpan) }, contentType = "header") { content() } }
         items(items, key = { it.id }, contentType = { "poster" }) { item ->
             PosterCard(item, width = null, onClick = { onOpen(item) })
         }

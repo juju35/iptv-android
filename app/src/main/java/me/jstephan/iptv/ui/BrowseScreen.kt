@@ -20,11 +20,20 @@ import androidx.compose.ui.unit.dp
 import me.jstephan.iptv.R
 import me.jstephan.iptv.data.CategoryEntry
 import me.jstephan.iptv.data.KindIndex
+import me.jstephan.iptv.data.PlaybackProgress
 import me.jstephan.iptv.model.MediaItem
 
-/** Films or series: search, the provider's lists as chips, and a lazy grid of posters sized to the window. */
+/**
+ * Films or series: search, the provider's lists as chips, Continue watching (that kind's, under "All" without a search, as on
+ * iptv for Apple), and a lazy grid of posters sized to the window.
+ */
 @Composable
-fun BrowseScreen(index: KindIndex, onOpen: (MediaItem) -> Unit) {
+fun BrowseScreen(
+    index: KindIndex,
+    continueWatching: List<PlaybackProgress>,
+    onOpen: (MediaItem) -> Unit,
+    onDismiss: (PlaybackProgress) -> Unit,
+) {
     val layout = LocalAppLayout.current
     var query by rememberSaveable(index.kind) { mutableStateOf("") }
     var categoryId by rememberSaveable(index.kind) { mutableStateOf<String?>(null) }
@@ -40,7 +49,11 @@ fun BrowseScreen(index: KindIndex, onOpen: (MediaItem) -> Unit) {
         if (results.isEmpty() && query.isNotBlank()) {
             Centered { Text(stringResource(R.string.no_results), color = Palette.TextDim) }
         } else {
-            PosterGrid(results, onOpen)
+            val resume = continueWatching.filter { it.item?.kind == index.kind }.takeIf { categoryId == null && query.isBlank() }
+            val header: (@Composable () -> Unit)? = resume?.takeIf { it.isNotEmpty() }?.let { entries ->
+                { ContinueRow(entries, onOpen, onDismiss, inset = 0.dp) }
+            }
+            PosterGrid(results, onOpen, header)
         }
     }
 }

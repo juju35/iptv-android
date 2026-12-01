@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0
+
+First stable version: the features of iptv for Apple on Android phones, tablets and Android TV (Xtream and Stalker providers, live TV with its guide and preview, films and series with Continue watching and My list, VLC and Media3, Chromecast, Google sync). No change since 0.14.4.
+
 ## 0.14.4
 
 ### Fixes

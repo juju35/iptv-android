@@ -334,14 +334,16 @@ private fun Overlay(
 private fun Thumbnail(model: AppViewModel, request: PlaybackRequest) {
     val channel = request.channel
     val programme = channel?.let { rememberProgrammePoster(model, it) }
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(10.dp)
+    // As on iptv for Apple: a poster half again as tall as the logo tile, larger on a TV.
+    val scale = if (LocalAppLayout.current.isTv) TV_THUMBNAIL_SCALE else 1f
     if (channel != null && programme == null) {
-        Box(Modifier.size(width = 96.dp, height = 54.dp).clip(shape).background(Palette.Surface, shape)) {
+        Box(Modifier.size(width = 128.dp * scale, height = 72.dp * scale).clip(shape).background(Palette.Surface, shape)) {
             Artwork(channel.posterUrl, channel.name, Modifier.fillMaxSize().padding(6.dp), ContentScale.Fit)
         }
         return
     }
-    Box(Modifier.size(width = 56.dp, height = 84.dp)) {
+    Box(Modifier.size(width = 96.dp * scale, height = 144.dp * scale)) {
         Box(Modifier.fillMaxSize().clip(shape).background(Palette.Surface, shape)) {
             Artwork(programme ?: request.artworkUrl, request.title, Modifier.fillMaxSize())
         }
@@ -350,8 +352,8 @@ private fun Thumbnail(model: AppViewModel, request: PlaybackRequest) {
             Box(
                 Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(3.dp)
-                    .size(width = 30.dp, height = 22.dp)
+                    .padding(4.dp)
+                    .size(width = 48.dp * scale, height = 30.dp * scale)
                     .clip(badge)
                     .background(Palette.SurfaceHigh, badge),
             ) {
@@ -510,3 +512,4 @@ private const val SKIP_MILLIS = 10_000L
 private const val UP_NEXT_MILLIS = 30_000L
 private const val AUDIO_STEP_MILLIS = 50L
 private const val AUDIO_MAX_MILLIS = 1_000L
+private const val TV_THUMBNAIL_SCALE = 1.5f

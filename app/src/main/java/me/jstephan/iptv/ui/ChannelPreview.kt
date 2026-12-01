@@ -18,7 +18,10 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import me.jstephan.iptv.AppViewModel
+import me.jstephan.iptv.data.EncryptedDns
+import me.jstephan.iptv.data.attempt
 import me.jstephan.iptv.model.MediaItem
+import me.jstephan.iptv.model.PlaybackRequest
 import me.jstephan.iptv.player.Media3Engine
 import me.jstephan.iptv.player.PlaybackEngine
 
@@ -58,6 +61,23 @@ fun ChannelPreview(model: AppViewModel, channel: MediaItem, modifier: Modifier =
             }
         }
     }
+}
+
+/**
+ * The stream of [channel] for the preview, without playing it: null when it can't be had, in the demo, or while something
+ * plays (here or on a Chromecast). Portals often allow one stream at a time.
+ */
+private suspend fun AppViewModel.previewRequest(channel: MediaItem): PlaybackRequest? {
+    val client = client ?: return null
+    if (isDemo || playback != null || cast.isConnected) return null
+    val url = attempt { client.streamUrl(channel) }.getOrNull() ?: return null
+    return PlaybackRequest(
+        url = url,
+        title = channel.name,
+        headers = client.streamHeaders,
+        channel = channel,
+        vlcUrl = EncryptedDns.playableByVlc(url).takeIf { it != url },
+    )
 }
 
 /** How long the selection rests before its stream is asked for. */

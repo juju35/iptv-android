@@ -45,7 +45,8 @@ import me.jstephan.iptv.model.ProviderKind
 import me.jstephan.iptv.player.CastController
 import me.jstephan.iptv.tv.TvHome
 
-enum class Tab { HOME, MOVIES, SERIES, LIVE, SETTINGS }
+/** SEARCH: in the rail (tablets, TV); on phones, a button over Home opens it. */
+enum class Tab { HOME, MOVIES, SERIES, LIVE, SEARCH, SETTINGS }
 
 sealed interface CatalogState {
     data object NoProvider : CatalogState
@@ -76,6 +77,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     /** An item to open once its provider's catalogue is ready (`iptv://item/<id>`, from Android TV's home screen). */
     var pendingLink by mutableStateOf<Pair<String, Boolean>?>(null)
+
+    /** The demo's search, typed already for its screenshot (`--es query …`). */
+    var demoQuery = ""
 
     /** The player shrunk to picture-in-picture: only the picture shows. */
     var isInPictureInPicture by mutableStateOf(false)

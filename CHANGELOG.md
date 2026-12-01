@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.0
+
+### Features
+- Search everything at once: channels, films and series as one row each, best matches first. A Search tab in the rail on tablets and Android TV; on phones, a magnifying glass over Home. A channel found plays straight away, a film or series opens its page.
+
 ## 0.12.0
 
 ### Features

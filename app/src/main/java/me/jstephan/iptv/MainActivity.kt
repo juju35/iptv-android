@@ -26,6 +26,7 @@ class MainActivity : FragmentActivity() {
         if (intent?.getBooleanExtra(EXTRA_DEMO, false) == true) model.startDemo()
         intent?.getStringExtra(EXTRA_TAB)?.let { name -> Tab.entries.firstOrNull { it.name.equals(name, ignoreCase = true) } }
             ?.let { model.tab = it }
+        intent?.getStringExtra(EXTRA_QUERY)?.let { model.demoQuery = it }
         isTv = packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
         setContent { IptvApp(model, isTv) }
         if (savedInstanceState == null) openLink(intent)
@@ -65,5 +66,6 @@ class MainActivity : FragmentActivity() {
     private companion object {
         const val EXTRA_DEMO = "demo"
         const val EXTRA_TAB = "tab"
+        const val EXTRA_QUERY = "query"
     }
 }

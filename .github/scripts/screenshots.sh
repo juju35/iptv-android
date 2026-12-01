@@ -49,6 +49,7 @@ shot 3-movie -d iptv://item/demo-movie-1
 shot 4-series -d iptv://item/demo-series-0
 shot 5-live --es tab live
 shot 6-settings --es tab settings
+shot 7-search --es tab search --es query st
 
 if adb logcat -d -b crash | grep -q "$PACKAGE"; then
   echo "::error::the app crashed"

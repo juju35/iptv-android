@@ -228,8 +228,9 @@ class GoogleSync(
         }
         // As saved here (progress pruned), so the next merge starts from the same state on both sides.
         val result = local()
-        // Also when the passphrase was set or removed: the file is sealed again, or opened.
-        if (id == null || remote == null || result != remote || remoteSealed != !passphrase.isNullOrEmpty()) {
+        // No file yet, an unreadable one, another content, or the passphrase set or removed: the file is written again.
+        val differs = remote == null || result != remote
+        if (id == null || differs || remoteSealed != !passphrase.isNullOrEmpty()) {
             drive.upload(id, SyncSnapshot.stored(result, passphrase))
         }
         saveBase(result)

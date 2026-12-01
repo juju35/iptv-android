@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -205,7 +206,7 @@ private fun PlayerControls(model: AppViewModel, request: PlaybackRequest, engine
     ) {
         if (model.isInPictureInPicture) {
             // Picture-in-picture: the picture alone, the system draws its own controls.
-            engine.Surface(Modifier.fillMaxSize())
+            EngineSurface(engine, Modifier.fillMaxSize())
             return@Box
         }
         PictureAndControls(engine, shown) {
@@ -236,7 +237,7 @@ private fun PictureAndControls(engine: PlaybackEngine, shown: Boolean, overlay: 
     val tabletop = LocalAppLayout.current.tabletopFold
     if (tabletop == null) {
         Box(Modifier.fillMaxSize()) {
-            engine.Surface(Modifier.fillMaxSize())
+            EngineSurface(engine, Modifier.fillMaxSize())
             if (engine.isBuffering) CircularProgressIndicator(Modifier.align(Alignment.Center))
             if (shown) overlay()
         }
@@ -244,10 +245,19 @@ private fun PictureAndControls(engine: PlaybackEngine, shown: Boolean, overlay: 
     }
     val density = LocalDensity.current
     Box(Modifier.fillMaxWidth().height(with(density) { tabletop.startPx.toDp() })) {
-        engine.Surface(Modifier.fillMaxSize())
+        EngineSurface(engine, Modifier.fillMaxSize())
         if (engine.isBuffering) CircularProgressIndicator(Modifier.align(Alignment.Center))
     }
     Box(Modifier.fillMaxSize().padding(top = with(density) { tabletop.endPx.toDp() })) { overlay() }
+}
+
+/**
+ * The engine's picture. Keyed by the engine: another channel (from the list, or zapping) is a new engine, and without the key
+ * Compose kept the view of the previous one, so the sound changed and the picture didn't.
+ */
+@Composable
+private fun EngineSurface(engine: PlaybackEngine, modifier: Modifier) {
+    key(engine) { engine.Surface(modifier) }
 }
 
 /** The remote: Channel +/-, and up / down with the controls hidden, zap; the media keys act. False for any other key. */

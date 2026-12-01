@@ -39,6 +39,8 @@
     <string name="live_badge">LIVE</string>
     <string name="next">Next</string>
     <string name="next_programme">Next %1$s · %2$s</string>
+    <string name="now_label">NOW</string>
+    <string name="next_label">NEXT</string>
     <string name="no_results">No results</string>
     <string name="playback_error">Playback failed: %1$s</string>
     <string name="guide_title">Programme guide</string>

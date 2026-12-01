@@ -36,6 +36,8 @@
     <string name="live_badge">DIRECT</string>
     <string name="next">Ensuite</string>
     <string name="next_programme">Ensuite %1$s · %2$s</string>
+    <string name="now_label">EN COURS</string>
+    <string name="next_label">SUIVANT</string>
     <string name="no_results">Aucun résultat</string>
     <string name="playback_error">Lecture impossible : %1$s</string>
     <string name="guide_title">Guide des programmes</string>

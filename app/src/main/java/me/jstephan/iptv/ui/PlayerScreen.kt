@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -48,6 +49,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -295,39 +297,45 @@ private fun Overlay(
     onChannels: () -> Unit,
     onTracks: () -> Unit,
 ) {
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .background(Brush.verticalGradient(topShade))
-                .padding(horizontal = 24.dp, vertical = 20.dp),
+    // As on iptv for Apple: what plays at the bottom, above the controls, on a shade that darkens towards the bottom of
+    // the screen, so it reads over any picture; Stop and Cast alone at the top.
+    Column(
+        Modifier.fillMaxSize().background(Brush.verticalGradient(colorStops = controlsShade)),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                // Stop: back to the page the film or the channel was started from (the system's Back does the same).
-                ControlButton(R.drawable.ic_close, R.string.stop_playback) { model.stopPlayback() }
+            // Stop: back to the page the film or the channel was started from (the system's Back does the same).
+            ControlButton(R.drawable.ic_close, R.string.stop_playback) { model.stopPlayback() }
+            Spacer(Modifier.weight(1f))
+            CastButton(model.cast)
+        }
+        CenterButtons(model, request, engine, onPoke)
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Thumbnail(model, request)
                 Column(Modifier.weight(1f)) {
                     val channel = request.channel
                     if (channel != null) {
                         LiveInfo(channel, model.guide)
                     } else {
-                        Text(request.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text(
+                            request.title,
+                            style = MaterialTheme.typography.titleLarge.copy(shadow = overPicture),
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                        )
                         request.subtitle?.let {
                             Text(it, color = overlaySecondary, style = MaterialTheme.typography.bodyMedium.copy(shadow = overPicture))
                         }
                     }
                 }
-                CastButton(model.cast)
             }
-        }
-        CenterButtons(model, request, engine, onPoke)
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f))))
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
             if (!request.isLive && engine.durationMillis > 0) SeekBar(engine, onPoke)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (request.isLive) ControlButton(R.drawable.ic_list, R.string.channels, onClick = onChannels)
@@ -341,7 +349,7 @@ private fun Overlay(
 }
 
 /**
- * Beside the title: the film's or series' poster; live, the programme's poster (TMDB) with the channel's logo in its bottom
+ * Beside what plays: the film's or series' poster; live, the programme's poster (TMDB) with the channel's logo in its bottom
  * right corner, or the logo alone when the programme has no poster.
  */
 @Composable
@@ -350,7 +358,12 @@ private fun Thumbnail(model: AppViewModel, request: PlaybackRequest) {
     val programme = channel?.let { rememberProgrammePoster(model, it) }
     val shape = RoundedCornerShape(10.dp)
     // As on iptv for Apple: a poster half again as tall as the logo tile, larger on a TV.
-    val scale = if (LocalAppLayout.current.isTv) TV_THUMBNAIL_SCALE else 1f
+    val scale = when {
+        LocalAppLayout.current.isTv -> TV_THUMBNAIL_SCALE
+        // A phone on its side: smaller, so the poster, the programme and the controls fit the height.
+        LocalConfiguration.current.screenHeightDp < SHORT_SCREEN_DP -> SHORT_THUMBNAIL_SCALE
+        else -> 1f
+    }
     if (channel != null && programme == null) {
         Box(Modifier.size(width = 128.dp * scale, height = 72.dp * scale).clip(shape).background(Palette.Surface, shape)) {
             Artwork(channel.posterUrl, channel.name, Modifier.fillMaxSize().padding(6.dp), ContentScale.Fit)
@@ -491,31 +504,49 @@ private fun UpNext(model: AppViewModel, request: PlaybackRequest, engine: Playba
     }
 }
 
-/** Over the controls of a channel: what's on, how far it has gone, and what comes next; shadowed to read over any picture. */
+/** Over the controls of a channel: what's on (NOW), how far it has gone, and what comes next (NEXT), as on iptv for Apple. */
 @Composable
 private fun LiveInfo(channel: Channel, guide: GuideStore?) {
     val clock = rememberClock()
     val (now, after) = GuideMerge.schedule(rememberGuide(channel, guide, clock), clock)
     val shadowed = MaterialTheme.typography.bodyMedium.copy(shadow = overPicture)
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(channel.name, style = MaterialTheme.typography.labelLarge.copy(shadow = overPicture), color = Palette.AccentSoft)
+    val badge = MaterialTheme.typography.labelSmall.copy(shadow = overPicture, fontWeight = FontWeight.ExtraBold)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
-            now?.title ?: channel.name,
-            style = MaterialTheme.typography.titleLarge.copy(shadow = overPicture),
-            fontWeight = FontWeight.Bold,
+            channel.name,
+            style = MaterialTheme.typography.titleMedium.copy(shadow = overPicture),
+            fontWeight = FontWeight.SemiBold,
             color = Color.White,
+            maxLines = 1,
         )
         now?.let { programme ->
-            Text("${time(programme.startMillis)} – ${time(programme.endMillis)}", style = shadowed, color = overlaySecondary)
-            LinearProgressIndicator(progress = { programme.progress(clock) }, modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth())
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.now_label), style = badge, color = Palette.Accent)
+                Text(
+                    programme.title,
+                    style = MaterialTheme.typography.titleSmall.copy(shadow = overPicture),
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    maxLines = 1,
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(time(programme.startMillis), style = shadowed, color = overlaySecondary)
+                LinearProgressIndicator(
+                    progress = { programme.progress(clock) },
+                    modifier = Modifier.widthIn(max = 260.dp).weight(1f, fill = false),
+                )
+                Text(time(programme.endMillis), style = shadowed, color = overlaySecondary)
+            }
+            programme.description?.let {
+                Text(it, style = shadowed, color = overlaySecondary, maxLines = 2, modifier = Modifier.widthIn(max = 560.dp))
+            }
         }
         after.firstOrNull()?.let { next ->
-            Text(
-                stringResource(R.string.next_programme, time(next.startMillis), next.title),
-                style = shadowed,
-                color = overlaySecondary,
-                maxLines = 1,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.next_label), style = badge, color = overlaySecondary)
+                Text("${time(next.startMillis)}  ${next.title}", style = shadowed, color = overlaySecondary, maxLines = 1)
+            }
         }
     }
 }
@@ -523,8 +554,13 @@ private fun LiveInfo(channel: Channel, guide: GuideStore?) {
 /** Secondary text over the video: white, a little dimmed (the app's grey was lost over bright pictures). */
 private val overlaySecondary = Color.White.copy(alpha = 0.88f)
 
-/** The band behind the title and the programme: dark enough for text over a bright picture. */
-private val topShade = listOf(Color.Black.copy(alpha = 0.9f), Color.Black.copy(alpha = 0.55f), Color.Transparent)
+/** iptv for Apple's shade behind the controls: clear at the top, darker towards the bottom where the text is. */
+private val controlsShade = arrayOf(
+    0f to Color.Black.copy(alpha = 0.35f),
+    0.35f to Color.Transparent,
+    0.6f to Color.Black.copy(alpha = 0.65f),
+    1f to Color.Black.copy(alpha = 0.88f),
+)
 
 /** A soft dark halo under text over the video. */
 private val overPicture = Shadow(color = Color.Black.copy(alpha = 0.85f), offset = Offset(0f, 1f), blurRadius = 8f)
@@ -547,3 +583,5 @@ private const val UP_NEXT_MILLIS = 30_000L
 private const val AUDIO_STEP_MILLIS = 50L
 private const val AUDIO_MAX_MILLIS = 1_000L
 private const val TV_THUMBNAIL_SCALE = 1.5f
+private const val SHORT_THUMBNAIL_SCALE = 0.65f
+private const val SHORT_SCREEN_DP = 480

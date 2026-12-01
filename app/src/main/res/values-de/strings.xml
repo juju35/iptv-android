@@ -36,6 +36,8 @@
     <string name="live_badge">LIVE</string>
     <string name="next">Danach</string>
     <string name="next_programme">Danach %1$s · %2$s</string>
+    <string name="now_label">JETZT</string>
+    <string name="next_label">DANACH</string>
     <string name="no_results">Keine Ergebnisse</string>
     <string name="playback_error">Wiedergabe fehlgeschlagen: %1$s</string>
     <string name="guide_title">Programmführer</string>

@@ -1,5 +1,6 @@
 package me.jstephan.iptv.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -29,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -49,7 +51,7 @@ fun FiltersSection(
     organize: Organize,
     index: CatalogIndex,
     onChange: ((Organize) -> Organize) -> Unit,
-    onOpenLists: () -> Unit,
+    onOpenLists: (MediaKind) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.widthIn(max = 720.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -75,8 +77,28 @@ fun FiltersSection(
             Switch(checked = organize.hidesTestChannels, onCheckedChange = { hides -> onChange { it.copy(hidesTestChannels = hides) } })
             Text(stringResource(R.string.hide_test))
         }
+        ListsLink(R.string.lists_live, MediaKind.LIVE, organize, index) { onOpenLists(MediaKind.LIVE) }
+        ListsLink(R.string.lists_movies, MediaKind.MOVIE, organize, index) { onOpenLists(MediaKind.MOVIE) }
+        ListsLink(R.string.lists_series, MediaKind.SERIES, organize, index) { onOpenLists(MediaKind.SERIES) }
         Removals(organize, index, onChange)
-        OutlinedButton(onClick = onOpenLists) { Text(stringResource(R.string.lists_title)) }
+    }
+}
+
+/** "Live TV lists — All" (or "12 of 40"): opens that kind's lists. */
+@Composable
+private fun ListsLink(title: Int, kind: MediaKind, organize: Organize, index: CatalogIndex, onClick: () -> Unit) {
+    val options = index[kind].listOptions
+    if (options.isEmpty()) return
+    val shown = options.count { it.key !in organize.hiddenLists }
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = onClick).padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(title), modifier = Modifier.weight(1f))
+        Text(
+            if (shown == options.size) stringResource(R.string.all) else stringResource(R.string.lists_shown, shown, options.size),
+            color = Palette.TextDim,
+        )
     }
 }
 
@@ -152,26 +174,53 @@ private fun Removals(organize: Organize, index: CatalogIndex, onChange: ((Organi
 
 /** Every list of a kind: shown or hidden, and for films and series whether it is a row of Home. */
 @Composable
-fun ListsScreen(organize: Organize, index: CatalogIndex, onChange: ((Organize) -> Organize) -> Unit, onBack: () -> Unit) {
+fun ListsScreen(
+    kind: MediaKind,
+    organize: Organize,
+    index: CatalogIndex,
+    onChange: ((Organize) -> Organize) -> Unit,
+    onBack: () -> Unit,
+) {
     val layout = LocalAppLayout.current
-    var kind by rememberSaveable { mutableStateOf(MediaKind.LIVE) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val options = index[kind].listOptions
+    val shown = remember(options, query) {
+        if (query.isBlank()) options else options.filter { it.name.contains(query.trim(), ignoreCase = true) }
+    }
+    val keys = shown.map { it.key }
+    val title = when (kind) {
+        MediaKind.LIVE -> R.string.lists_live
+        MediaKind.MOVIE -> R.string.lists_movies
+        MediaKind.SERIES -> R.string.lists_series
+    }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(layout.gutter), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) {
                     Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back))
                 }
-                Text(stringResource(R.string.lists_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(stringResource(title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             }
             Text(stringResource(R.string.lists_help), style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 8.dp)) {
-                listOf(MediaKind.LIVE to R.string.tab_live, MediaKind.MOVIE to R.string.tab_movies, MediaKind.SERIES to R.string.tab_series)
-                    .forEach { (option, label) ->
-                        FilterChip(selected = kind == option, onClick = { kind = option }, label = { Text(stringResource(label)) })
-                    }
+            SearchField(query, { query = it }, stringResource(R.string.search_lists), Modifier.padding(top = 8.dp).widthIn(max = 760.dp))
+            // "Hide all", then the few lists to keep; with a search, only the lists found.
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
+                val searching = query.isNotBlank()
+                TextButton(
+                    onClick = { onChange { it.copy(hiddenLists = it.hiddenLists - keys.toSet()) } },
+                    enabled = keys.any { it in organize.hiddenLists },
+                ) {
+                    Text(stringResource(if (searching) R.string.show_these else R.string.show_all))
+                }
+                TextButton(
+                    onClick = { onChange { it.copy(hiddenLists = it.hiddenLists + keys) } },
+                    enabled = keys.any { it !in organize.hiddenLists },
+                ) {
+                    Text(stringResource(if (searching) R.string.hide_these else R.string.hide_all))
+                }
             }
         }
-        items(index[kind].listOptions, key = { it.key }) { option ->
+        items(shown, key = { it.key }) { option ->
             ListRow(option, organize, onChange)
         }
     }

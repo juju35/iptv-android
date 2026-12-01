@@ -81,8 +81,14 @@
     <string name="hide_test">Testsender und Trennzeilen ausblenden</string>
     <string name="removals_title">Aus Listennamen entfernter Text</string>
     <string name="removal_add">Hinzufügen</string>
-    <string name="lists_title">Listen</string>
     <string name="lists_help">Jede Liste ein- oder ausblenden und die Zeilen der Startseite wählen.</string>
+    <string name="lists_live">Live-TV-Listen</string>
+    <string name="lists_movies">Filmlisten</string>
+    <string name="lists_series">Serienlisten</string>
+    <string name="lists_shown">%1$d von %2$d</string>
+    <string name="show_these">Diese anzeigen</string>
+    <string name="hide_these">Diese ausblenden</string>
+    <string name="search_lists">Listen suchen</string>
     <string name="on_home">Start</string>
     <string name="loading_provider">%1$s wird geladen…</string>
     <string name="switch_provider">Anbieter wechseln</string>

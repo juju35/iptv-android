@@ -6,6 +6,7 @@
 - Player: a Stop button (top left) ends playback on phones and tablets, where only the system's Back did; the film's or series' poster shows beside the title; live, the programme's poster with the channel's logo in its bottom right corner (the logo alone when the programme has none).
 - The system's media controls (and Android TV's "now playing") show the film's poster or the channel's logo.
 - Language and quality filters: "Show all" and "Hide all", as on iptv for Apple, to keep a single language without unticking every other one.
+- Settings: Live TV, film and series lists each open their own screen ("All" or "12 of 40" beside them), with a search and "Show all" / "Hide all" (or only the lists found), as on iptv for Apple.
 - The filters saved are applied to the lists from launch: lists indexed before the settings were read showed every language.
 
 ## 0.14.3

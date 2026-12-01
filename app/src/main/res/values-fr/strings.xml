@@ -81,8 +81,14 @@
     <string name="hide_test">Masquer les chaînes de test et les lignes de séparation</string>
     <string name="removals_title">Texte retiré des noms de listes</string>
     <string name="removal_add">Ajouter</string>
-    <string name="lists_title">Listes</string>
     <string name="lists_help">Affichez ou masquez chaque liste, et choisissez les rangées de l\'accueil.</string>
+    <string name="lists_live">Listes du direct</string>
+    <string name="lists_movies">Listes de films</string>
+    <string name="lists_series">Listes de séries</string>
+    <string name="lists_shown">%1$d sur %2$d</string>
+    <string name="show_these">Afficher celles-ci</string>
+    <string name="hide_these">Masquer celles-ci</string>
+    <string name="search_lists">Rechercher une liste</string>
     <string name="on_home">Accueil</string>
     <string name="loading_provider">Chargement de %1$s…</string>
     <string name="switch_provider">Changer de fournisseur</string>

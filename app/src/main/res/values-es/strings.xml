@@ -81,8 +81,14 @@
     <string name="hide_test">Ocultar los canales de prueba y las líneas separadoras</string>
     <string name="removals_title">Texto eliminado de los nombres de las listas</string>
     <string name="removal_add">Añadir</string>
-    <string name="lists_title">Listas</string>
     <string name="lists_help">Muestra u oculta cada lista y elige las filas de Inicio.</string>
+    <string name="lists_live">Listas de TV en directo</string>
+    <string name="lists_movies">Listas de películas</string>
+    <string name="lists_series">Listas de series</string>
+    <string name="lists_shown">%1$d de %2$d</string>
+    <string name="show_these">Mostrar estas</string>
+    <string name="hide_these">Ocultar estas</string>
+    <string name="search_lists">Buscar listas</string>
     <string name="on_home">Inicio</string>
     <string name="loading_provider">Cargando %1$s…</string>
     <string name="switch_provider">Cambiar de proveedor</string>

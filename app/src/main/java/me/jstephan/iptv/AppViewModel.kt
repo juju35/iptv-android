@@ -103,10 +103,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     var catalog by mutableStateOf<CatalogState>(CatalogState.Loading)
         private set
 
-    var tab by mutableStateOf(Tab.HOME)
+    private var shownTab by mutableStateOf(Tab.HOME)
 
     /** Detail screens opened over the tabs, the last one on top. */
     val details = mutableStateListOf<MediaItem>()
+
+    /** The tab on screen. Choosing one (the one on screen too) closes the detail pages opened over it, as on iptv for Apple. */
+    var tab: Tab
+        get() = shownTab
+        set(value) {
+            details.clear()
+            shownTab = value
+        }
 
     var playback by mutableStateOf<PlaybackRequest?>(null)
         private set

@@ -54,10 +54,12 @@ fun BrowseScreen(
             Centered { Text(stringResource(R.string.no_results), color = Palette.TextDim) }
         } else {
             val resume = continueWatching.filter { it.item?.kind == index.kind }.takeIf { categoryId == null && query.isBlank() }
-            val header: (@Composable () -> Unit)? = resume?.takeIf { it.isNotEmpty() }?.let { entries ->
-                { ContinueRow(entries, onOpen, onDismiss, inset = 0.dp) }
-            }
-            PosterGrid(results, onOpen, header)
+            val entries = resume.orEmpty()
+            PosterGrid(
+                results,
+                onOpen,
+                header = if (entries.isEmpty()) null else ({ ContinueRow(entries, onOpen, onDismiss, inset = 0.dp) }),
+            )
         }
     }
 }

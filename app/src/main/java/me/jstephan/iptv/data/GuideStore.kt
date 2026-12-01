@@ -124,7 +124,8 @@ class GuideStore(
             return
         }
         val key = "${provider.id}-${source.key}-${preferences.customUrl.hashCode().toUInt().toString(RADIX)}"
-        if (channels.isEmpty() || (fallbackJob?.isActive == true && fallbackKey == key && !force)) return
+        val sameRunning = fallbackJob?.isActive == true && fallbackKey == key
+        if (channels.isEmpty() || (sameRunning && !force)) return
         if (fallbackKey != key) fallback = emptyMap()
         fallbackKey = key
         fallbackJob?.cancel()

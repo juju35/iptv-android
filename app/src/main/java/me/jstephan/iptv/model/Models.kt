@@ -114,8 +114,12 @@ data class Catalog(
 
     val isEmpty: Boolean get() = items.values.all { it.isEmpty() }
 
-    /** The kinds this catalogue lacks (a list that failed to download) taken from [older]. */
-    fun completedWith(older: Catalog): Catalog {
+    /**
+     * The kinds this catalogue lacks (a list that failed to download) taken from [older], the copy on the device: a kind that
+     * failed this time must not wipe it on screen and on disk.
+     */
+    fun completedWith(older: Catalog?): Catalog {
+        older ?: return this
         val missing = MediaKind.entries.filter { items(it).isEmpty() && older.items(it).isNotEmpty() }
         if (missing.isEmpty()) return this
         return Catalog(

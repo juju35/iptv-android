@@ -225,8 +225,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 client.authenticate()
                 fetchCatalog(client)
             }
-            // A kind that failed this time (empty) keeps the copy's: it must not wipe it on screen and on disk.
-            val freshCatalog = fresh.getOrNull()?.let { catalog -> cached?.catalog?.let(catalog::completedWith) ?: catalog }
+            val freshCatalog = fresh.getOrNull()?.completedWith(cached?.catalog)
             catalog = when {
                 freshCatalog != null && !freshCatalog.isEmpty -> {
                     if (provider.kind != ProviderKind.DEMO) launch { cache.save(provider.id, freshCatalog) }

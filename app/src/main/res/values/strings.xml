@@ -127,6 +127,11 @@
     <string name="sync_syncing">Syncing…</string>
     <string name="sync_needs_sign_in">Google access expired or withdrawn.</string>
     <string name="sync_last">Last synced %1$s</string>
+    <string name="sync_passphrase">Encryption passphrase</string>
+    <string name="sync_passphrase_help">Optional: seals the synced file (including provider passwords) with a passphrase. Enter the same one on each device; it is never synced.</string>
+    <string name="sync_passphrase_set">The synced file is sealed with your passphrase.</string>
+    <string name="sync_passphrase_needed">The synced file is sealed with a passphrase: enter it to sync this device.</string>
+    <string name="sync_passphrase_remove">Remove passphrase</string>
     <string name="cast_playing_on">On %1$s</string>
     <string name="cast_stop">Stop casting</string>
     <string name="tracks">Audio and subtitles</string>

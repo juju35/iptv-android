@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.14.3
+
+### Security
+- Sync: an optional passphrase seals the file in Drive (AES-GCM), provider passwords included; a device without it is told so and never overwrites the file.
+- Errors shown on screen (loading, connection test) no longer show the provider's username, password or MAC address.
+- Cleartext is refused for the services the app reaches on its own (Google, TMDB, TVmaze, iTunes, DoH, guides, trailers); IPTV portals keep plain http.
+- TV home screen links carry a per-install key: another app can no longer start playback through them. Demo extras are read only in debug builds.
+- README: a Security section on accounts in Xtream URLs, sync, cleartext and the guide reader.
+
+### Fixes
+- A catalog that fails to load shows an error instead of crashing the app; a failed reorganization keeps the previous lists.
+- Duplicate ids from providers (channels, episodes, cast) no longer crash lists; My list ignores duplicates.
+- Search rebuilds reuse the previous normalized titles: reorganizing a huge catalog is much faster.
+- Progress saves no longer race each other, and a corrupted settings file is reset instead of crashing at launch.
+- The TV home screen is updated only when nothing plays (no work during playback or casting).
+
 ## 0.14.2
 
 ### Fixes

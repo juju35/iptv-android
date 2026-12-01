@@ -123,6 +123,11 @@
     <string name="sync_syncing">Wird synchronisiert…</string>
     <string name="sync_needs_sign_in">Der Google-Zugriff ist abgelaufen oder wurde entzogen.</string>
     <string name="sync_last">Zuletzt synchronisiert: %1$s</string>
+    <string name="sync_passphrase">Verschlüsselungs-Passphrase</string>
+    <string name="sync_passphrase_help">Optional: verschlüsselt die synchronisierte Datei (inklusive Anbieter-Passwörter) mit einer Passphrase. Gib auf jedem Gerät dieselbe ein; sie wird nie synchronisiert.</string>
+    <string name="sync_passphrase_set">Die synchronisierte Datei ist mit deiner Passphrase verschlüsselt.</string>
+    <string name="sync_passphrase_needed">Die synchronisierte Datei ist mit einer Passphrase verschlüsselt: gib sie ein, um dieses Gerät zu synchronisieren.</string>
+    <string name="sync_passphrase_remove">Passphrase entfernen</string>
     <string name="cast_playing_on">Auf %1$s</string>
     <string name="cast_stop">Streaming beenden</string>
     <string name="tracks">Audio und Untertitel</string>

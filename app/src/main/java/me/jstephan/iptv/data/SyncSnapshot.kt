@@ -46,6 +46,28 @@ data class SyncSnapshot(
         const val HOME_LISTS = "homeLists"
         const val MY_LIST = "myList"
 
+        /** The file as stored in the account: [encode]'s JSON, sealed in an envelope when a passphrase is set. */
+        fun stored(snapshot: SyncSnapshot, passphrase: String?): String {
+            val text = snapshot.encode()
+            if (passphrase.isNullOrEmpty()) return text
+            return JsonObject(
+                mapOf("version" to JsonPrimitive(VERSION), SEALED to JsonPrimitive(SyncCipher.seal(text, passphrase))),
+            ).toString()
+        }
+
+        /**
+         * The account's file: [Read.Open] (a plain file whatever the passphrase, or a sealed one it opens), or [Read.Locked]
+         * when it's sealed and the passphrase is missing or wrong.
+         */
+        fun read(text: String, passphrase: String?): Read {
+            val sealed = runCatching { Json.parseToJsonElement(text) }.getOrNull().obj()?.get(SEALED).text()
+                ?: return Read.Open(decode(text) ?: SyncSnapshot())
+            val opened = passphrase?.takeIf { it.isNotEmpty() }?.let { SyncCipher.open(sealed, it) } ?: return Read.Locked
+            return Read.Open(decode(opened) ?: SyncSnapshot())
+        }
+
+        private const val SEALED = "sealed"
+
         fun decode(text: String): SyncSnapshot? {
             val json = runCatching { Json.parseToJsonElement(text) }.getOrNull().obj() ?: return null
             return SyncSnapshot(
@@ -106,6 +128,13 @@ data class SyncSnapshot(
         homeLists = lists[HOME_LISTS].orEmpty(),
         myList = lists[MY_LIST].orEmpty(),
     )
+}
+
+/** What the account's file holds once read. */
+sealed interface Read {
+    data class Open(val snapshot: SyncSnapshot) : Read
+
+    data object Locked : Read
 }
 
 /**

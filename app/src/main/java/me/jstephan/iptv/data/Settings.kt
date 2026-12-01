@@ -2,8 +2,10 @@ package me.jstephan.iptv.data
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -13,7 +15,11 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
 /** The app's settings file, on the device. */
-internal val Context.settings: DataStore<Preferences> by preferencesDataStore(name = "settings")
+/** A file damaged (the device switched off mid-write) starts over empty instead of failing every launch. */
+internal val Context.settings: DataStore<Preferences> by preferencesDataStore(
+    name = "settings",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
 
 /** How the programme guide is fetched. */
 data class GuidePreferences(

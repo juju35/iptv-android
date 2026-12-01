@@ -60,6 +60,20 @@ Sync uses Google's Authorization API with the `drive.appdata` scope, which needs
 
 `keytool -list -v -keystore release.jks -alias <alias>` prints a keystore's SHA-1. No client ID goes in the app.
 
+## Security
+
+- **Provider accounts** are kept on the device sealed by the Android Keystore. Xtream puts the username and password in every
+  stream address (the protocol leaves no choice), so they travel with the stream to the provider and, when casting, to the
+  Chromecast. Errors shown on screen have the username, password and MAC address masked.
+- **Sync** goes to the app's hidden Drive folder, which only this app can read. An optional passphrase (Settings › Sync)
+  seals the file with AES-GCM (PBKDF2-SHA256 key, 210,000 iterations): enter the same one on each device; it is kept sealed
+  by the Keystore and never synced. Without it, the file holds the provider passwords as they are.
+- **Cleartext**: IPTV portals and streams are very often plain `http`, so cleartext stays allowed for them; the services the
+  app reaches on its own (Google, TMDB, TVmaze, iTunes, DNS over HTTPS, xmltvfr.fr, YouTube, Vimeo) are https only.
+- **XMLTV guides** are read by a streaming reader of our own that knows only XML's five predefined entities: a `DOCTYPE` or a
+  declared entity is ignored, never resolved (no XXE).
+- **TV home screen links** carry a key generated on install: another app can't start playback through them.
+
 ## Release
 
 Bump `appVersion` in `app/build.gradle.kts`, add its `## x.y.z` section to [CHANGELOG.md](CHANGELOG.md) and push to

@@ -74,6 +74,16 @@ class GoogleSync(
     var error by mutableStateOf<String?>(null)
         private set
 
+    /** The account's file is sealed with a passphrase this device lacks: Settings asks for it. */
+    var needsPassphrase by mutableStateOf(false)
+        private set
+
+    /** A passphrase is set here: the file is sealed with it. */
+    var hasPassphrase by mutableStateOf(false)
+        private set
+
+    private var passphrase: String? = null
+
     /** Access was withdrawn or expired: Settings offers to sign in again. */
     var needsSignIn by mutableStateOf(false)
         private set
@@ -85,6 +95,8 @@ class GoogleSync(
             isEnabled = values[ENABLED] == true
             email = values[EMAIL]
             lastSyncMillis = values[LAST_SYNC]
+            passphrase = withContext(Dispatchers.IO) { Secrets.open(values[PASSPHRASE]) }?.takeIf { it.isNotEmpty() }
+            hasPassphrase = passphrase != null
             if (isEnabled) sync()
             watch()
         }
@@ -125,6 +137,20 @@ class GoogleSync(
         scope.launch {
             store.edit { it[ENABLED] = true }
             sync(accessToken)
+        }
+    }
+
+    /**
+     * The passphrase that seals the account's file, the same on every device (empty: none, the file is stored as it is). Kept
+     * here sealed by the Keystore, never synced; the next sync seals (or opens) the file with it.
+     */
+    fun setPassphrase(value: String) {
+        passphrase = value.takeIf { it.isNotEmpty() }
+        hasPassphrase = passphrase != null
+        needsPassphrase = false
+        scope.launch {
+            store.edit { if (value.isEmpty()) it.remove(PASSPHRASE) else it[PASSPHRASE] = Secrets.seal(value) }
+            sync()
         }
     }
 
@@ -175,13 +201,25 @@ class GoogleSync(
             email?.let { address -> store.edit { it[EMAIL] = address } }
         }
         val id = drive.fileId()
-        val remote = id?.let { SyncSnapshot.decode(drive.download(it)) } ?: SyncSnapshot()
+        val text = id?.let { drive.download(it) }
+        val read = text?.let { SyncSnapshot.read(it, passphrase) } ?: Read.Open(SyncSnapshot())
+        // Sealed with a passphrase this device doesn't have (or a wrong one): nothing is read nor written over it.
+        if (read !is Read.Open) {
+            needsPassphrase = true
+            return
+        }
+        needsPassphrase = false
+        val remote = read.snapshot
+        val remoteSealed = text?.let { SyncSnapshot.read(it, null) } == Read.Locked
         val local = local()
         val merged = SyncMerge.merge(loadBase() ?: SyncSnapshot(), local, remote)
         if (merged != local) apply(merged)
         // As saved here (progress pruned), so the next merge starts from the same state on both sides.
         val result = local()
-        if (id == null || result != remote) drive.upload(id, result.encode())
+        // Also when the passphrase was set or removed: the file is sealed again, or opened.
+        if (id == null || result != remote || remoteSealed != !passphrase.isNullOrEmpty()) {
+            drive.upload(id, SyncSnapshot.stored(result, passphrase))
+        }
         saveBase(result)
         val now = System.currentTimeMillis()
         lastSyncMillis = now
@@ -239,6 +277,7 @@ class GoogleSync(
     private companion object {
         val ENABLED = booleanPreferencesKey("sync_enabled")
         val EMAIL = stringPreferencesKey("sync_email")
+        val PASSPHRASE = stringPreferencesKey("sync_passphrase")
         val LAST_SYNC = longPreferencesKey("sync_last")
         const val SETTINGS_DELAY_MILLIS = 3_000L
         const val PROGRESS_DELAY_MILLIS = 60_000L

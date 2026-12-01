@@ -7,10 +7,13 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,6 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.ApiException
@@ -70,6 +75,7 @@ fun SyncSettingsSection(sync: GoogleSync, modifier: Modifier = Modifier) {
             Button(onClick = signIn) { Text(stringResource(R.string.sync_sign_in)) }
         } else {
             SyncStatus(sync)
+            PassphraseField(sync)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (sync.needsSignIn) {
                     Button(onClick = signIn) { Text(stringResource(R.string.sync_sign_in_again)) }
@@ -82,6 +88,42 @@ fun SyncSettingsSection(sync: GoogleSync, modifier: Modifier = Modifier) {
             }
         }
         (signInError ?: sync.error)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+    }
+}
+
+/** Seals the account's file: the same passphrase on every device, never synced; empty to store it as it is. */
+@Composable
+private fun PassphraseField(sync: GoogleSync) {
+    var value by remember { mutableStateOf("") }
+    val help = when {
+        sync.needsPassphrase -> R.string.sync_passphrase_needed
+        sync.hasPassphrase -> R.string.sync_passphrase_set
+        else -> R.string.sync_passphrase_help
+    }
+    Text(
+        stringResource(help),
+        style = MaterialTheme.typography.bodySmall,
+        color = if (sync.needsPassphrase) MaterialTheme.colorScheme.error else Palette.TextDim,
+    )
+    OutlinedTextField(
+        value = value,
+        onValueChange = { value = it },
+        label = { Text(stringResource(R.string.sync_passphrase)) },
+        singleLine = true,
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (value.isNotEmpty()) {
+            OutlinedButton(onClick = {
+                sync.setPassphrase(value)
+                value = ""
+            }) { Text(stringResource(R.string.save)) }
+        }
+        if (sync.hasPassphrase && value.isEmpty()) {
+            OutlinedButton(onClick = { sync.setPassphrase("") }) { Text(stringResource(R.string.sync_passphrase_remove)) }
+        }
     }
 }
 

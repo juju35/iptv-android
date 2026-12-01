@@ -21,15 +21,19 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        // `adb shell am start -n me.jstephan.iptv/.MainActivity --ez demo true`: made-up catalogue for the screenshots;
-        // `--es tab live` opens a tab, `-d iptv://item/demo-movie-1` an item's page.
+        // Debug builds only (the screenshots'): `adb shell am start -n me.jstephan.iptv/.MainActivity --ez demo true` shows a
+        // made-up catalogue, `--es tab live` opens a tab, `--es query …` types a search. Another app can't switch them on.
+        if (BuildConfig.DEBUG) demoExtras(intent)
+        isTv = packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+        setContent { IptvApp(model, isTv) }
+        if (savedInstanceState == null) openLink(intent)
+    }
+
+    private fun demoExtras(intent: Intent?) {
         if (intent?.getBooleanExtra(EXTRA_DEMO, false) == true) model.startDemo()
         intent?.getStringExtra(EXTRA_TAB)?.let { name -> Tab.entries.firstOrNull { it.name.equals(name, ignoreCase = true) } }
             ?.let { model.tab = it }
         intent?.getStringExtra(EXTRA_QUERY)?.let { model.demoQuery = it }
-        isTv = packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
-        setContent { IptvApp(model, isTv) }
-        if (savedInstanceState == null) openLink(intent)
     }
 
     /** Leaving the app while a film or channel plays, before Android 12 (later, the player's params enter on their own). */
@@ -52,7 +56,7 @@ class MainActivity : FragmentActivity() {
 
     /** A card of Android TV's home screen: its page or playback once the lists are there. */
     private fun openLink(intent: Intent?) {
-        val (id, play) = TvHome.parse(intent?.data) ?: return
+        val (id, play) = TvHome.parse(this, intent?.data) ?: return
         model.stopPlayback()
         model.pendingLink = id to play
     }

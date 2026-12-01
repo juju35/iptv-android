@@ -123,6 +123,11 @@
     <string name="sync_syncing">Sincronizando…</string>
     <string name="sync_needs_sign_in">El acceso de Google ha caducado o se ha retirado.</string>
     <string name="sync_last">Última sincronización: %1$s</string>
+    <string name="sync_passphrase">Frase de cifrado</string>
+    <string name="sync_passphrase_help">Opcional: cifra el archivo sincronizado (contraseñas de los proveedores incluidas) con una frase. Escribe la misma en cada dispositivo; nunca se sincroniza.</string>
+    <string name="sync_passphrase_set">El archivo sincronizado está cifrado con tu frase.</string>
+    <string name="sync_passphrase_needed">El archivo sincronizado está cifrado con una frase: escríbela para sincronizar este dispositivo.</string>
+    <string name="sync_passphrase_remove">Quitar la frase</string>
     <string name="cast_playing_on">En %1$s</string>
     <string name="cast_stop">Dejar de enviar</string>
     <string name="tracks">Audio y subtítulos</string>

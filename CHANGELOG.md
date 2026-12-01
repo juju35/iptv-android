@@ -19,6 +19,7 @@
 - Continue watching is per provider: another provider's films and episodes no longer show in its row (Home, Films, Series, the TV home screen).
 - Choosing another provider (or adding one) goes straight to the loading screen, then its Home, instead of staying in Settings.
 - Stalker films and series have their sound: files other than HLS or MP4 (MKV, AVI…) play in VLC from the start, as on iptv for Apple, and any stream whose sound Media3 can't decode (AC3, DTS…) moves to VLC where it was instead of playing silently.
+- Android 12+: the system's launch screen no longer shows the icon large before the app's splash; it is the splash's violet, then the splash.
 - Choosing a tab closes the film, series or channel page opened over it, instead of staying on it.
 - Live TV channel page: the programme's poster (TMDB) beside its summary.
 - The system's media controls (and Android TV's "now playing") show the film's poster or the channel's logo.

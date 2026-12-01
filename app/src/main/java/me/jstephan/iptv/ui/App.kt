@@ -194,6 +194,7 @@ private fun Content(model: AppViewModel, modifier: Modifier) {
                     model.tab == Tab.MOVIES || model.tab == Tab.SERIES -> BrowseScreen(
                         state.index[if (model.tab == Tab.MOVIES) MediaKind.MOVIE else MediaKind.SERIES],
                         model.progressStore.continueWatching(),
+                        state.index.myList,
                         onOpen = model::open,
                         onDismiss = { scope.launch { model.progressStore.dismiss(it.itemId) } },
                     )

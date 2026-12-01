@@ -295,6 +295,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun saveProvider(provider: Provider) {
+        // A new provider: straight to its loading screen, then its lists (an edited one stays in Settings).
+        if (provider.id != selected.value?.id) tab = Tab.HOME
         viewModelScope.launch {
             store.save(provider)
             store.select(provider.id)
@@ -308,7 +310,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Another provider: straight to its loading screen (the splash), then its Home, as on iptv for Apple. */
     fun selectProvider(id: String) {
+        if (id != selected.value?.id) tab = Tab.HOME
         viewModelScope.launch { store.select(id) }
     }
 

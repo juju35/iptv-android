@@ -1,0 +1,35 @@
+IPTV lit les chaînes en direct, films et séries de l’abonnement IPTV que vous avez déjà, avec l’allure d’une plateforme de streaming, sur téléphone, tablette, pliable et Android TV.
+
+Important : IPTV ne fournit aucune chaîne ni aucun contenu. Ajoutez le compte de votre propre fournisseur (Xtream Codes, ou portail Stalker avec une adresse MAC) ; l’app lit seulement ce qu’il vous donne.
+
+★ Un accueil de plateforme de streaming
+• Top 10 des films et séries, listes de votre fournisseur, Reprendre et Ma liste
+• Fiches films et séries : saisons, épisodes, bandes-annonces, casting et équipe
+• Recherche dans la TV en direct, les films et les séries à la fois
+
+★ TV en direct
+• Le programme en cours et le suivant de chaque chaîne, avec le guide
+• Trois panneaux sur tablette en paysage et sur Android TV
+• Un guide public prend le relais quand celui du fournisseur manque
+
+★ Pensée pour les catalogues immenses
+• Des dizaines de milliers de chaînes et de titres restent fluides
+• Les listes s’affichent tout de suite depuis la copie sur l’appareil, puis se mettent à jour
+• Recherche instantanée, guides demandés seulement pour ce qui est à l’écran
+
+★ Lecture
+• HLS, MPEG-TS, MP4, MKV, avec VLC en secours pour les flux difficiles
+• Pistes audio et sous-titres, image dans l’image, reprise là où vous en étiez
+• Chromecast
+
+★ Partout
+• Téléphone, tablette, pliables (lecture en mode chevalet) et Android TV avec la télécommande
+• Écran d’accueil Android TV : Reprendre et une chaîne Ma liste
+• Synchronisation des fournisseurs, de Ma liste, de la progression et des réglages avec votre compte Google, chiffrée en option par votre phrase secrète
+
+★ Confidentialité
+• Ni pub, ni pistage, ni compte chez nous
+• Mots de passe des fournisseurs chiffrés sur l’appareil
+• DNS chiffré (DNS over HTTPS) pour les fournisseurs bloqués par votre réseau
+
+Disponible en français, anglais, espagnol et allemand.

@@ -1,0 +1,35 @@
+IPTV spielt die Live-Sender, Filme und Serien deines bestehenden IPTV-Abos ab, im Look einer Streaming-Plattform, auf Smartphone, Tablet, Foldable und Android TV.
+
+Wichtig: IPTV stellt keine Sender und keine Inhalte bereit. Füge das Konto deines eigenen Anbieters hinzu (Xtream Codes oder Stalker-Portal mit MAC-Adresse); die App spielt nur ab, was er dir liefert.
+
+★ Ein Startbildschirm wie bei Streaming-Plattformen
+• Top 10 der Filme und Serien, die Listen deines Anbieters, Weiterschauen und Meine Liste
+• Film- und Serienseiten: Staffeln, Folgen, Trailer, Besetzung und Stab
+• Suche in Live-TV, Filmen und Serien gleichzeitig
+
+★ Live-TV
+• Aktuelle und nächste Sendung jedes Senders, mit Programmführer
+• Drei Spalten auf Tablets im Querformat und auf Android TV
+• Ein öffentlicher Programmführer springt ein, wenn der des Anbieters fehlt
+
+★ Gemacht für riesige Kataloge
+• Zehntausende Sender und Titel bleiben flüssig
+• Listen erscheinen sofort aus der Kopie auf dem Gerät und werden dann aktualisiert
+• Sofortsuche, Programmdaten nur für das, was auf dem Bildschirm ist
+
+★ Wiedergabe
+• HLS, MPEG-TS, MP4, MKV, mit VLC als Ausweichlösung für schwierige Streams
+• Audio- und Untertitelspuren, Bild-im-Bild, Fortsetzen, wo du warst
+• Chromecast
+
+★ Überall
+• Smartphone, Tablet, Foldables (Tischmodus) und Android TV mit voller Fernbedienungsunterstützung
+• Android-TV-Startbildschirm: Weiterschauen und ein Kanal Meine Liste
+• Synchronisierung von Anbietern, Meiner Liste, Fortschritt und Einstellungen über dein Google-Konto, optional mit deiner eigenen Passphrase verschlüsselt
+
+★ Datenschutz
+• Keine Werbung, kein Tracking, kein Konto bei uns
+• Anbieter-Passwörter auf dem Gerät verschlüsselt
+• Verschlüsseltes DNS (DNS over HTTPS) für Anbieter, die dein Netz blockiert
+
+Verfügbar auf Deutsch, Englisch, Französisch und Spanisch.

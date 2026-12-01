@@ -1,11 +1,11 @@
 package me.jstephan.iptv.player
 
 import android.content.Context
-import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.net.toUri
 import com.google.android.gms.cast.CastMediaControlIntent
 import com.google.android.gms.cast.MediaInfo
 import com.google.android.gms.cast.MediaLoadRequestData
@@ -123,7 +123,7 @@ class CastController {
         val metadata = MediaMetadata(if (request.isLive) MediaMetadata.MEDIA_TYPE_GENERIC else MediaMetadata.MEDIA_TYPE_MOVIE).apply {
             putString(MediaMetadata.KEY_TITLE, request.title)
             (request.channel?.name ?: request.subtitle)?.let { putString(MediaMetadata.KEY_SUBTITLE, it) }
-            request.artworkUrl?.let { addImage(WebImage(Uri.parse(it))) }
+            request.artworkUrl?.let { addImage(WebImage(it.toUri())) }
         }
         val info = MediaInfo.Builder(request.url)
             .setStreamType(if (request.isLive) MediaInfo.STREAM_TYPE_LIVE else MediaInfo.STREAM_TYPE_BUFFERED)

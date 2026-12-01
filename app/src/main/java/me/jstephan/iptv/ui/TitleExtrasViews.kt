@@ -3,7 +3,6 @@ package me.jstephan.iptv.ui
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import me.jstephan.iptv.AppViewModel
 import me.jstephan.iptv.R
 import me.jstephan.iptv.data.CastMember
@@ -138,7 +138,7 @@ private fun videoType(type: String) = when (type) {
 /** The browser, or the YouTube app where installed (and on TV, where there's often no browser). */
 private fun Context.openVideo(video: TitleVideo) {
     try {
-        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(video.pageUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        startActivity(Intent(Intent.ACTION_VIEW, video.pageUrl.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (error: ActivityNotFoundException) {
         // Nothing can open it: the card stays.
     }

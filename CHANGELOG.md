@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.0
+
+### Features
+- See all: Home's My list and list rows open their whole list as a grid of posters.
+- While a provider's lists load, Home's shape pulses where the rows will appear, the provider and the progress below.
+
 ## 0.13.0
 
 ### Features

@@ -6,9 +6,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
@@ -43,17 +40,7 @@ fun BrowseScreen(index: KindIndex, onOpen: (MediaItem) -> Unit) {
         if (results.isEmpty() && query.isNotBlank()) {
             Centered { Text(stringResource(R.string.no_results), color = Palette.TextDim) }
         } else {
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(layout.posterWidth),
-                contentPadding = PaddingValues(horizontal = layout.gutter, vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                items(results, key = { it.id }, contentType = { "poster" }) { item ->
-                    PosterCard(item, width = null, onClick = { onOpen(item) })
-                }
-            }
+            PosterGrid(results, onOpen)
         }
     }
 }

@@ -6,15 +6,20 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -29,12 +34,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
+import me.jstephan.iptv.R
 import me.jstephan.iptv.model.MediaItem
 import me.jstephan.iptv.model.MediaKind
 import kotlin.math.absoluteValue
@@ -123,21 +130,46 @@ fun PosterCard(item: MediaItem, width: Dp?, onClick: () -> Unit, modifier: Modif
     }
 }
 
-/** A titled horizontal row of posters. */
+/** A titled horizontal row of posters; with [onSeeAll], a "See all" at the end of the title opens the whole list. */
 @Composable
-fun PosterRow(title: String, items: List<MediaItem>, posterWidth: Dp, onOpen: (MediaItem) -> Unit) {
+fun PosterRow(title: String, items: List<MediaItem>, posterWidth: Dp, onSeeAll: (() -> Unit)? = null, onOpen: (MediaItem) -> Unit) {
     if (items.isEmpty()) return
     Column(Modifier.padding(vertical = 8.dp)) {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = LocalAppLayout.current.gutter, vertical = 6.dp),
-        )
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = LocalAppLayout.current.gutter, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            onSeeAll?.let { seeAll ->
+                Text(
+                    stringResource(R.string.see_all),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Palette.AccentSoft,
+                    modifier = Modifier.focusLift(RoundedCornerShape(8.dp), seeAll).padding(horizontal = 8.dp, vertical = 4.dp),
+                )
+            }
+        }
         LazyRow(contentPadding = PaddingValues(horizontal = LocalAppLayout.current.gutter, vertical = 6.dp)) {
             items(items, key = { it.id }, contentType = { "poster" }) { item ->
                 PosterCard(item, posterWidth, onClick = { onOpen(item) }, modifier = Modifier.padding(end = 12.dp))
             }
+        }
+    }
+}
+
+/** Posters as many abreast as fit, lazily: the browse tabs and See all. */
+@Composable
+fun PosterGrid(items: List<MediaItem>, onOpen: (MediaItem) -> Unit) {
+    val layout = LocalAppLayout.current
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(layout.posterWidth),
+        contentPadding = PaddingValues(horizontal = layout.gutter, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        items(items, key = { it.id }, contentType = { "poster" }) { item ->
+            PosterCard(item, width = null, onClick = { onOpen(item) })
         }
     }
 }

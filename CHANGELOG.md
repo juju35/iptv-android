@@ -7,6 +7,7 @@
 - Films and Series: a My list chip (that kind's titles), as on Live TV.
 - Films and Series: a Continue watching row of that kind above the posters (under "All", without a search), as on iptv for Apple.
 - A phone in landscape: the side menu shows its icons only (the chosen tab keeps its label) so every tab fits, Settings included.
+- Google sign-in: an account picked without access to Drive says why on screen (Google's refusal, or a build whose SHA-1 has no OAuth client) instead of doing nothing.
 - Choosing a tab closes the film, series or channel page opened over it, instead of staying on it.
 - Live TV channel page: the programme's poster (TMDB) beside its summary.
 - The system's media controls (and Android TV's "now playing") show the film's poster or the channel's logo.

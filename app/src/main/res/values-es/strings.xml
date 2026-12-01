@@ -125,6 +125,8 @@
     <string name="sync_help">Proveedores, Mi lista, filtros, listas, progreso y ajustes te siguen en tus otros dispositivos Android, a través de una carpeta oculta de tu Google Drive que solo esta app puede leer.</string>
     <string name="sync_sign_in">Iniciar sesión con Google</string>
     <string name="sync_sign_in_again">Volver a iniciar sesión</string>
+    <string name="sync_not_registered">Cuenta elegida, pero Google ha denegado el acceso a Drive: el certificado de firma (SHA-1) de esta versión no tiene cliente OAuth de Android en el proyecto de Google Cloud (ver el README).</string>
+    <string name="sync_cancelled">Inicio de sesión de Google cancelado o rechazado.</string>
     <string name="sync_now">Sincronizar ahora</string>
     <string name="sync_stop">Dejar de sincronizar</string>
     <string name="sync_account">Cuenta: %1$s</string>

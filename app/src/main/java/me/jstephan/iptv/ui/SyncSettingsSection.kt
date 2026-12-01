@@ -1,6 +1,8 @@
 package me.jstephan.iptv.ui
 
 import android.app.Activity
+import android.content.Context
+import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -31,6 +33,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.ApiException
+import com.google.android.gms.common.api.CommonStatusCodes
 import kotlinx.coroutines.launch
 import me.jstephan.iptv.R
 import me.jstephan.iptv.data.GoogleAuthorization
@@ -44,12 +47,20 @@ fun SyncSettingsSection(sync: GoogleSync, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var signInError by remember { mutableStateOf<String?>(null) }
+    val notRegistered = stringResource(R.string.sync_not_registered)
+    val cancelled = stringResource(R.string.sync_cancelled)
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-        if (result.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
-        try {
-            Identity.getAuthorizationClient(context).getAuthorizationResultFromIntent(result.data).accessToken?.let(sync::enable)
-        } catch (failure: ApiException) {
-            signInError = failure.message
+        // An account picked but no access: said on screen rather than nothing, with Google's reason when it gives one.
+        val data = result.data
+        signInError = when {
+            data != null -> when (val refusal = consentRefusal(context, data, result.resultCode, sync)) {
+                null -> null
+                ConsentRefusal.NotRegistered -> notRegistered
+                ConsentRefusal.Cancelled -> cancelled
+                is ConsentRefusal.Other -> refusal.message
+            }
+            result.resultCode != Activity.RESULT_OK -> cancelled
+            else -> null
         }
     }
     val signIn: () -> Unit = {
@@ -64,7 +75,7 @@ fun SyncSettingsSection(sync: GoogleSync, modifier: Modifier = Modifier) {
                     result.accessToken?.let(sync::enable)
                 }
             } catch (failure: ApiException) {
-                signInError = failure.message
+                signInError = if (failure.statusCode == CommonStatusCodes.DEVELOPER_ERROR) notRegistered else failure.message
             }
         }
     }
@@ -88,6 +99,29 @@ fun SyncSettingsSection(sync: GoogleSync, modifier: Modifier = Modifier) {
             }
         }
         (signInError ?: sync.error)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+    }
+}
+
+/** Why Google gave no access to Drive. */
+private sealed interface ConsentRefusal {
+    /** DEVELOPER_ERROR: no Android OAuth client for this package and this signing certificate's SHA-1. */
+    data object NotRegistered : ConsentRefusal
+
+    data object Cancelled : ConsentRefusal
+
+    data class Other(val message: String) : ConsentRefusal
+}
+
+/** The consent screen's answer: access granted and sync turned on (null), or why not. */
+private fun consentRefusal(context: Context, data: Intent, resultCode: Int, sync: GoogleSync): ConsentRefusal? = try {
+    val token = Identity.getAuthorizationClient(context).getAuthorizationResultFromIntent(data).accessToken
+    token?.let(sync::enable)
+    ConsentRefusal.Cancelled.takeIf { token == null && resultCode != Activity.RESULT_OK }
+} catch (failure: ApiException) {
+    when {
+        failure.statusCode == CommonStatusCodes.DEVELOPER_ERROR -> ConsentRefusal.NotRegistered
+        failure.message != null -> ConsentRefusal.Other(failure.message.orEmpty())
+        else -> ConsentRefusal.Cancelled
     }
 }
 

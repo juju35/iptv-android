@@ -129,6 +129,8 @@
     <string name="sync_help">Providers, My list, filters, lists, progress and settings follow you on your other Android devices, through a hidden folder of your Google Drive that only this app can read.</string>
     <string name="sync_sign_in">Sign in with Google</string>
     <string name="sync_sign_in_again">Sign in again</string>
+    <string name="sync_not_registered">Signed in, but Google refused access to Drive: this build\'s signing certificate (SHA-1) has no Android OAuth client in the Google Cloud project (see the README).</string>
+    <string name="sync_cancelled">Google sign-in cancelled or refused.</string>
     <string name="sync_now">Sync now</string>
     <string name="sync_stop">Stop syncing</string>
     <string name="sync_account">Account: %1$s</string>

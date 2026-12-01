@@ -125,6 +125,8 @@
     <string name="sync_help">Fournisseurs, Ma liste, filtres, listes, progression et réglages vous suivent sur vos autres appareils Android, via un dossier caché de votre Google Drive que seule cette app peut lire.</string>
     <string name="sync_sign_in">Se connecter avec Google</string>
     <string name="sync_sign_in_again">Se reconnecter</string>
+    <string name="sync_not_registered">Compte choisi, mais Google a refusé l’accès à Drive : le certificat de signature (SHA-1) de cette version n’a pas de client OAuth Android dans le projet Google Cloud (voir le README).</string>
+    <string name="sync_cancelled">Connexion Google annulée ou refusée.</string>
     <string name="sync_now">Synchroniser</string>
     <string name="sync_stop">Arrêter la synchronisation</string>
     <string name="sync_account">Compte : %1$s</string>

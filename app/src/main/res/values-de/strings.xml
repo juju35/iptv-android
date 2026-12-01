@@ -125,6 +125,8 @@
     <string name="sync_help">Anbieter, Meine Liste, Filter, Listen, Fortschritt und Einstellungen folgen dir auf deine anderen Android-Geräte, über einen versteckten Ordner in deinem Google Drive, den nur diese App lesen kann.</string>
     <string name="sync_sign_in">Mit Google anmelden</string>
     <string name="sync_sign_in_again">Erneut anmelden</string>
+    <string name="sync_not_registered">Konto gewählt, aber Google hat den Zugriff auf Drive verweigert: Für das Signaturzertifikat (SHA-1) dieser Version gibt es keinen Android-OAuth-Client im Google-Cloud-Projekt (siehe README).</string>
+    <string name="sync_cancelled">Google-Anmeldung abgebrochen oder abgelehnt.</string>
     <string name="sync_now">Jetzt synchronisieren</string>
     <string name="sync_stop">Synchronisierung beenden</string>
     <string name="sync_account">Konto: %1$s</string>

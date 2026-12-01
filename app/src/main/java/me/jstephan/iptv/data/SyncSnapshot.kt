@@ -81,7 +81,8 @@ data class SyncSnapshot(
                 HOME_LISTS to organize.homeLists,
                 MY_LIST to organize.myList,
             ).filterValues { it.isNotEmpty() },
-            progress = progress,
+            // As saved: the same entries compare equal however they were loaded (no upload for nothing).
+            progress = progress.mapValues { ProgressStore.saved(it.value) },
         )
     }
 

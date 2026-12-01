@@ -56,7 +56,7 @@ private data class TestResult(val error: String? = null, val expiresAtMillis: Lo
 
 /** Signs in with what the form holds, without saving: OK with the subscription's end, or the provider's answer. */
 @Composable
-fun ConnectionTest(enabled: Boolean, provider: () -> Provider) {
+fun ConnectionTest(enabled: Boolean, provider: () -> Provider, clientFor: (Provider) -> IptvClient? = { null }) {
     val scope = rememberCoroutineScope()
     var testing by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<TestResult?>(null) }
@@ -68,7 +68,8 @@ fun ConnectionTest(enabled: Boolean, provider: () -> Provider) {
                 result = null
                 scope.launch {
                     result = attempt {
-                        val client = IptvClient.forProvider(provider())
+                        val tested = provider()
+                        val client = clientFor(tested) ?: IptvClient.forProvider(tested)
                         client.authenticate()
                         TestResult(expiresAtMillis = attempt { (client as? AccountSource)?.accountInfo() }.getOrNull()?.expiresAtMillis)
                     }.getOrElse { TestResult(error = it.message ?: it.javaClass.simpleName) }

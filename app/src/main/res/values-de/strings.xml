@@ -141,4 +141,5 @@
     <string name="test_ok">Verbunden</string>
     <string name="search_everything">Sender, Filme und Serien</string>
     <string name="see_all">Alle anzeigen</string>
+    <string name="stream_ended">Der Sender sendet nicht mehr</string>
 </resources>

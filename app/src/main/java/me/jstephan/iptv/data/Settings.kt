@@ -89,7 +89,7 @@ class MetadataSettings(context: Context) {
 
     val preferences: Flow<MetadataPreferences> = store.data.map { values ->
         MetadataPreferences(
-            tmdbKey = values[TMDB_KEY].orEmpty(),
+            tmdbKey = Secrets.open(values[TMDB_KEY]).orEmpty(),
             cacheLimitMb = values[CACHE_LIMIT] ?: MetadataCache.DEFAULT_LIMIT_MB,
             dns = EncryptedDns.of(values[DNS]),
             customDnsUrl = values[CUSTOM_DNS].orEmpty(),
@@ -98,7 +98,7 @@ class MetadataSettings(context: Context) {
 
     suspend fun update(preferences: MetadataPreferences) {
         store.edit {
-            it[TMDB_KEY] = preferences.tmdbKey.trim()
+            it[TMDB_KEY] = preferences.tmdbKey.trim().let { key -> if (key.isEmpty()) key else Secrets.seal(key) }
             it[CACHE_LIMIT] = preferences.cacheLimitMb
             it[DNS] = preferences.dns.key
             it[CUSTOM_DNS] = preferences.customDnsUrl.trim()

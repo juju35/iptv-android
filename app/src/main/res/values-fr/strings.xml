@@ -141,4 +141,5 @@
     <string name="test_ok">Connecté</string>
     <string name="search_everything">Chaînes, films et séries</string>
     <string name="see_all">Tout voir</string>
+    <string name="stream_ended">La chaîne a cessé d\'émettre</string>
 </resources>

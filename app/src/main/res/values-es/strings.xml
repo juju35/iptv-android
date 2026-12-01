@@ -141,4 +141,5 @@
     <string name="test_ok">Conectado</string>
     <string name="search_everything">Canales, películas y series</string>
     <string name="see_all">Ver todo</string>
+    <string name="stream_ended">El canal ha dejado de emitir</string>
 </resources>

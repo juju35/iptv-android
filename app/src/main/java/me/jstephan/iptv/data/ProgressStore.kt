@@ -189,6 +189,20 @@ class ProgressStore(filesDir: File, private val now: () -> Long = System::curren
             ),
         )
 
+        /** As saved: the item with only what's kept of it, so a synced copy compares equal to the one in memory. */
+        fun saved(entry: PlaybackProgress): PlaybackProgress = entry.copy(
+            item = entry.item?.let {
+                MediaItem(
+                    id = it.id,
+                    kind = it.kind,
+                    name = it.name,
+                    posterUrl = it.posterUrl,
+                    playbackRef = it.playbackRef,
+                    containerExtension = it.containerExtension,
+                )
+            },
+        )
+
         private fun decodeItem(json: JsonObject): MediaItem? {
             val kind = MediaKind.entries.firstOrNull { it.name == json["kind"].text() } ?: return null
             return MediaItem(

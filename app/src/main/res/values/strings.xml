@@ -145,4 +145,5 @@
     <string name="test_ok">Connected</string>
     <string name="search_everything">Channels, movies and series</string>
     <string name="see_all">See all</string>
+    <string name="stream_ended">The channel stopped broadcasting</string>
 </resources>

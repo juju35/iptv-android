@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.14.1
+
+### Fixes
+- Stalker: an expired token (or one another session took for the MAC) is renewed with a new handshake and the call made again, instead of every later call failing; calls made at once share one handshake.
+- Settings and the connection test use the selected provider's client already signed in, so they no longer end its session on portals that allow one per MAC.
+- Switching provider stops the previous provider's guide download.
+- A live channel whose stream ends is opened again (twice at most), then a message says it stopped, instead of a frozen picture.
+- Google sync no longer uploads at every return to the app when nothing changed.
+- Stalker portals get the device's time zone instead of Europe/Paris.
+- Encrypted DNS and VLC: a stream's host is swapped for the encrypted resolver's address only when the network's own answer serves no stream (an internet provider's block page, nothing, a sinkhole), not merely a different address (a CDN's), which servers hosting several sites refused.
+- Metadata cache: its folder is counted once and trimmed only when it may be over the cap, instead of listed at every answer saved.
+
+### Security
+- Provider passwords and the TMDB key are sealed on the device with a key of the Android Keystore; what was stored before is read as it is and sealed at the next change.
+
 ## 0.14.0
 
 ### Features

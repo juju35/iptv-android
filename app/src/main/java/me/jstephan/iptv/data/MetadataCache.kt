@@ -12,8 +12,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * The answers of TMDB, TVmaze and the iTunes Store kept on the device for a week, so episode titles, trailers and cast aren't
- * asked again each time a page opens. Its size is capped (Settings › Metadata): past the cap, the least recently used answers
- * go first.
+ * asked again each time a page opens. Its size is capped (Settings › Metadata): past the cap, the oldest answers go first.
  */
 object MetadataCache {
     const val DEFAULT_LIMIT_MB = 100
@@ -25,6 +24,10 @@ object MetadataCache {
 
     @Volatile
     var limitMb: Int = DEFAULT_LIMIT_MB
+
+    /** The cache's size as last counted plus what was written since: the folder is listed only when it may be over the cap. */
+    @Volatile
+    private var knownBytes: Long? = null
 
     private val client by lazy { Http.client.newBuilder().callTimeout(10, TimeUnit.SECONDS).build() }
 
@@ -58,32 +61,36 @@ object MetadataCache {
         try {
             file.parentFile?.mkdirs()
             file.writeText(body)
-            trim()
+            val size = (knownBytes ?: count()) + body.length
+            knownBytes = size
+            if (size > limitMb * 1_000_000L) trim()
         } catch (error: IOException) {
             // A cache: what isn't kept is asked again.
         }
     }
 
-    /** Oldest first until under the cap. */
+    private fun count(): Long = directory?.walkTopDown()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L
+
+    /** Oldest first until under the cap (to [TRIM_TO] % of it, so it isn't trimmed again at the next answer). */
     private fun trim() {
         val files = directory?.walkTopDown()?.filter { it.isFile }?.toList() ?: return
         var size = files.sumOf { it.length() }
         val limit = limitMb * 1_000_000L
-        if (size <= limit) return
-        for (file in files.sortedBy { it.lastModified() }) {
-            size -= file.length()
-            file.delete()
-            if (size <= limit * TRIM_TO / 100) return
+        if (size > limit) {
+            for (file in files.sortedBy { it.lastModified() }) {
+                size -= file.length()
+                file.delete()
+                if (size <= limit * TRIM_TO / 100) break
+            }
         }
+        knownBytes = size
     }
 
-    suspend fun sizeBytes(): Long = withContext(Dispatchers.IO) {
-        directory?.walkTopDown()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L
-    }
+    suspend fun sizeBytes(): Long = withContext(Dispatchers.IO) { count().also { knownBytes = it } }
 
     suspend fun clear() = withContext(Dispatchers.IO) {
         directory?.deleteRecursively()
-        Unit
+        knownBytes = 0L
     }
 
     /** A file of the cache for derived data (the episode catalogues), counted and emptied with it. */

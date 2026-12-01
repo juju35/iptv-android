@@ -215,7 +215,7 @@ class GoogleSync(
         }
         val organized = merged.organize()
         if (organized != organize.values.first()) organize.update { organized }
-        if (merged.progress != progressStore.entries) progressStore.replace(merged.progress)
+        if (merged.progress != progressStore.entries.mapValues { ProgressStore.saved(it.value) }) progressStore.replace(merged.progress)
     }
 
     private suspend fun loadBase(): SyncSnapshot? = withContext(Dispatchers.IO) {

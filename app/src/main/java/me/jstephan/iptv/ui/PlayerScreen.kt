@@ -42,9 +42,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -72,7 +72,7 @@ import me.jstephan.iptv.model.MediaItem as Channel
 /**
  * Full-screen playback with the app's own controls (the same with Media3 and VLC). Media3 first; a stream it can't play goes
  * to VLC where it stopped. Live TV: the channel's guide, zapping (up / down on the remote, Channel +/-) and the list of channels.
- * The poster (or the channel's logo) beside the title, and a Stop button.
+ * The poster beside the title (live: the programme's, with the channel's logo on it), and a Stop button.
  * Films and episodes: deferred scrubbing, progress saved every 10 s, the next episode offered 30 s before the end.
  */
 @Composable
@@ -293,7 +293,7 @@ private fun Overlay(
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 // Stop: back to the page the film or the channel was started from (the system's Back does the same).
                 ControlButton(R.drawable.ic_close, R.string.stop_playback) { model.stopPlayback() }
-                Thumbnail(request)
+                Thumbnail(model, request)
                 Column(Modifier.weight(1f)) {
                     val channel = request.channel
                     if (channel != null) {
@@ -326,24 +326,47 @@ private fun Overlay(
     }
 }
 
-/** The film's or series' poster, or the channel's logo, beside the title. */
+/**
+ * Beside the title: the film's or series' poster; live, the programme's poster (TMDB) with the channel's logo in its bottom
+ * right corner, or the logo alone when the programme has no poster.
+ */
 @Composable
-private fun Thumbnail(request: PlaybackRequest) {
+private fun Thumbnail(model: AppViewModel, request: PlaybackRequest) {
+    val channel = request.channel
+    val programme = channel?.let { rememberProgrammePoster(model, it) }
     val shape = RoundedCornerShape(8.dp)
-    val live = request.isLive
-    Box(
-        Modifier
-            .size(width = if (live) 96.dp else 56.dp, height = if (live) 54.dp else 84.dp)
-            .clip(shape)
-            .background(Palette.Surface, shape),
-    ) {
-        Artwork(
-            request.artworkUrl,
-            request.channel?.name ?: request.title,
-            Modifier.fillMaxSize().padding(if (live) 6.dp else 0.dp),
-            if (live) ContentScale.Fit else ContentScale.Crop,
-        )
+    if (channel != null && programme == null) {
+        Box(Modifier.size(width = 96.dp, height = 54.dp).clip(shape).background(Palette.Surface, shape)) {
+            Artwork(channel.posterUrl, channel.name, Modifier.fillMaxSize().padding(6.dp), ContentScale.Fit)
+        }
+        return
     }
+    Box(Modifier.size(width = 56.dp, height = 84.dp)) {
+        Box(Modifier.fillMaxSize().clip(shape).background(Palette.Surface, shape)) {
+            Artwork(programme ?: request.artworkUrl, request.title, Modifier.fillMaxSize())
+        }
+        if (channel != null) {
+            val badge = RoundedCornerShape(6.dp)
+            Box(
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(3.dp)
+                    .size(width = 30.dp, height = 22.dp)
+                    .clip(badge)
+                    .background(Palette.SurfaceHigh, badge),
+            ) {
+                Artwork(channel.posterUrl, channel.name, Modifier.fillMaxSize().padding(2.dp), ContentScale.Fit)
+            }
+        }
+    }
+}
+
+/** The poster of what the channel shows now, by its title in the guide; null without a guide entry or a TMDB match. */
+@Composable
+private fun rememberProgrammePoster(model: AppViewModel, channel: Channel): String? {
+    val clock = rememberClock()
+    val (now, _) = GuideMerge.schedule(rememberGuide(channel, model.guide, clock), clock)
+    return rememberProgrammeExtras(model, now?.title)?.posterUrl
 }
 
 @Composable

@@ -74,7 +74,7 @@ fun CastBar(model: AppViewModel, modifier: Modifier = Modifier) {
             )
         }
         Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(Palette.Surface)) {
+            Box(Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(Palette.Surface)) {
                 Artwork(request.artworkUrl, request.title, Modifier.fillMaxSize())
             }
             Column(Modifier.weight(1f)) {

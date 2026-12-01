@@ -12,6 +12,7 @@
 - The Settings icon is a cog (it read as a sun).
 - Live TV: another channel picked from the list in the player (or zapped to) shows its picture, not only its sound.
 - Player: as on iptv for Apple, what plays (poster, channel, NOW with its time slot and summary, NEXT) sits at the bottom above the controls, on a shade darkening towards the bottom, in white with a shadow, so it reads over any picture.
+- Chromecast: the Cast button is always shown (beside Search, and in the player), instead of waiting for a device the search only finds from that button.
 - Choosing a tab closes the film, series or channel page opened over it, instead of staying on it.
 - Live TV channel page: the programme's poster (TMDB) beside its summary.
 - The system's media controls (and Android TV's "now playing") show the film's poster or the channel's logo.

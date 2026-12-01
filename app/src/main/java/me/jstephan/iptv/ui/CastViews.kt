@@ -37,12 +37,20 @@ private const val SKIP_MILLIS = 10_000L
 private const val POLL_MILLIS = 1_000L
 private const val SAVE_EVERY_POLLS = 10
 
-/** The Cast button, when a Chromecast is on the network (never on TV: it is the screen). */
+/**
+ * The Cast button wherever Cast works (never on TV: it is the screen). Always shown: it used to wait for a Chromecast to be
+ * found, but the search only runs in earnest from the button, so it never came. Tapped, it searches and lists the devices.
+ */
 @Composable
 fun CastButton(cast: CastController, modifier: Modifier = Modifier) {
-    if (!cast.isAvailable || LocalAppLayout.current.isTv) return
+    if (!cast.isSupported || LocalAppLayout.current.isTv) return
     AndroidView(
-        factory = { context -> MediaRouteButton(context).also { CastButtonFactory.setUpMediaRouteButton(context, it) } },
+        factory = { context ->
+            MediaRouteButton(context).also {
+                CastButtonFactory.setUpMediaRouteButton(context, it)
+                it.setAlwaysVisible(true)
+            }
+        },
         modifier = modifier.size(48.dp),
     )
 }

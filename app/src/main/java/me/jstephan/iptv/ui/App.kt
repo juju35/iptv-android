@@ -258,4 +258,3 @@ private fun MessageSnackbar(model: AppViewModel) {
         Snackbar(modifier = Modifier.padding(16.dp)) { Text(stringResource(R.string.playback_error, message)) }
     }
 }
-

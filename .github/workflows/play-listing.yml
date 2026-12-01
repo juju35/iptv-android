@@ -1,0 +1,58 @@
+name: Play listing
+
+# The store listing in play/listing/<locale>/ (texts, icon, feature graphic, TV banner, screenshots): checked against
+# Google Play's limits on every pull request that changes it, then sent to Google Play by fastlane supply once on main,
+# when the PLAY_SERVICE_ACCOUNT_JSON secret is set (the account needs the "Manage store presence" permission).
+# Only images whose content changed are uploaded again. Store listing changes go live without a review of a release,
+# but Google may still review them.
+on:
+  push:
+    branches: [main]
+    paths: ["play/listing/**", "play/check_listing.py", ".github/workflows/play-listing.yml"]
+  pull_request:
+    paths: ["play/listing/**", "play/check_listing.py", ".github/workflows/play-listing.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: play-listing-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  listing:
+    runs-on: ubuntu-latest
+    env:
+      PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Check limits
+        run: |
+          pip install --quiet pillow
+          python3 play/check_listing.py
+
+      - uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
+        if: github.event_name != 'pull_request' && env.PLAY_JSON != ''
+        with:
+          ruby-version: "3.3"
+
+      - name: Upload to Google Play
+        if: github.event_name != 'pull_request' && env.PLAY_JSON != ''
+        run: |
+          gem install --no-document fastlane
+          printf '%s' "$PLAY_JSON" > "$RUNNER_TEMP/play.json"
+          fastlane run supply \
+            package_name:me.jstephan.iptv \
+            json_key:"$RUNNER_TEMP/play.json" \
+            metadata_path:play/listing \
+            skip_upload_apk:true \
+            skip_upload_aab:true \
+            skip_upload_changelogs:true \
+            sync_image_upload:true
+
+      - name: No credentials
+        if: github.event_name != 'pull_request' && env.PLAY_JSON == ''
+        run: echo "::warning::PLAY_SERVICE_ACCOUNT_JSON isn't set, so the listing was checked but not uploaded"

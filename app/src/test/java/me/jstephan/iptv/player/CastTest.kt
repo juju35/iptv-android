@@ -11,5 +11,7 @@ class CastTest {
         assertEquals("video/mp2t", CastController.contentType("http://h/ch/1", isLive = true))
         assertEquals("video/x-matroska", CastController.contentType("http://h/movie/u/p/2.MKV", isLive = false))
         assertEquals("video/mp4", CastController.contentType("http://h/play/movie.php?id=3", isLive = false))
+        // Stalker: the container in a query value, as for the player's engine.
+        assertEquals("video/x-matroska", CastController.contentType("http://h/play/movie.php?stream=12.mkv&token=a", isLive = false))
     }
 }

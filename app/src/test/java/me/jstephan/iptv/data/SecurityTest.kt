@@ -20,6 +20,15 @@ class SecurityTest {
     )
 
     @Test
+    fun damagedAccountFileIsNeverReadAsEmpty() {
+        // Taken as an empty snapshot, the merge would delete everything the other side has.
+        assertEquals(Read.Unreadable, SyncSnapshot.read("<html>Sign in to the Wi-Fi</html>", null))
+        assertEquals(Read.Unreadable, SyncSnapshot.read("{\"providers\": [", null))
+        val sealed = SyncSnapshot.stored(SyncSnapshot(providers = listOf(provider)), "pass")
+        assertEquals(Read.Open(SyncSnapshot(providers = listOf(provider))), SyncSnapshot.read(sealed, "pass"))
+    }
+
+    @Test
     fun sealedTextOpensOnlyWithItsPassphrase() {
         val sealed = SyncCipher.seal("hello", "correct horse")
         assertFalse("hello" in sealed)

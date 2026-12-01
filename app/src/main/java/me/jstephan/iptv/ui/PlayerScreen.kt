@@ -83,7 +83,8 @@ import me.jstephan.iptv.model.MediaItem as Channel
 fun PlayerScreen(model: AppViewModel, request: PlaybackRequest) {
     val context = LocalContext.current
     val preferred = model.settings.playerEngine
-    var useVlc by remember(request) { mutableStateOf(preferred == PlayerEngine.VLC) }
+    // VLC when chosen in Settings, or for a film or episode Media3 would play without its sound (MKV, AVI…).
+    var useVlc by remember(request) { mutableStateOf(preferred == PlayerEngine.VLC || request.prefersVlc) }
     var resumeAt by remember(request) { mutableStateOf(request.startPositionMillis) }
     // A channel whose stream ends (cut by the provider) is opened again, twice at most.
     var restarts by remember(request) { mutableIntStateOf(0) }

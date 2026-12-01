@@ -127,6 +127,10 @@ class Media3Engine(context: Context, request: PlaybackRequest, controlsMedia: Bo
                 override fun onTracksChanged(tracks: Tracks) {
                     audioTracks = options(tracks, C.TRACK_TYPE_AUDIO)
                     subtitleTracks = options(tracks, C.TRACK_TYPE_TEXT)
+                    // Sound the device can't decode (AC3, DTS…): Media3 would play the picture alone, silently. Failing
+                    // hands over to VLC, where it stopped. Not for a preview, which plays without sound anyway.
+                    val audio = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO && it.length > 0 }
+                    if (controlsMedia && audio.isNotEmpty() && audio.none { it.isSupported }) failure = "AUDIO_UNSUPPORTED"
                 }
 
                 override fun onPlayerError(error: PlaybackException) {

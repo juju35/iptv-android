@@ -97,6 +97,7 @@
     <string name="search_lists">Search lists</string>
     <string name="on_home">Home</string>
     <string name="loading_provider">Loading %1$s…</string>
+    <string name="loading">Loading…</string>
     <string name="switch_provider">Change provider</string>
     <string name="extras_videos">Videos</string>
     <string name="extras_cast">Cast</string>

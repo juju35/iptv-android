@@ -184,10 +184,12 @@ private fun PlayerControls(model: AppViewModel, request: PlaybackRequest, engine
         }
     }
     LaunchedEffect(Unit) { focus.requestFocus() }
+    val isTv = LocalAppLayout.current.isTv
     BackHandler {
         when {
             panel != PlayerPanel.NONE -> panel = PlayerPanel.NONE
-            shown -> shown = false
+            // TV: Back leaves the player, as Menu does on iptv for Apple TV. Phone: it hides the controls first.
+            shown && !isTv -> shown = false
             else -> model.stopPlayback()
         }
     }
@@ -200,7 +202,11 @@ private fun PlayerControls(model: AppViewModel, request: PlaybackRequest, engine
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 val controlsShown = shown || panel != PlayerPanel.NONE
-                if (remoteKey(event.nativeKeyEvent.keyCode, controlsShown, request, engine, model)) return@onPreviewKeyEvent true
+                val code = event.nativeKeyEvent.keyCode
+                // Back goes to BackHandler: taken here as "any other key", it only showed the controls, and the player
+                // never closed on a TV remote.
+                if (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_ESCAPE) return@onPreviewKeyEvent false
+                if (remoteKey(code, controlsShown, request, engine, model)) return@onPreviewKeyEvent true
                 // Any other key shows the controls; the first press only does that.
                 val wasHidden = !shown
                 poke()

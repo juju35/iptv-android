@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,6 +17,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -149,6 +153,23 @@ fun PosterRow(title: String, items: List<MediaItem>, posterWidth: Dp, onSeeAll: 
             items(items, key = { it.id }, contentType = { "poster" }) { item ->
                 PosterCard(item, posterWidth, onClick = { onOpen(item) }, modifier = Modifier.padding(end = 12.dp))
             }
+        }
+    }
+}
+
+/** Posters as many abreast as fit, lazily: the browse tabs and See all. */
+@Composable
+fun PosterGrid(items: List<MediaItem>, onOpen: (MediaItem) -> Unit) {
+    val layout = LocalAppLayout.current
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(layout.posterWidth),
+        contentPadding = PaddingValues(horizontal = layout.gutter, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        items(items, key = { it.id }, contentType = { "poster" }) { item ->
+            PosterCard(item, width = null, onClick = { onOpen(item) })
         }
     }
 }

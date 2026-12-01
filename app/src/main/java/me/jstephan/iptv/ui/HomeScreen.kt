@@ -2,7 +2,6 @@ package me.jstephan.iptv.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,9 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -84,9 +80,8 @@ fun HomeScreen(
                 val lists = index.homeLists?.filter { it.first == kind }?.map { it.second } ?: kindIndex.categories.take(ROWS_PER_KIND)
                 lists.forEach { entry ->
                     val items = kindIndex.items(entry.category.id).take(ROW_SIZE)
-                    add(HomeRow("${kind.key}-${entry.category.id}", entry.category.name, null, items, ranked = false) {
-                        kindIndex.items(entry.category.id)
-                    })
+                    val all = { kindIndex.items(entry.category.id) }
+                    add(HomeRow("${kind.key}-${entry.category.id}", entry.category.name, null, items, ranked = false, all = all))
                 }
             }
         }
@@ -123,15 +118,7 @@ private fun ListGrid(title: String, items: List<MediaItem>, onBack: () -> Unit, 
             IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back)) }
             Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         }
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(layout.posterWidth),
-            contentPadding = PaddingValues(horizontal = layout.gutter, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            items(items, key = { it.id }, contentType = { "poster" }) { item -> PosterCard(item, null, onClick = { onOpen(item) }) }
-        }
+        PosterGrid(items, onOpen)
     }
 }
 

@@ -37,6 +37,7 @@ import me.jstephan.iptv.data.PlaybackProgress
 import me.jstephan.iptv.data.ProgressStore
 import me.jstephan.iptv.data.ProviderStore
 import me.jstephan.iptv.data.attempt
+import me.jstephan.iptv.data.redacted
 import me.jstephan.iptv.model.Catalog
 import me.jstephan.iptv.model.Episode
 import me.jstephan.iptv.model.MediaItem
@@ -109,8 +110,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     var playback by mutableStateOf<PlaybackRequest?>(null)
         private set
 
-    /** A message for a snackbar (a stream that wouldn't start…); cleared once shown. */
-    var message by mutableStateOf<String?>(null)
+    private var shownMessage by mutableStateOf<String?>(null)
+
+    /** A message for a snackbar (a stream that wouldn't start…), without the account in it; cleared once shown. */
+    var message: String?
+        get() = shownMessage
+        set(value) {
+            shownMessage = value?.redacted(selected.value)
+        }
 
     var client: IptvClient? = null
         private set
@@ -126,7 +133,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** The catalog on screen, as the provider sent it: indexed again when the filters change. */
     private var shown: Catalog? = null
 
-    private suspend fun index(catalog: Catalog, provider: Provider) = CatalogIndex.build(catalog, settings.organize.value, provider.id)
+    private suspend fun index(catalog: Catalog, provider: Provider, previous: CatalogIndex? = null) =
+        CatalogIndex.build(catalog, settings.organize.value, provider.id, previous)
 
     init {
         cast.start(application)
@@ -144,7 +152,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 val ready = catalog as? CatalogState.Ready ?: return@collectLatest
                 val catalogShown = shown ?: return@collectLatest
                 val provider = selected.value ?: return@collectLatest
-                catalog = ready.copy(index = index(catalogShown, provider))
+                // A list a filter can't index stays as it was rather than taking the app down.
+                attempt { index(catalogShown, provider, previous = ready.index) }.onSuccess { catalog = ready.copy(index = it) }
             }
         }
         viewModelScope.launch {
@@ -173,9 +182,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             // Android TV's home screen: Continue watching and My list, a moment after they change.
             if (!TvHome.isSupported(application)) return@launch
-            snapshotFlow { progressStore.continueWatching() to (catalog as? CatalogState.Ready)?.index?.myList }
+            // Not while playing: progress moves every 10 s, the row gets the position once playback ends.
+            snapshotFlow {
+                val idle = playback == null && cast.current == null
+                Triple(idle, progressStore.continueWatching(), (catalog as? CatalogState.Ready)?.index?.myList)
+            }
                 .distinctUntilChanged()
-                .collectLatest { (continueWatching, myList) ->
+                .collectLatest { (idle, continueWatching, myList) ->
+                    if (!idle) return@collectLatest
                     delay(TV_HOME_DELAY_MILLIS)
                     attempt { TvHome.publishWatchNext(application, continueWatching) }
                     myList?.let { attempt { TvHome.publishMyList(application, it) } }
@@ -214,28 +228,33 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val guide = GuideStore(guideScope, provider, client, getApplication<Application>().cacheDir).also { guide = it }
         catalog = CatalogState.Loading
         loading = viewModelScope.launch {
-            // The copy on disk first: the lists show at once, then update when the provider has answered.
-            val cached = if (provider.kind == ProviderKind.DEMO) null else cache.load(provider.id)
-            if (cached != null && !cached.catalog.isEmpty) {
-                shown = cached.catalog
-                catalog = CatalogState.Ready(index(cached.catalog, provider), refreshing = true)
-                guide.refresh(cached.catalog.items(MediaKind.LIVE), settings.guide.value)
-            }
-            val fresh = attempt {
-                client.authenticate()
-                fetchCatalog(client)
-            }
-            val freshCatalog = fresh.getOrNull()?.completedWith(cached?.catalog)
-            catalog = when {
-                freshCatalog != null && !freshCatalog.isEmpty -> {
-                    if (provider.kind != ProviderKind.DEMO) launch { cache.save(provider.id, freshCatalog) }
-                    if (cached == null) guide.refresh(freshCatalog.items(MediaKind.LIVE), settings.guide.value)
-                    shown = freshCatalog
-                    CatalogState.Ready(index(freshCatalog, provider))
+            // Whatever a provider's lists hold, a failure shows as one (Retry) instead of closing the app.
+            attempt {
+                // The copy on disk first: the lists show at once, then update when the provider has answered.
+                val cached = if (provider.kind == ProviderKind.DEMO) null else cache.load(provider.id)
+                if (cached != null && !cached.catalog.isEmpty) {
+                    shown = cached.catalog
+                    catalog = CatalogState.Ready(index(cached.catalog, provider), refreshing = true)
+                    guide.refresh(cached.catalog.items(MediaKind.LIVE), settings.guide.value)
                 }
-                cached != null && !cached.catalog.isEmpty -> CatalogState.Ready(index(cached.catalog, provider))
-                else -> CatalogState.Failed(fresh.exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName } ?: "Empty catalog")
-            }
+                val fresh = attempt {
+                    client.authenticate()
+                    fetchCatalog(client)
+                }
+                val freshCatalog = fresh.getOrNull()?.completedWith(cached?.catalog)
+                catalog = when {
+                    freshCatalog != null && !freshCatalog.isEmpty -> {
+                        if (provider.kind != ProviderKind.DEMO) launch { cache.save(provider.id, freshCatalog) }
+                        if (cached == null) guide.refresh(freshCatalog.items(MediaKind.LIVE), settings.guide.value)
+                        shown = freshCatalog
+                        CatalogState.Ready(index(freshCatalog, provider))
+                    }
+                    cached != null && !cached.catalog.isEmpty -> CatalogState.Ready(index(cached.catalog, provider))
+                    else -> CatalogState.Failed(
+                        fresh.exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName }?.redacted(provider) ?: "Empty catalog",
+                    )
+                }
+            }.onFailure { catalog = CatalogState.Failed((it.message ?: it.javaClass.simpleName).redacted(provider)) }
         }
     }
 

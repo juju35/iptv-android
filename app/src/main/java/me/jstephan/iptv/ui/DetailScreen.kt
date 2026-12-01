@@ -103,7 +103,7 @@ fun DetailScreen(model: AppViewModel, item: MediaItem) {
             } else {
                 item(key = "seasons") { SeasonChips(detail.seasons.keys.toList(), season) { season = it } }
                 val episodes = detail.seasons.values.flatten()
-                items(detail.seasons[season].orEmpty(), key = { it.id }) { episode ->
+                items(detail.seasons[season].orEmpty().distinctBy { it.id }, key = { it.id }) { episode ->
                     val progress = model.progress[PlaybackProgress.episodeKey(item, episode.id)]
                     EpisodeRow(episode, progress) { model.play(item, episode, episodes) }
                 }

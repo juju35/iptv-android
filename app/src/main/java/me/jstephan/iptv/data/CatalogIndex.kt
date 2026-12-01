@@ -49,11 +49,17 @@ class CatalogIndex private constructor(
     companion object {
         private const val TOP_SIZE = 10
 
-        suspend fun build(catalog: Catalog, organize: Organize = Organize(), providerId: String = ""): CatalogIndex =
+        /** [previous]: the index of the same catalogue before a filter changed, whose search names are reused. */
+        suspend fun build(
+            catalog: Catalog,
+            organize: Organize = Organize(),
+            providerId: String = "",
+            previous: CatalogIndex? = null,
+        ): CatalogIndex =
             withContext(Dispatchers.Default) {
                 val filter = Filter(catalog, organize, providerId)
                 val built = coroutineScope {
-                    MediaKind.entries.map { kind -> async { kind(catalog, kind, filter) } }.awaitAll()
+                    MediaKind.entries.map { kind -> async { kind(catalog, kind, filter, previous?.get(kind)?.search) } }.awaitAll()
                 }
                 val kinds = built.associateBy { it.kind }
                 val byId = built.flatMap { it.items }.associateBy { it.id }
@@ -67,13 +73,14 @@ class CatalogIndex private constructor(
                     kinds = kinds,
                     languages = filter.languageOptions,
                     qualities = filter.qualityOptions,
-                    myList = organize.myList.mapNotNull(byId::get),
+                    myList = organize.myList.distinct().mapNotNull(byId::get),
                     homeLists = home.ifEmpty { null },
                 )
             }
 
-        private suspend fun kind(catalog: Catalog, kind: MediaKind, filter: Filter): KindIndex {
-            val all = catalog.items(kind)
+        private suspend fun kind(catalog: Catalog, kind: MediaKind, filter: Filter, previousSearch: SearchIndex?): KindIndex {
+            // Once each: panels list a stream twice now and then, and a list can't show the same key twice.
+            val all = catalog.items(kind).distinctBy { it.id }
             val items = all.filter(filter::isVisible)
             val byCategory = group(items)
             val rawCounts = group(all).mapValues { it.value.size }
@@ -90,7 +97,7 @@ class CatalogIndex private constructor(
                 rated.size >= TOP_SIZE -> rated.sortedByDescending { it.rating }.take(TOP_SIZE)
                 else -> items.take(TOP_SIZE)
             }
-            return KindIndex(kind, items, categories, byCategory, SearchIndex.build(items), top, options)
+            return KindIndex(kind, items, categories, byCategory, SearchIndex.build(items, previousSearch), top, options)
         }
 
         private fun group(items: List<MediaItem>): Map<String, List<MediaItem>> {

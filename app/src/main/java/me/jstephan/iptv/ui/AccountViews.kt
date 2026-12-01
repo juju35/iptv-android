@@ -21,6 +21,7 @@ import me.jstephan.iptv.data.AccountInfo
 import me.jstephan.iptv.data.AccountSource
 import me.jstephan.iptv.data.IptvClient
 import me.jstephan.iptv.data.attempt
+import me.jstephan.iptv.data.redacted
 import me.jstephan.iptv.model.Provider
 import java.text.DateFormat
 import java.util.Date
@@ -72,7 +73,7 @@ fun ConnectionTest(enabled: Boolean, provider: () -> Provider, clientFor: (Provi
                         val client = clientFor(tested) ?: IptvClient.forProvider(tested)
                         client.authenticate()
                         TestResult(expiresAtMillis = attempt { (client as? AccountSource)?.accountInfo() }.getOrNull()?.expiresAtMillis)
-                    }.getOrElse { TestResult(error = it.message ?: it.javaClass.simpleName) }
+                    }.getOrElse { TestResult(error = (it.message ?: it.javaClass.simpleName).redacted(provider())) }
                     testing = false
                 }
             },

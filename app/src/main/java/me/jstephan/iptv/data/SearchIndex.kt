@@ -46,10 +46,20 @@ class SearchIndex private constructor(private val items: List<MediaItem>, privat
         private val diacritics = Regex("""\p{Mn}+""")
 
         /** Folds every name once: call off the main thread, it takes a moment for 100,000 names. */
-        suspend fun build(items: List<MediaItem>): SearchIndex {
+        /**
+         * [previous]: an index of the same catalogue (a filter changed): its normalised names are taken again, by id, rather
+         * than normalising 100,000 names once more.
+         */
+        suspend fun build(items: List<MediaItem>, previous: SearchIndex? = null): SearchIndex {
+            val known = previous?.let { index ->
+                HashMap<String, String>(index.items.size * 2).apply {
+                    index.items.forEachIndexed { i, item -> put(item.id, index.texts[i]) }
+                }
+            }
             val texts = Array(items.size) { index ->
                 if (index % CHECK_EVERY == 0) coroutineContext.ensureActive()
-                normalize(items[index].name)
+                val item = items[index]
+                known?.get(item.id) ?: normalize(item.name)
             }
             return SearchIndex(items, texts)
         }

@@ -7,7 +7,7 @@ plugins {
 }
 
 // The one place to bump before a release: versionCode follows (1.2.3 -> 10203).
-val appVersion = "0.14.2"
+val appVersion = "0.14.3"
 
 android {
     namespace = "me.jstephan.iptv"

@@ -4,6 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -56,6 +58,8 @@ data class PlaybackProgress(
 class ProgressStore(filesDir: File, private val now: () -> Long = System::currentTimeMillis) {
     private val file = File(filesDir, "progress.json")
 
+    private val saving = Mutex()
+
     var entries by mutableStateOf<Map<String, PlaybackProgress>>(emptyMap())
         private set
 
@@ -98,15 +102,19 @@ class ProgressStore(filesDir: File, private val now: () -> Long = System::curren
         save()
     }
 
+    /** Encoded and written off the main thread (every 10 s while playing), one save at a time so the file stays whole. */
     private suspend fun save() {
-        val text = encode(entries.values)
-        withContext(Dispatchers.IO) {
-            try {
-                val temporary = File(file.parentFile, "${file.name}.tmp")
-                temporary.writeText(text)
-                temporary.renameTo(file)
-            } catch (error: IOException) {
-                // Best effort: progress is a convenience.
+        val snapshot = entries.values.toList()
+        saving.withLock {
+            withContext(Dispatchers.IO) {
+                val text = encode(snapshot)
+                try {
+                    val temporary = File(file.parentFile, "${file.name}.tmp")
+                    temporary.writeText(text)
+                    temporary.renameTo(file)
+                } catch (error: IOException) {
+                    // Best effort: progress is a convenience.
+                }
             }
         }
     }

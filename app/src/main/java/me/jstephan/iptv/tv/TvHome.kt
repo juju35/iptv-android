@@ -19,6 +19,8 @@ import me.jstephan.iptv.data.PlaybackProgress
 import me.jstephan.iptv.model.MediaItem
 import me.jstephan.iptv.model.MediaKind
 import java.io.IOException
+import java.security.MessageDigest
+import java.security.SecureRandom
 
 /**
  * Android TV's home screen: Continue watching in the system's Watch Next row, and My list as the app's own channel. Each card
@@ -36,22 +38,38 @@ object TvHome {
     private const val CHANNEL_ID = "my_list_channel_id"
     private const val MAX_PROGRAMS = 40
     private const val LOGO_SIZE = 160
+    private const val LINK_KEY = "link_key"
+    private const val KEY_BYTES = 16
 
     fun isSupported(context: Context) = context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
 
-    /** The link a card opens: the item's page, or its playback when [play]. */
-    fun link(itemId: String, play: Boolean = false): Uri = Uri.Builder()
+    /**
+     * The link a card opens: the item's page, or its playback when [play]. A playing link carries this install's key, so only
+     * the cards the app published start playback; any other app's link opens the page at most.
+     */
+    fun link(context: Context, itemId: String, play: Boolean = false): Uri = Uri.Builder()
         .scheme(SCHEME)
         .authority(HOST)
         .appendPath(itemId)
-        .apply { if (play) appendQueryParameter(PLAY, "1") }
+        .apply { if (play) appendQueryParameter(PLAY, key(context)) }
         .build()
 
     /** The item id and whether to play, from a card's link; null for any other address. */
-    fun parse(uri: Uri?): Pair<String, Boolean>? {
+    fun parse(context: Context, uri: Uri?): Pair<String, Boolean>? {
         if (uri?.scheme != SCHEME || uri.host != HOST) return null
         val id = uri.pathSegments.firstOrNull() ?: return null
-        return id to (uri.getQueryParameter(PLAY) == "1")
+        val play = uri.getQueryParameter(PLAY)?.let { MessageDigest.isEqual(it.toByteArray(), key(context).toByteArray()) } == true
+        return id to play
+    }
+
+    /** A random key made once per install, kept in the app's private preferences. */
+    private fun key(context: Context): String {
+        val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+        preferences.getString(LINK_KEY, null)?.let { return it }
+        val bytes = ByteArray(KEY_BYTES).also(SecureRandom()::nextBytes)
+        val key = bytes.joinToString("") { "%02x".format(it) }
+        preferences.edit().putString(LINK_KEY, key).apply()
+        return key
     }
 
     /** Watch Next: the films and episodes in progress, most recent first; those the user took off the row stay off. */
@@ -68,7 +86,7 @@ object TvHome {
             val known = existing[entry.key]
             // Removed by the user from the row: not added back.
             if (known != null && !known.isBrowsable) continue
-            val program = watchNextProgram(entry)
+            val program = watchNextProgram(context, entry)
             try {
                 if (known == null) helper.publishWatchNextProgram(program) else helper.updateWatchNextProgram(program, known.id)
             } catch (failure: IllegalArgumentException) {
@@ -89,13 +107,13 @@ object TvHome {
             if (id !in wantedIds) helper.deletePreviewProgram(program.id)
         }
         wanted.forEachIndexed { index, item ->
-            val program = previewProgram(channelId, item, weight = wanted.size - index)
+            val program = previewProgram(context, channelId, item, weight = wanted.size - index)
             val known = existing[item.id]
             if (known == null) helper.publishPreviewProgram(program) else helper.updatePreviewProgram(known.id, program)
         }
     }
 
-    private fun watchNextProgram(entry: PlaybackProgress): WatchNextProgram {
+    private fun watchNextProgram(context: Context, entry: PlaybackProgress): WatchNextProgram {
         val item = checkNotNull(entry.item)
         val isEpisode = entry.episodeId != null
         return WatchNextProgram.Builder()
@@ -112,12 +130,12 @@ object TvHome {
             }
             .setPosterArtAspectRatio(TvContractCompat.PreviewPrograms.ASPECT_RATIO_2_3)
             // A film resumes at once; a series opens on its page, where Play resumes its episode.
-            .setIntentUri(link(item.id, play = !isEpisode))
+            .setIntentUri(link(context, item.id, play = !isEpisode))
             .setInternalProviderId(entry.key)
             .build()
     }
 
-    private fun previewProgram(channelId: Long, item: MediaItem, weight: Int): PreviewProgram {
+    private fun previewProgram(context: Context, channelId: Long, item: MediaItem, weight: Int): PreviewProgram {
         val isLive = item.kind == MediaKind.LIVE
         val type = when (item.kind) {
             MediaKind.LIVE -> TvContractCompat.PreviewPrograms.TYPE_CHANNEL
@@ -132,7 +150,7 @@ object TvHome {
             .setPosterArtAspectRatio(
                 if (isLive) TvContractCompat.PreviewPrograms.ASPECT_RATIO_16_9 else TvContractCompat.PreviewPrograms.ASPECT_RATIO_2_3,
             )
-            .setIntentUri(link(item.id, play = isLive))
+            .setIntentUri(link(context, item.id, play = isLive))
             .setInternalProviderId(item.id)
             .setWeight(weight)
             .build()

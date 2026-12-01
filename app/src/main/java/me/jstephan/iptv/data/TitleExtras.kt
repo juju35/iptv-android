@@ -116,7 +116,7 @@ object TitleExtrasLoader {
         val crew = credits?.get("crew").objects()
         return TitleExtras(
             videos = videos(json["videos"].obj()?.get("results").objects(), language),
-            cast = cast(credits?.get("cast").objects()),
+            cast = cast(credits?.get("cast").objects()).distinctBy { it.id },
             credits = credits(json, crew, series),
             overview = json["overview"].meaningful(),
             posterUrl = json["poster_path"].text()?.let { "https://image.tmdb.org/t/p/w342$it" },
@@ -172,6 +172,6 @@ object TitleExtrasLoader {
                 role = entry["character"].obj()?.get("name").meaningful(),
                 photoUrl = person["image"].obj()?.get("medium").text()?.replace("http://", "https://"),
             )
-        }
+        }.distinctBy { it.id } // Someone playing two roles comes twice.
     }.getOrDefault(emptyList())
 }

@@ -45,12 +45,8 @@ private const val SAVE_EVERY_POLLS = 10
 fun CastButton(cast: CastController, modifier: Modifier = Modifier) {
     if (!cast.isSupported || LocalAppLayout.current.isTv) return
     AndroidView(
-        factory = { context ->
-            MediaRouteButton(context).also {
-                CastButtonFactory.setUpMediaRouteButton(context, it)
-                it.setAlwaysVisible(true)
-            }
-        },
+        // The button stays visible with or without a device found (mediarouter 1.8: setAlwaysVisible is gone).
+        factory = { context -> MediaRouteButton(context).also { CastButtonFactory.setUpMediaRouteButton(context, it) } },
         modifier = modifier.size(48.dp),
     )
 }

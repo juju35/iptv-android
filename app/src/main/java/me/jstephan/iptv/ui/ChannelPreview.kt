@@ -70,7 +70,8 @@ fun ChannelPreview(model: AppViewModel, channel: MediaItem, modifier: Modifier =
  */
 private suspend fun AppViewModel.previewRequest(channel: MediaItem): PlaybackRequest? {
     val client = client ?: return null
-    if (isDemo || playback != null || isPreparingPlayback || cast.isConnected) return null
+    val busy = playback != null || isPreparingPlayback || cast.isConnected
+    if (isDemo || busy) return null
     val url = attempt { client.streamUrl(channel) }.getOrNull() ?: return null
     return PlaybackRequest(
         url = url,

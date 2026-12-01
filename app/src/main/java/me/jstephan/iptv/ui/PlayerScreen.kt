@@ -81,27 +81,48 @@ import me.jstephan.iptv.model.MediaItem as Channel
  */
 @Composable
 fun PlayerScreen(model: AppViewModel, request: PlaybackRequest) {
-    val context = LocalContext.current
-    val preferred = model.settings.playerEngine
-    // VLC when chosen in Settings, or for a film or episode Media3 would play without its sound (MKV, AVI…).
-    var useVlc by remember(request) { mutableStateOf(preferred == PlayerEngine.VLC || request.prefersVlc) }
-    var resumeAt by remember(request) { mutableStateOf(request.startPositionMillis) }
     // A channel whose stream ends (cut by the provider) is opened again, twice at most.
     var restarts by remember(request) { mutableIntStateOf(0) }
-    val engine = remember(request, useVlc, restarts) {
-        val start = request.copy(startPositionMillis = resumeAt)
-        if (useVlc) VlcEngine(context, start) else Media3Engine(context, start)
-    }
+    val engine = rememberEngine(model, request, restarts)
     EngineLifecycle(model, request, engine)
     PictureInPictureWhilePlaying()
     // A Chromecast picked while playing: it goes on there, where it was.
     LaunchedEffect(model.cast.isConnected) { if (model.cast.isConnected) model.castFromPlayer(request, engine.positionMillis) }
-    // Started in VLC for its container (MKV…) and VLC failed: Media3 once, where it stopped, even without the sound.
+    val ended = stringResource(R.string.stream_ended)
+    LaunchedEffect(engine.hasEnded) {
+        if (!engine.hasEnded) return@LaunchedEffect
+        when {
+            request.isLive && restarts < MAX_LIVE_RESTARTS -> restarts++
+            request.isLive -> {
+                model.message = ended
+                model.stopPlayback()
+            }
+            request.nextLabel != null -> model.playNextEpisode()
+            else -> model.stopPlayback()
+        }
+    }
+    PlayerControls(model, request, engine)
+}
+
+/**
+ * The engine playing [request], and the next one when it fails, where it stopped. Media3 first, VLC when chosen in Settings
+ * or for a film or episode Media3 would play without its sound (MKV, AVI…). Media3 failing goes to VLC; VLC failing on such
+ * a file goes to Media3 once, whose picture without the sound beats nothing; anything else stops with the reason.
+ */
+@Composable
+private fun rememberEngine(model: AppViewModel, request: PlaybackRequest, restarts: Int): PlaybackEngine {
+    val context = LocalContext.current
+    val preferred = model.settings.playerEngine
+    var useVlc by remember(request) { mutableStateOf(preferred == PlayerEngine.VLC || request.prefersVlc) }
+    var resumeAt by remember(request) { mutableStateOf(request.startPositionMillis) }
     var media3Fallback by remember(request) { mutableStateOf(false) }
+    val engine = remember(request, useVlc, restarts) {
+        val start = request.copy(startPositionMillis = resumeAt)
+        if (useVlc) VlcEngine(context, start) else Media3Engine(context, start)
+    }
     LaunchedEffect(engine.failure) {
         val failure = engine.failure ?: return@LaunchedEffect
         when {
-            // Media3 as the last resort: its picture without the sound beats nothing.
             media3Fallback && !useVlc && failure == PlaybackEngine.AUDIO_UNSUPPORTED -> Unit
             !useVlc && !media3Fallback -> {
                 resumeAt = engine.positionMillis
@@ -118,20 +139,7 @@ fun PlayerScreen(model: AppViewModel, request: PlaybackRequest) {
             }
         }
     }
-    val ended = stringResource(R.string.stream_ended)
-    LaunchedEffect(engine.hasEnded) {
-        if (!engine.hasEnded) return@LaunchedEffect
-        when {
-            request.isLive && restarts < MAX_LIVE_RESTARTS -> restarts++
-            request.isLive -> {
-                model.message = ended
-                model.stopPlayback()
-            }
-            request.nextLabel != null -> model.playNextEpisode()
-            else -> model.stopPlayback()
-        }
-    }
-    PlayerControls(model, request, engine)
+    return engine
 }
 
 /** Screen kept on, system bars hidden, position polled, progress saved, playback paused with the app. */

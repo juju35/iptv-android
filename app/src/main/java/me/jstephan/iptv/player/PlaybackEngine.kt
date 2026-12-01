@@ -286,7 +286,7 @@ class VlcEngine(context: Context, request: PlaybackRequest) : PlaybackEngine() {
     }
 
     override fun selectSubtitle(id: String?) {
-        player.setSpuTrack(id?.toInt() ?: DISABLED)
+        player.spuTrack = id?.toInt() ?: DISABLED
         refreshTracks()
     }
 

@@ -211,7 +211,7 @@ class XtreamClient(private val provider: Provider) : IptvClient, AccountSource {
         }
 
     /** The panel's XMLTV guide (`xmltv.php`), streamed, matched to channels through their `epg_channel_id`. */
-    override suspend fun fullGuide(channels: List<MediaItem>, now: Long): Guide? {
+    override suspend fun fullGuide(channels: List<MediaItem>, now: Long): Guide {
         val byGuideId = HashMap<String, MutableList<String>>()
         channels.forEach { channel -> channel.epgChannelId?.let { byGuideId.getOrPut(it.lowercase()) { ArrayList(1) } += channel.id } }
         if (byGuideId.isEmpty()) return emptyMap()

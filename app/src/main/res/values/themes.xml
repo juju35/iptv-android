@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- The window behind Compose: the app's dark indigo, so nothing flashes white at launch. AppCompat for the Cast
-         button's device picker. -->
-    <style name="Theme.Iptv" parent="Theme.AppCompat.NoActionBar">
+         button's device picker. Android 12 and later add their launch screen to it (values-v31). -->
+    <style name="Base.Theme.Iptv" parent="Theme.AppCompat.NoActionBar">
         <item name="android:windowBackground">@color/background</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
+
+    <style name="Theme.Iptv" parent="Base.Theme.Iptv" />
 </resources>

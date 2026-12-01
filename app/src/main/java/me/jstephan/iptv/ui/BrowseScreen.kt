@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -20,15 +21,27 @@ import androidx.compose.ui.unit.dp
 import me.jstephan.iptv.R
 import me.jstephan.iptv.data.CategoryEntry
 import me.jstephan.iptv.data.KindIndex
+import me.jstephan.iptv.data.PlaybackProgress
 import me.jstephan.iptv.model.MediaItem
 
-/** Films or series: search, the provider's lists as chips, and a lazy grid of posters sized to the window. */
+/**
+ * Films or series: search, My list and the provider's lists as chips, Continue watching (that kind's, under "All" without a search, as on
+ * iptv for Apple), and a lazy grid of posters sized to the window.
+ */
 @Composable
-fun BrowseScreen(index: KindIndex, onOpen: (MediaItem) -> Unit) {
+fun BrowseScreen(
+    index: KindIndex,
+    continueWatching: List<PlaybackProgress>,
+    myList: List<MediaItem>,
+    onOpen: (MediaItem) -> Unit,
+    onDismiss: (PlaybackProgress) -> Unit,
+) {
     val layout = LocalAppLayout.current
     var query by rememberSaveable(index.kind) { mutableStateOf("") }
     var categoryId by rememberSaveable(index.kind) { mutableStateOf<String?>(null) }
-    val results = rememberResults(index, categoryId, query)
+    // My list, this kind's part: a chip like on Live TV.
+    val mine = remember(myList, index.kind) { myList.filter { it.kind == index.kind } }
+    val results = rememberResults(index, categoryId, query, mine.takeIf { categoryId == MY_LIST })
     Column(Modifier.fillMaxSize()) {
         SearchField(
             query,
@@ -36,11 +49,17 @@ fun BrowseScreen(index: KindIndex, onOpen: (MediaItem) -> Unit) {
             stringResource(R.string.search),
             Modifier.padding(start = layout.gutter, end = layout.gutter, top = 12.dp),
         )
-        CategoryChips(index.categories, categoryId, onSelect = { categoryId = it })
+        CategoryChips(index.categories, categoryId, withMyList = mine.isNotEmpty(), onSelect = { categoryId = it })
         if (results.isEmpty() && query.isNotBlank()) {
             Centered { Text(stringResource(R.string.no_results), color = Palette.TextDim) }
         } else {
-            PosterGrid(results, onOpen)
+            val resume = continueWatching.filter { it.item?.kind == index.kind }.takeIf { categoryId == null && query.isBlank() }
+            val entries = resume.orEmpty()
+            PosterGrid(
+                results,
+                onOpen,
+                header = if (entries.isEmpty()) null else ({ ContinueRow(entries, onOpen, onDismiss, inset = 0.dp) }),
+            )
         }
     }
 }

@@ -48,6 +48,7 @@ import me.jstephan.iptv.data.AccountInfo
 import me.jstephan.iptv.data.AccountStore
 import me.jstephan.iptv.data.IptvClient
 import me.jstephan.iptv.data.PlayerEngine
+import me.jstephan.iptv.model.MediaKind
 import me.jstephan.iptv.model.Provider
 import me.jstephan.iptv.model.ProviderKind
 
@@ -62,10 +63,12 @@ fun SettingsScreen(model: AppViewModel) {
     var adding by remember { mutableStateOf(providers.isEmpty()) }
     val organize by model.settings.organize.collectAsState()
     val index = (model.catalog as? CatalogState.Ready)?.index
-    var showingLists by rememberSaveable { mutableStateOf(false) }
-    if (showingLists && index != null) {
-        BackHandler { showingLists = false }
-        ListsScreen(organize, index, onChange = model.settings::updateOrganize, onBack = { showingLists = false })
+    // The lists of one kind being shown or hidden (live, films or series), as iptv for Apple does.
+    var showingLists by rememberSaveable { mutableStateOf<MediaKind?>(null) }
+    val listsKind = showingLists
+    if (listsKind != null && index != null) {
+        BackHandler { showingLists = null }
+        ListsScreen(listsKind, organize, index, onChange = model.settings::updateOrganize, onBack = { showingLists = null })
         return
     }
     val form = editing
@@ -119,7 +122,7 @@ fun SettingsScreen(model: AppViewModel) {
                     organize,
                     index,
                     onChange = model.settings::updateOrganize,
-                    onOpenLists = { showingLists = true },
+                    onOpenLists = { showingLists = it },
                     modifier = Modifier.padding(top = 24.dp),
                 )
             }

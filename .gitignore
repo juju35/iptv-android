@@ -33,3 +33,6 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# Written by Android Studio (Gradle updateDaemonJvm): pins the daemon JDK per machine, not shared.
+gradle/gradle-daemon-jvm.properties

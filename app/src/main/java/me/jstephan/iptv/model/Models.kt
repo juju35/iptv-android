@@ -92,7 +92,28 @@ data class PlaybackRequest(
     val vlcUrl: String? = null,
 ) {
     val isLive: Boolean get() = channel != null
+
+    /**
+     * A film or an episode in a container other than HLS or MP4 (Stalker's `…?stream=123.mkv`, `.mkv`, `.avi`…): played in
+     * VLC from the start, as on iptv for Apple. Media3 shows such files' picture but often can't decode their sound (AC3,
+     * DTS…), and plays on silently instead of failing over. Live channels stay with Media3.
+     */
+    val prefersVlc: Boolean
+        get() {
+            if (isLive) return false
+            val path = url.substringBefore('?').substringBefore('#')
+            val candidates = listOf(path.substringAfterLast('/').substringAfterLast('.', "")) +
+                url.substringAfter('?', "").split('&').map { it.substringAfter('=', "") }.filter { '.' in it }
+                    .map { it.substringAfterLast('.') }
+            return candidates.none { it.lowercase() in MEDIA3_CONTAINERS }
+        }
+
+    /** The channel's logo, or the film's / series' poster: shown in the player, the Cast bar and the system's media controls. */
+    val artworkUrl: String? get() = channel?.posterUrl ?: progress?.item?.posterUrl
 }
+
+/** Containers Media3 plays with their sound; anything else goes to VLC (films and episodes). */
+private val MEDIA3_CONTAINERS = setOf("m3u8", "mp4", "m4v", "mov")
 
 /** What a film's or an episode's progress is saved under. */
 data class ProgressContext(

@@ -2,6 +2,7 @@ package me.jstephan.iptv.player
 
 import android.content.Context
 import android.net.Uri
+import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.annotation.OptIn
@@ -25,6 +26,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import me.jstephan.iptv.R
 import me.jstephan.iptv.data.Http
 import me.jstephan.iptv.model.PlaybackRequest
 import org.videolan.libvlc.LibVLC
@@ -78,6 +80,9 @@ abstract class PlaybackEngine {
 
     open fun setAudioDelay(millis: Long) = Unit
 
+    /** No sound (Live TV's preview). */
+    open fun mute() = Unit
+
     /** Reads the position again: called a few times a second while the screen shows. */
     open fun poll() = Unit
 
@@ -85,13 +90,18 @@ abstract class PlaybackEngine {
 
     @Composable
     abstract fun Surface(modifier: Modifier)
+
+    companion object {
+        /** [failure] when Media3 can't decode any of the stream's sound (AC3, DTS…): the screen hands over to VLC. */
+        const val AUDIO_UNSUPPORTED = "AUDIO_UNSUPPORTED"
+    }
 }
 
 /** Media3 / ExoPlayer: HLS, MPEG-TS, MP4, MKV with the device's decoders. */
 @OptIn(UnstableApi::class)
-class Media3Engine(context: Context, request: PlaybackRequest) : PlaybackEngine() {
+class Media3Engine(context: Context, request: PlaybackRequest, private val controlsMedia: Boolean = true) : PlaybackEngine() {
     private val player: ExoPlayer
-    private val session: MediaSession
+    private val session: MediaSession?
 
     init {
         val http = OkHttpDataSource.Factory(Http.client)
@@ -101,8 +111,13 @@ class Media3Engine(context: Context, request: PlaybackRequest) : PlaybackEngine(
             .setMediaSourceFactory(DefaultMediaSourceFactory(context).setDataSourceFactory(http))
             .build()
         // The system's media controls, headset buttons and the TV remote's media keys, and Google Assistant on TV.
-        session = MediaSession.Builder(context, player).setId("iptv-${sessions.incrementAndGet()}").build()
-        val metadata = MediaMetadata.Builder().setTitle(request.title).setSubtitle(request.subtitle).build()
+        // Not for a preview: the system's controls and the remote's media keys stay with what really plays.
+        session = if (controlsMedia) MediaSession.Builder(context, player).setId("iptv-${sessions.incrementAndGet()}").build() else null
+        val metadata = MediaMetadata.Builder()
+            .setTitle(request.title)
+            .setSubtitle(request.subtitle)
+            .setArtworkUri(request.artworkUrl?.let(Uri::parse))
+            .build()
         player.setMediaItem(Media3Item.Builder().setUri(request.url).setMediaMetadata(metadata).build(), request.startPositionMillis)
         player.addListener(
             object : Player.Listener {
@@ -119,6 +134,10 @@ class Media3Engine(context: Context, request: PlaybackRequest) : PlaybackEngine(
                 override fun onTracksChanged(tracks: Tracks) {
                     audioTracks = options(tracks, C.TRACK_TYPE_AUDIO)
                     subtitleTracks = options(tracks, C.TRACK_TYPE_TEXT)
+                    // Sound the device can't decode (AC3, DTS…): Media3 would play the picture alone, silently. Failing
+                    // hands over to VLC, where it stopped. Not for a preview, which plays without sound anyway.
+                    val audio = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO && it.length > 0 }
+                    if (controlsMedia && audio.isNotEmpty() && audio.none { it.isSupported }) failure = AUDIO_UNSUPPORTED
                 }
 
                 override fun onPlayerError(error: PlaybackException) {
@@ -179,8 +198,12 @@ class Media3Engine(context: Context, request: PlaybackRequest) : PlaybackEngine(
         }
     }
 
+    override fun mute() {
+        player.volume = 0f
+    }
+
     override fun release() {
-        session.release()
+        session?.release()
         player.release()
     }
 
@@ -188,11 +211,16 @@ class Media3Engine(context: Context, request: PlaybackRequest) : PlaybackEngine(
     override fun Surface(modifier: Modifier) {
         AndroidView(
             factory = { context ->
-                PlayerView(context).apply {
-                    useController = false
-                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                    player = this@Media3Engine.player
+                // A preview (no media controls) draws into a TextureView, which follows the panel's rounded corners.
+                val view = if (controlsMedia) {
+                    PlayerView(context).apply {
+                        useController = false
+                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    }
+                } else {
+                    LayoutInflater.from(context).inflate(R.layout.preview_player_view, FrameLayout(context), false) as PlayerView
                 }
+                view.apply { player = this@Media3Engine.player }
             },
             modifier = modifier,
             // The view goes (picture-in-picture, tabletop): it lets go of the player for the next one.
@@ -270,7 +298,7 @@ class VlcEngine(context: Context, request: PlaybackRequest) : PlaybackEngine() {
     }
 
     override fun selectSubtitle(id: String?) {
-        player.setSpuTrack(id?.toInt() ?: DISABLED)
+        player.spuTrack = id?.toInt() ?: DISABLED
         refreshTracks()
     }
 

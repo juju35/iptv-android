@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.14.4
+
+### Fixes
+- Player: a Stop button (top left) ends playback on phones and tablets, where only the system's Back did; the film's or series' poster shows beside the title, as large as on iptv for Apple (half again on a TV); live, the programme's poster with the channel's logo in its bottom right corner (the logo alone when the programme has none).
+- Films and Series: a My list chip (that kind's titles), as on Live TV.
+- Films and Series: a Continue watching row of that kind above the posters (under "All", without a search), as on iptv for Apple.
+- A phone in landscape: the side menu shows its icons only (the chosen tab keeps its label) so every tab fits, Settings included.
+- Google sign-in: an account picked without access to Drive says why on screen (Google's refusal, or a build whose SHA-1 has no OAuth client) instead of doing nothing.
+- "Updating lists…" no longer stays on screen: a filter applied during the download put it back, and a list that never finishes downloading is given up after 5 minutes (the copy on the device is kept).
+- The Settings icon is a cog (it read as a sun).
+- Live TV: another channel picked from the list in the player (or zapped to) shows its picture, not only its sound.
+- Player: as on iptv for Apple, what plays (poster, channel, NOW with its time slot and summary, NEXT) sits at the bottom above the controls, on a shade darkening towards the bottom, in white with a shadow, so it reads over any picture.
+- Chromecast: the Cast button is always shown (beside Search, and in the player), instead of waiting for a device the search only finds from that button.
+- Google TV: Back closes the player (or the open channel list) instead of only showing the controls again.
+- Live TV (tablets, TV): the selected channel plays silently in its panel, as on iptv for Apple, once the selection has rested 0.7 s (not for every channel passed), never while something plays; its logo until the picture comes, a tap opens the player. On TV the focus selects the channel, as on Apple TV.
+- Splash screen as on iptv for Apple: the icon's gradient edge to edge with its TV large in the middle, the provider and "Loading…" at the bottom, then after 6 s the other providers and Settings.
+- Continue watching is per provider: another provider's films and episodes no longer show in its row (Home, Films, Series, the TV home screen).
+- Choosing another provider (or adding one) goes straight to the loading screen, then its Home, instead of staying in Settings.
+- Stalker films and series have their sound: files other than HLS or MP4 (MKV, AVI…) play in VLC from the start, as on iptv for Apple, and any stream whose sound Media3 can't decode (AC3, DTS…) moves to VLC where it was instead of playing silently.
+- Android 12+: the system's launch screen no longer shows the icon large before the app's splash; it is the splash's violet, then the splash.
+- Live TV's preview lets go of its stream as soon as a channel is asked for the player (portals often allow one stream), and follows the panel's rounded corners.
+- Live TV on TV: the focus selects a channel once it rests 0.3 s (its guide and TMDB are only asked for then), and a click plays it.
+- A film or episode started in VLC for its container (MKV…) falls back to Media3 where it stopped if VLC fails, even without the sound.
+- Choosing a tab closes the film, series or channel page opened over it, instead of staying on it.
+- Live TV channel page: the programme's poster (TMDB) beside its summary.
+- The system's media controls (and Android TV's "now playing") show the film's poster or the channel's logo.
+- Language and quality filters: "Show all" and "Hide all", as on iptv for Apple, to keep a single language without unticking every other one.
+- Settings: Live TV, film and series lists each open their own screen ("All" or "12 of 40" beside them), with a search and "Show all" / "Hide all" (or only the lists found), as on iptv for Apple.
+- The filters saved are applied to the lists from launch: lists indexed before the settings were read showed every language.
+
 ## 0.14.3
 
 ### Security

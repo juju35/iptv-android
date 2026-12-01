@@ -1,6 +1,7 @@
 package me.jstephan.iptv.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -107,8 +109,17 @@ fun LiveScreen(model: AppViewModel, index: KindIndex, myList: List<MediaItem>) {
                 stringResource(R.string.search_channels),
                 Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp),
             )
-            ChannelList(channels, epg, clock, selected?.id, onLongClick = toggle) { channel ->
-                if (selected?.id == channel.id) model.play(channel, channels) else selected = channel
+            // TV, as on Apple TV: the focus selects once it rests a moment (its programme, its guide and TMDB are only asked
+            // for then, not for every channel passed), and a click plays.
+            var focused by remember(channels) { mutableStateOf<MediaItem?>(null) }
+            LaunchedEffect(focused) {
+                val channel = focused ?: return@LaunchedEffect
+                delay(FOCUS_SELECT_MILLIS)
+                selected = channel
+            }
+            val onFocus: ((MediaItem) -> Unit)? = if (layout.isTv) ({ focused = it }) else null
+            ChannelList(channels, epg, clock, selected?.id, onLongClick = toggle, onFocus = onFocus) { channel ->
+                if (layout.isTv || selected?.id == channel.id) model.play(channel, channels) else selected = channel
             }
         }
         selected?.let { channel ->
@@ -230,6 +241,7 @@ private fun ChannelList(
     clock: Long,
     selectedId: String?,
     onLongClick: (MediaItem) -> Unit,
+    onFocus: ((MediaItem) -> Unit)? = null,
     onClick: (MediaItem) -> Unit,
 ) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(8.dp)) {
@@ -241,6 +253,7 @@ private fun ChannelList(
                 channel.id == selectedId,
                 onClick = { onClick(channel) },
                 onLongClick = { onLongClick(channel) },
+                onFocused = onFocus?.let { { it(channel) } },
             )
         }
     }
@@ -264,12 +277,14 @@ internal fun ChannelRow(
     selected: Boolean,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
+    onFocused: (() -> Unit)? = null,
 ) {
     val guide = rememberGuide(channel, epg, clock)
     val (now, after) = GuideMerge.schedule(guide, clock)
     Row(
         Modifier
             .fillMaxWidth()
+            .onFocusChanged { if (it.isFocused) onFocused?.invoke() }
             .focusLift(RoundedCornerShape(16.dp), onClick, onLongClick)
             .background(if (selected) Palette.SurfaceHigh else Color.Transparent)
             .padding(10.dp),
@@ -318,7 +333,7 @@ private fun ChannelPanel(
         modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        ChannelSummary(channel, now, extras, inMyList, onPlay, onToggleList)
+        ChannelSummary(model, channel, now, extras, inMyList, onPlay, onToggleList)
         if (after.isNotEmpty()) {
             Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(R.string.next).uppercase(), style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
@@ -338,9 +353,13 @@ private fun ChannelPanel(
     }
 }
 
-/** The channel's artwork, what it shows now (with TMDB's summary and credits when the guide has none), Play and My list. */
+/**
+ * The channel's preview (its logo until the picture comes), what it shows now (with TMDB's summary and credits when the guide
+ * has none), Play and My list.
+ */
 @Composable
 private fun ChannelSummary(
+    model: AppViewModel,
     channel: MediaItem,
     now: EpgEntry?,
     extras: TitleExtras?,
@@ -349,8 +368,9 @@ private fun ChannelSummary(
     onToggleList: () -> Unit,
 ) {
     Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(18.dp)).background(Palette.Surface)) {
-            Artwork(channel.posterUrl, channel.name, Modifier.fillMaxSize().padding(32.dp), ContentScale.Fit)
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(18.dp)).clickable(onClick = onPlay)) {
+            // The channel playing, silent, once the selection rests; its logo until then.
+            ChannelPreview(model, channel, Modifier.fillMaxSize())
             Text(
                 stringResource(R.string.live_badge),
                 style = MaterialTheme.typography.labelSmall,
@@ -371,8 +391,28 @@ private fun ChannelSummary(
             }
             MyListButton(inMyList, onToggleList)
         }
-        (now?.description ?: extras?.overview)?.let {
-            Text(it, color = Palette.TextDim, style = MaterialTheme.typography.bodyMedium, maxLines = 6, overflow = TextOverflow.Ellipsis)
+        // The programme's poster (TMDB) beside its summary, as on iptv for Apple.
+        val summary = now?.description ?: extras?.overview
+        val poster = extras?.posterUrl
+        if (summary != null || poster != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                poster?.let {
+                    Artwork(
+                        it,
+                        now?.title ?: channel.name,
+                        Modifier.width(96.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(10.dp)).background(Palette.Surface),
+                    )
+                }
+                summary?.let {
+                    Text(
+                        it,
+                        color = Palette.TextDim,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 8,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
         CreditsLine(extras?.credits)
     }
@@ -381,3 +421,6 @@ private fun ChannelSummary(
 private val timeFormat: DateFormat = DateFormat.getTimeInstance(DateFormat.SHORT)
 
 fun time(millis: Long): String = timeFormat.format(Date(millis))
+
+/** TV: how long the focus rests on a channel before it is selected. */
+private const val FOCUS_SELECT_MILLIS = 300L

@@ -36,6 +36,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.jstephan.iptv.R
@@ -150,9 +151,14 @@ private fun RankedRow(title: String, items: List<MediaItem>, onOpen: (MediaItem)
     }
 }
 
-/** Films and series being watched: wide cards with how far they have gone. */
+/** Films and series being watched: wide cards with how far they have gone. [inset]: the screen's side margin, none in a grid. */
 @Composable
-private fun ContinueRow(entries: List<PlaybackProgress>, onOpen: (MediaItem) -> Unit, onDismiss: (PlaybackProgress) -> Unit) {
+fun ContinueRow(
+    entries: List<PlaybackProgress>,
+    onOpen: (MediaItem) -> Unit,
+    onDismiss: (PlaybackProgress) -> Unit,
+    inset: Dp = LocalAppLayout.current.gutter,
+) {
     val layout = LocalAppLayout.current
     val width = layout.posterWidth * 2
     Column(Modifier.padding(vertical = 8.dp)) {
@@ -160,9 +166,9 @@ private fun ContinueRow(entries: List<PlaybackProgress>, onOpen: (MediaItem) -> 
             stringResource(R.string.continue_watching),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = layout.gutter, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = inset, vertical = 6.dp),
         )
-        LazyRow(contentPadding = PaddingValues(horizontal = layout.gutter, vertical = 6.dp)) {
+        LazyRow(contentPadding = PaddingValues(horizontal = inset, vertical = 6.dp)) {
             items(entries, key = { it.key }) { entry ->
                 val item = entry.item ?: return@items
                 Column(Modifier.padding(end = 12.dp).width(width)) {

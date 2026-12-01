@@ -37,11 +37,15 @@ private const val SKIP_MILLIS = 10_000L
 private const val POLL_MILLIS = 1_000L
 private const val SAVE_EVERY_POLLS = 10
 
-/** The Cast button, when a Chromecast is on the network (never on TV: it is the screen). */
+/**
+ * The Cast button wherever Cast works (never on TV: it is the screen). Always shown: it used to wait for a Chromecast to be
+ * found, but the search only runs in earnest from the button, so it never came. Tapped, it searches and lists the devices.
+ */
 @Composable
 fun CastButton(cast: CastController, modifier: Modifier = Modifier) {
-    if (!cast.isAvailable || LocalAppLayout.current.isTv) return
+    if (!cast.isSupported || LocalAppLayout.current.isTv) return
     AndroidView(
+        // The button stays visible with or without a device found (mediarouter 1.8: setAlwaysVisible is gone).
         factory = { context -> MediaRouteButton(context).also { CastButtonFactory.setUpMediaRouteButton(context, it) } },
         modifier = modifier.size(48.dp),
     )
@@ -74,9 +78,8 @@ fun CastBar(model: AppViewModel, modifier: Modifier = Modifier) {
             )
         }
         Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val poster = request.channel?.posterUrl ?: request.progress?.item?.posterUrl
             Box(Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(Palette.Surface)) {
-                Artwork(poster, request.title, Modifier.fillMaxSize())
+                Artwork(request.artworkUrl, request.title, Modifier.fillMaxSize())
             }
             Column(Modifier.weight(1f)) {
                 Text(request.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)

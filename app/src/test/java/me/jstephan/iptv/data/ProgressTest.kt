@@ -11,7 +11,7 @@ import java.nio.file.Files
 
 class ProgressTest {
     private val series = MediaItem(
-        id = "00000000-0000-0000-0000-000000000001-series-7",
+        id = "$PROVIDER-series-7",
         kind = MediaKind.SERIES,
         name = "Show",
         playbackRef = "7",
@@ -34,10 +34,12 @@ class ProgressTest {
             item = series,
         )
         store.record(first)
-        assertEquals(listOf(key), store.continueWatching().map { it.key })
+        assertEquals(listOf(key), store.continueWatching(PROVIDER).map { it.key })
+        // Another provider's row doesn't show it.
+        assertTrue(store.continueWatching("00000000-0000-0000-0000-000000000002").isEmpty())
         store.record(store[key]!!.copy(positionMillis = 2_380_000))
         assertTrue(store[key]!!.isFinished)
-        assertTrue(store.continueWatching().isEmpty())
+        assertTrue(store.continueWatching(PROVIDER).isEmpty())
         val reloaded = ProgressStore(dir).also { it.load() }
         assertEquals("Show", reloaded[key]?.item?.name)
         dir.deleteRecursively()
@@ -47,5 +49,9 @@ class ProgressTest {
     fun formatsDurations() {
         assertEquals("4:05", duration(245_000))
         assertEquals("1:02:03", duration(3_723_000))
+    }
+
+    private companion object {
+        const val PROVIDER = "00000000-0000-0000-0000-000000000001"
     }
 }

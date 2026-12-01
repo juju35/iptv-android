@@ -11,31 +11,24 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -77,10 +70,11 @@ fun IptvApp(model: AppViewModel, isTv: Boolean) {
             val layout = AppLayout.of(maxWidth.value, isTv, fold)
             CompositionLocalProvider(LocalAppLayout provides layout) {
                 val playback = model.playback
-                if (playback != null) {
-                    PlayerScreen(model, playback)
-                } else {
-                    Screens(model, layout)
+                when {
+                    playback != null -> PlayerScreen(model, playback)
+                    // The first load: the icon across the whole screen, as on iptv for Apple (Settings stay reachable).
+                    model.catalog is CatalogState.Loading && model.tab != Tab.SETTINGS -> SplashScreen(model) { model.tab = Tab.SETTINGS }
+                    else -> Screens(model, layout)
                 }
             }
         }
@@ -123,18 +117,26 @@ private fun Screens(model: AppViewModel, layout: AppLayout) {
 
 @Composable
 private fun Rail(selected: Tab, isTv: Boolean, onSelect: (Tab) -> Unit) {
-    NavigationRail(containerColor = Color.Transparent, modifier = Modifier.padding(vertical = if (isTv) 24.dp else 8.dp)) {
-        Spacer(Modifier.weight(1f))
+    // A phone held sideways is too short for six tabs with their labels: icons only (the chosen tab keeps its label),
+    // packed from the top, and the rail scrolls if even that doesn't fit.
+    val short = !isTv && isShortWindow()
+    NavigationRail(
+        containerColor = Color.Transparent,
+        modifier = Modifier
+            .padding(vertical = if (isTv) 24.dp else if (short) 0.dp else 8.dp)
+            .then(if (short) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+    ) {
+        if (!short) Spacer(Modifier.weight(1f))
         tabs.forEach { item ->
             NavigationRailItem(
                 selected = item.tab == selected,
                 onClick = { onSelect(item.tab) },
-                icon = { Icon(painterResource(item.icon), contentDescription = null) },
+                icon = { Icon(painterResource(item.icon), contentDescription = stringResource(item.label)) },
                 label = { Text(stringResource(item.label)) },
-                alwaysShowLabel = !isTv,
+                alwaysShowLabel = !isTv && !short,
             )
         }
-        Spacer(Modifier.weight(1f))
+        if (!short) Spacer(Modifier.weight(1f))
     }
 }
 
@@ -158,7 +160,8 @@ private fun Content(model: AppViewModel, modifier: Modifier) {
     val scope = rememberCoroutineScope()
     Box(modifier.fillMaxSize()) {
         when (val state = model.catalog) {
-            CatalogState.Loading -> if (model.tab == Tab.SETTINGS) SettingsScreen(model) else Splash(model)
+            // Loading shows here only in Settings: elsewhere IptvApp shows the splash, full screen.
+            CatalogState.Loading -> SettingsScreen(model)
             CatalogState.NoProvider -> if (model.tab == Tab.SETTINGS) SettingsScreen(model) else Welcome { model.tab = Tab.SETTINGS }
             is CatalogState.Failed -> if (model.tab == Tab.SETTINGS) {
                 SettingsScreen(model)
@@ -175,13 +178,18 @@ private fun Content(model: AppViewModel, modifier: Modifier) {
                     detail != null -> DetailScreen(model, detail)
                     model.tab == Tab.HOME -> HomeScreen(
                         state.index,
-                        model.progressStore.continueWatching(),
+                        model.progressStore.continueWatching(model.providerId),
                         onOpen = model::open,
                         // Off Continue watching: the film, or the series with all its episodes.
                         onDismiss = { scope.launch { model.progressStore.dismiss(it.itemId) } },
                     )
-                    model.tab == Tab.MOVIES -> BrowseScreen(state.index[MediaKind.MOVIE], onOpen = model::open)
-                    model.tab == Tab.SERIES -> BrowseScreen(state.index[MediaKind.SERIES], onOpen = model::open)
+                    model.tab == Tab.MOVIES || model.tab == Tab.SERIES -> BrowseScreen(
+                        state.index[if (model.tab == Tab.MOVIES) MediaKind.MOVIE else MediaKind.SERIES],
+                        model.progressStore.continueWatching(model.providerId),
+                        state.index.myList,
+                        onOpen = model::open,
+                        onDismiss = { scope.launch { model.progressStore.dismiss(it.itemId) } },
+                    )
                     model.tab == Tab.SEARCH -> SearchScreen(
                         state.index,
                         model.demoQuery,
@@ -200,38 +208,7 @@ private fun Content(model: AppViewModel, modifier: Modifier) {
     }
 }
 
-/**
- * While a provider's lists load (at launch with no copy on the device, or after switching): Home's shape pulsing, the provider
- * at the bottom, and after a few seconds a way to pick another provider.
- */
-@Composable
-private fun Splash(model: AppViewModel) {
-    val provider by model.selected.collectAsState()
-    var slow by remember(provider?.id) { mutableStateOf(false) }
-    LaunchedEffect(provider?.id) {
-        delay(SLOW_MILLIS)
-        slow = true
-    }
-    Box(Modifier.fillMaxSize()) {
-        HomeSkeleton()
-        Column(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .padding(24.dp)
-                .background(Palette.SurfaceHigh, MaterialTheme.shapes.large)
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text(stringResource(R.string.loading_provider, provider?.name.orEmpty()), style = MaterialTheme.typography.titleMedium)
-            LinearProgressIndicator(Modifier.widthIn(max = 280.dp).fillMaxWidth())
-            if (slow) OutlinedButton(onClick = { model.tab = Tab.SETTINGS }) { Text(stringResource(R.string.switch_provider)) }
-        }
-    }
-}
-
-private const val SLOW_MILLIS = 6_000L
-
+/** "Updating lists…": the lists on screen are the copy on the device while they download again from the provider. */
 @Composable
 private fun RefreshingBadge(modifier: Modifier) {
     Text(

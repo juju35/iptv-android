@@ -12,12 +12,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -29,19 +31,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -69,34 +76,18 @@ import me.jstephan.iptv.model.MediaItem as Channel
 /**
  * Full-screen playback with the app's own controls (the same with Media3 and VLC). Media3 first; a stream it can't play goes
  * to VLC where it stopped. Live TV: the channel's guide, zapping (up / down on the remote, Channel +/-) and the list of channels.
+ * The poster beside the title (live: the programme's, with the channel's logo on it), and a Stop button.
  * Films and episodes: deferred scrubbing, progress saved every 10 s, the next episode offered 30 s before the end.
  */
 @Composable
 fun PlayerScreen(model: AppViewModel, request: PlaybackRequest) {
-    val context = LocalContext.current
-    val preferred = model.settings.playerEngine
-    var useVlc by remember(request) { mutableStateOf(preferred == PlayerEngine.VLC) }
-    var resumeAt by remember(request) { mutableStateOf(request.startPositionMillis) }
     // A channel whose stream ends (cut by the provider) is opened again, twice at most.
     var restarts by remember(request) { mutableIntStateOf(0) }
-    val engine = remember(request, useVlc, restarts) {
-        val start = request.copy(startPositionMillis = resumeAt)
-        if (useVlc) VlcEngine(context, start) else Media3Engine(context, start)
-    }
+    val engine = rememberEngine(model, request, restarts)
     EngineLifecycle(model, request, engine)
     PictureInPictureWhilePlaying()
     // A Chromecast picked while playing: it goes on there, where it was.
     LaunchedEffect(model.cast.isConnected) { if (model.cast.isConnected) model.castFromPlayer(request, engine.positionMillis) }
-    LaunchedEffect(engine.failure) {
-        val failure = engine.failure ?: return@LaunchedEffect
-        if (!useVlc) {
-            resumeAt = engine.positionMillis
-            useVlc = true
-        } else {
-            model.message = failure
-            model.stopPlayback()
-        }
-    }
     val ended = stringResource(R.string.stream_ended)
     LaunchedEffect(engine.hasEnded) {
         if (!engine.hasEnded) return@LaunchedEffect
@@ -111,6 +102,44 @@ fun PlayerScreen(model: AppViewModel, request: PlaybackRequest) {
         }
     }
     PlayerControls(model, request, engine)
+}
+
+/**
+ * The engine playing [request], and the next one when it fails, where it stopped. Media3 first, VLC when chosen in Settings
+ * or for a film or episode Media3 would play without its sound (MKV, AVI…). Media3 failing goes to VLC; VLC failing on such
+ * a file goes to Media3 once, whose picture without the sound beats nothing; anything else stops with the reason.
+ */
+@Composable
+private fun rememberEngine(model: AppViewModel, request: PlaybackRequest, restarts: Int): PlaybackEngine {
+    val context = LocalContext.current
+    val preferred = model.settings.playerEngine
+    var useVlc by remember(request) { mutableStateOf(preferred == PlayerEngine.VLC || request.prefersVlc) }
+    var resumeAt by remember(request) { mutableStateOf(request.startPositionMillis) }
+    var media3Fallback by remember(request) { mutableStateOf(false) }
+    val engine = remember(request, useVlc, restarts) {
+        val start = request.copy(startPositionMillis = resumeAt)
+        if (useVlc) VlcEngine(context, start) else Media3Engine(context, start)
+    }
+    LaunchedEffect(engine.failure) {
+        val failure = engine.failure ?: return@LaunchedEffect
+        when {
+            media3Fallback && !useVlc && failure == PlaybackEngine.AUDIO_UNSUPPORTED -> Unit
+            !useVlc && !media3Fallback -> {
+                resumeAt = engine.positionMillis
+                useVlc = true
+            }
+            useVlc && request.prefersVlc && preferred != PlayerEngine.VLC && !media3Fallback -> {
+                resumeAt = engine.positionMillis
+                media3Fallback = true
+                useVlc = false
+            }
+            else -> {
+                model.message = failure
+                model.stopPlayback()
+            }
+        }
+    }
+    return engine
 }
 
 /** Screen kept on, system bars hidden, position polled, progress saved, playback paused with the app. */
@@ -175,10 +204,12 @@ private fun PlayerControls(model: AppViewModel, request: PlaybackRequest, engine
         }
     }
     LaunchedEffect(Unit) { focus.requestFocus() }
+    val isTv = LocalAppLayout.current.isTv
     BackHandler {
         when {
             panel != PlayerPanel.NONE -> panel = PlayerPanel.NONE
-            shown -> shown = false
+            // TV: Back leaves the player, as Menu does on iptv for Apple TV. Phone: it hides the controls first.
+            shown && !isTv -> shown = false
             else -> model.stopPlayback()
         }
     }
@@ -191,7 +222,11 @@ private fun PlayerControls(model: AppViewModel, request: PlaybackRequest, engine
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 val controlsShown = shown || panel != PlayerPanel.NONE
-                if (remoteKey(event.nativeKeyEvent.keyCode, controlsShown, request, engine, model)) return@onPreviewKeyEvent true
+                val code = event.nativeKeyEvent.keyCode
+                // Back goes to BackHandler: taken here as "any other key", it only showed the controls, and the player
+                // never closed on a TV remote.
+                if (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_ESCAPE) return@onPreviewKeyEvent false
+                if (remoteKey(code, controlsShown, request, engine, model)) return@onPreviewKeyEvent true
                 // Any other key shows the controls; the first press only does that.
                 val wasHidden = !shown
                 poke()
@@ -201,7 +236,7 @@ private fun PlayerControls(model: AppViewModel, request: PlaybackRequest, engine
     ) {
         if (model.isInPictureInPicture) {
             // Picture-in-picture: the picture alone, the system draws its own controls.
-            engine.Surface(Modifier.fillMaxSize())
+            EngineSurface(engine, Modifier.fillMaxSize())
             return@Box
         }
         PictureAndControls(engine, shown) {
@@ -232,7 +267,7 @@ private fun PictureAndControls(engine: PlaybackEngine, shown: Boolean, overlay: 
     val tabletop = LocalAppLayout.current.tabletopFold
     if (tabletop == null) {
         Box(Modifier.fillMaxSize()) {
-            engine.Surface(Modifier.fillMaxSize())
+            EngineSurface(engine, Modifier.fillMaxSize())
             if (engine.isBuffering) CircularProgressIndicator(Modifier.align(Alignment.Center))
             if (shown) overlay()
         }
@@ -240,10 +275,19 @@ private fun PictureAndControls(engine: PlaybackEngine, shown: Boolean, overlay: 
     }
     val density = LocalDensity.current
     Box(Modifier.fillMaxWidth().height(with(density) { tabletop.startPx.toDp() })) {
-        engine.Surface(Modifier.fillMaxSize())
+        EngineSurface(engine, Modifier.fillMaxSize())
         if (engine.isBuffering) CircularProgressIndicator(Modifier.align(Alignment.Center))
     }
     Box(Modifier.fillMaxSize().padding(top = with(density) { tabletop.endPx.toDp() })) { overlay() }
+}
+
+/**
+ * The engine's picture. Keyed by the engine: another channel (from the list, or zapping) is a new engine, and without the key
+ * Compose kept the view of the previous one, so the sound changed and the picture didn't.
+ */
+@Composable
+private fun EngineSurface(engine: PlaybackEngine, modifier: Modifier) {
+    key(engine) { engine.Surface(modifier) }
 }
 
 /** The remote: Channel +/-, and up / down with the controls hidden, zap; the media keys act. False for any other key. */
@@ -279,34 +323,45 @@ private fun Overlay(
     onChannels: () -> Unit,
     onTracks: () -> Unit,
 ) {
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.75f), Color.Transparent)))
-                .padding(horizontal = 24.dp, vertical = 20.dp),
+    // As on iptv for Apple: what plays at the bottom, above the controls, on a shade that darkens towards the bottom of
+    // the screen, so it reads over any picture; Stop and Cast alone at the top.
+    Column(
+        Modifier.fillMaxSize().background(Brush.verticalGradient(colorStops = controlsShade)),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(verticalAlignment = Alignment.Top) {
+            // Stop: back to the page the film or the channel was started from (the system's Back does the same).
+            ControlButton(R.drawable.ic_close, R.string.stop_playback) { model.stopPlayback() }
+            Spacer(Modifier.weight(1f))
+            CastButton(model.cast)
+        }
+        CenterButtons(model, request, engine, onPoke)
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Thumbnail(model, request)
                 Column(Modifier.weight(1f)) {
                     val channel = request.channel
                     if (channel != null) {
                         LiveInfo(channel, model.guide)
                     } else {
-                        Text(request.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
-                        request.subtitle?.let { Text(it, color = Palette.TextDim) }
+                        Text(
+                            request.title,
+                            style = MaterialTheme.typography.titleLarge.copy(shadow = overPicture),
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                        )
+                        request.subtitle?.let {
+                            Text(it, color = overlaySecondary, style = MaterialTheme.typography.bodyMedium.copy(shadow = overPicture))
+                        }
                     }
                 }
-                CastButton(model.cast)
             }
-        }
-        CenterButtons(model, request, engine, onPoke)
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f))))
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
             if (!request.isLive && engine.durationMillis > 0) SeekBar(engine, onPoke)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (request.isLive) ControlButton(R.drawable.ic_list, R.string.channels, onClick = onChannels)
@@ -317,6 +372,56 @@ private fun Overlay(
             }
         }
     }
+}
+
+/**
+ * Beside what plays: the film's or series' poster; live, the programme's poster (TMDB) with the channel's logo in its bottom
+ * right corner, or the logo alone when the programme has no poster.
+ */
+@Composable
+private fun Thumbnail(model: AppViewModel, request: PlaybackRequest) {
+    val channel = request.channel
+    val programme = channel?.let { rememberProgrammePoster(model, it) }
+    val shape = RoundedCornerShape(10.dp)
+    // As on iptv for Apple: a poster half again as tall as the logo tile, larger on a TV.
+    val scale = when {
+        LocalAppLayout.current.isTv -> TV_THUMBNAIL_SCALE
+        // A phone on its side: smaller, so the poster, the programme and the controls fit the height.
+        isShortWindow() -> SHORT_THUMBNAIL_SCALE
+        else -> 1f
+    }
+    if (channel != null && programme == null) {
+        Box(Modifier.size(width = 128.dp * scale, height = 72.dp * scale).clip(shape).background(Palette.Surface, shape)) {
+            Artwork(channel.posterUrl, channel.name, Modifier.fillMaxSize().padding(6.dp), ContentScale.Fit)
+        }
+        return
+    }
+    Box(Modifier.size(width = 96.dp * scale, height = 144.dp * scale)) {
+        Box(Modifier.fillMaxSize().clip(shape).background(Palette.Surface, shape)) {
+            Artwork(programme ?: request.artworkUrl, request.title, Modifier.fillMaxSize())
+        }
+        if (channel != null) {
+            val badge = RoundedCornerShape(6.dp)
+            Box(
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(4.dp)
+                    .size(width = 48.dp * scale, height = 30.dp * scale)
+                    .clip(badge)
+                    .background(Palette.SurfaceHigh, badge),
+            ) {
+                Artwork(channel.posterUrl, channel.name, Modifier.fillMaxSize().padding(2.dp), ContentScale.Fit)
+            }
+        }
+    }
+}
+
+/** The poster of what the channel shows now, by its title in the guide; null without a guide entry or a TMDB match. */
+@Composable
+private fun rememberProgrammePoster(model: AppViewModel, channel: Channel): String? {
+    val clock = rememberClock()
+    val (now, _) = GuideMerge.schedule(rememberGuide(channel, model.guide, clock), clock)
+    return rememberProgrammeExtras(model, now?.title)?.posterUrl
 }
 
 @Composable
@@ -425,23 +530,66 @@ private fun UpNext(model: AppViewModel, request: PlaybackRequest, engine: Playba
     }
 }
 
-/** Over the controls of a channel: what's on, how far it has gone, and what comes next. */
+/** Over the controls of a channel: what's on (NOW), how far it has gone, and what comes next (NEXT), as on iptv for Apple. */
 @Composable
 private fun LiveInfo(channel: Channel, guide: GuideStore?) {
     val clock = rememberClock()
     val (now, after) = GuideMerge.schedule(rememberGuide(channel, guide, clock), clock)
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(channel.name, style = MaterialTheme.typography.labelLarge, color = Palette.AccentSoft)
-        Text(now?.title ?: channel.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
+    val shadowed = MaterialTheme.typography.bodyMedium.copy(shadow = overPicture)
+    val badge = MaterialTheme.typography.labelSmall.copy(shadow = overPicture, fontWeight = FontWeight.ExtraBold)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            channel.name,
+            style = MaterialTheme.typography.titleMedium.copy(shadow = overPicture),
+            fontWeight = FontWeight.SemiBold,
+            color = Color.White,
+            maxLines = 1,
+        )
         now?.let { programme ->
-            Text("${time(programme.startMillis)} – ${time(programme.endMillis)}", color = Palette.TextDim)
-            LinearProgressIndicator(progress = { programme.progress(clock) }, modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth())
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.now_label), style = badge, color = Palette.Accent)
+                Text(
+                    programme.title,
+                    style = MaterialTheme.typography.titleSmall.copy(shadow = overPicture),
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    maxLines = 1,
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(time(programme.startMillis), style = shadowed, color = overlaySecondary)
+                LinearProgressIndicator(
+                    progress = { programme.progress(clock) },
+                    modifier = Modifier.widthIn(max = 260.dp).weight(1f, fill = false),
+                )
+                Text(time(programme.endMillis), style = shadowed, color = overlaySecondary)
+            }
+            programme.description?.let {
+                Text(it, style = shadowed, color = overlaySecondary, maxLines = 2, modifier = Modifier.widthIn(max = 560.dp))
+            }
         }
         after.firstOrNull()?.let { next ->
-            Text(stringResource(R.string.next_programme, time(next.startMillis), next.title), color = Palette.TextDim, maxLines = 1)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.next_label), style = badge, color = overlaySecondary)
+                Text("${time(next.startMillis)}  ${next.title}", style = shadowed, color = overlaySecondary, maxLines = 1)
+            }
         }
     }
 }
+
+/** Secondary text over the video: white, a little dimmed (the app's grey was lost over bright pictures). */
+private val overlaySecondary = Color.White.copy(alpha = 0.88f)
+
+/** iptv for Apple's shade behind the controls: clear at the top, darker towards the bottom where the text is. */
+private val controlsShade = arrayOf(
+    0f to Color.Black.copy(alpha = 0.35f),
+    0.35f to Color.Transparent,
+    0.6f to Color.Black.copy(alpha = 0.65f),
+    1f to Color.Black.copy(alpha = 0.88f),
+)
+
+/** A soft dark halo under text over the video. */
+private val overPicture = Shadow(color = Color.Black.copy(alpha = 0.85f), offset = Offset(0f, 1f), blurRadius = 8f)
 
 /** H:MM:SS or M:SS. */
 fun duration(millis: Long): String {
@@ -460,3 +608,5 @@ private const val SKIP_MILLIS = 10_000L
 private const val UP_NEXT_MILLIS = 30_000L
 private const val AUDIO_STEP_MILLIS = 50L
 private const val AUDIO_MAX_MILLIS = 1_000L
+private const val TV_THUMBNAIL_SCALE = 1.5f
+private const val SHORT_THUMBNAIL_SCALE = 0.65f

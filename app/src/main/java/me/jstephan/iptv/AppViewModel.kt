@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
+import kotlinx.coroutines.withTimeoutOrNull
 import me.jstephan.iptv.data.AppClock
 import me.jstephan.iptv.data.CatalogCache
 import me.jstephan.iptv.data.CatalogIndex
@@ -33,6 +34,7 @@ import me.jstephan.iptv.data.EncryptedDns
 import me.jstephan.iptv.data.GoogleSync
 import me.jstephan.iptv.data.GuideStore
 import me.jstephan.iptv.data.IptvClient
+import me.jstephan.iptv.data.Organize
 import me.jstephan.iptv.data.PlaybackProgress
 import me.jstephan.iptv.data.ProgressStore
 import me.jstephan.iptv.data.ProviderStore
@@ -102,13 +104,31 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     var catalog by mutableStateOf<CatalogState>(CatalogState.Loading)
         private set
 
-    var tab by mutableStateOf(Tab.HOME)
+    private var shownTab by mutableStateOf(Tab.HOME)
 
     /** Detail screens opened over the tabs, the last one on top. */
     val details = mutableStateListOf<MediaItem>()
 
+    /** The tab on screen. Choosing one (the one on screen too) closes the detail pages opened over it, as on iptv for Apple. */
+    var tab: Tab
+        get() = shownTab
+        set(value) {
+            details.clear()
+            shownTab = value
+        }
+
     var playback by mutableStateOf<PlaybackRequest?>(null)
         private set
+
+    /**
+     * A stream being asked for, before [playback] is set: Live TV's preview lets go of its own stream at once, since portals
+     * often allow a single one (as iptv for Apple pauses its preview while resolving).
+     */
+    var isPreparingPlayback by mutableStateOf(false)
+        private set
+
+    /** The provider whose lists are on screen (the demo's included, which isn't among the stored ones). */
+    val providerId: String? get() = demo?.id ?: selected.value?.id
 
     private var shownMessage by mutableStateOf<String?>(null)
 
@@ -133,8 +153,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** The catalog on screen, as the provider sent it: indexed again when the filters change. */
     private var shown: Catalog? = null
 
-    private suspend fun index(catalog: Catalog, provider: Provider, previous: CatalogIndex? = null) =
-        CatalogIndex.build(catalog, settings.organize.value, provider.id, previous)
+    private suspend fun index(catalog: Catalog, provider: Provider, previous: CatalogIndex? = null, organize: Organize? = null) =
+        CatalogIndex.build(catalog, organize ?: settings.savedOrganize(), provider.id, previous)
 
     init {
         cast.start(application)
@@ -148,12 +168,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
         viewModelScope.launch {
             // A filter changed: the lists on screen again, without downloading them.
-            settings.organize.drop(1).collectLatest {
+            settings.organize.drop(1).collectLatest { organize ->
                 val ready = catalog as? CatalogState.Ready ?: return@collectLatest
                 val catalogShown = shown ?: return@collectLatest
                 val provider = selected.value ?: return@collectLatest
                 // A list a filter can't index stays as it was rather than taking the app down.
-                attempt { index(catalogShown, provider, previous = ready.index) }.onSuccess { catalog = ready.copy(index = it) }
+                attempt { index(catalogShown, provider, previous = ready.index, organize = organize) }
+                    .onSuccess { built ->
+                        // Applied to the state as it is now, and only to the lists it was built from: the download may
+                        // have finished meanwhile (copying the old state put back "Updating lists…" for good).
+                        val current = catalog as? CatalogState.Ready
+                        if (current != null && shown === catalogShown) catalog = current.copy(index = built)
+                    }
             }
         }
         viewModelScope.launch {
@@ -185,7 +211,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             // Not while playing: progress moves every 10 s, the row gets the position once playback ends.
             snapshotFlow {
                 val idle = playback == null && cast.current == null
-                Triple(idle, progressStore.continueWatching(), (catalog as? CatalogState.Ready)?.index?.myList)
+                Triple(idle, progressStore.continueWatching(providerId), (catalog as? CatalogState.Ready)?.index?.myList)
             }
                 .distinctUntilChanged()
                 .collectLatest { (idle, continueWatching, myList) ->
@@ -261,8 +287,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** The three lists together; one that fails (no series on this panel) leaves the others. */
     private suspend fun fetchCatalog(client: IptvClient): Catalog = coroutineScope {
         val kinds = MediaKind.entries
-        val categories = kinds.map { kind -> async { kind to attempt { client.categories(kind) }.getOrDefault(emptyList()) } }
-        val items = kinds.map { kind -> async { kind to attempt { client.items(kind) }.getOrDefault(emptyList()) } }
+        // A list that never finishes (a portal trickling its answer) is given up: the copy on disk stands in for it
+        // ([Catalog.completedWith]) rather than "Updating lists…" staying on screen.
+        val categories = kinds.map { kind ->
+            async { kind to (withTimeoutOrNull(LIST_TIMEOUT_MILLIS) { attempt { client.categories(kind) }.getOrNull() }.orEmpty()) }
+        }
+        val items = kinds.map { kind ->
+            async { kind to (withTimeoutOrNull(LIST_TIMEOUT_MILLIS) { attempt { client.items(kind) }.getOrNull() }.orEmpty()) }
+        }
         Catalog(categories.awaitAll().toMap(), items.awaitAll().toMap())
     }
 
@@ -273,6 +305,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun saveProvider(provider: Provider) {
+        // A new provider: straight to its loading screen, then its lists (an edited one stays in Settings).
+        if (provider.id != selected.value?.id) tab = Tab.HOME
         viewModelScope.launch {
             store.save(provider)
             store.select(provider.id)
@@ -286,7 +320,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Another provider: straight to its loading screen (the splash), then its Home, as on iptv for Apple. */
     fun selectProvider(id: String) {
+        if (id != selected.value?.id) tab = Tab.HOME
         viewModelScope.launch { store.select(id) }
     }
 
@@ -360,8 +396,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         url: suspend (IptvClient) -> String,
     ) {
         val client = client ?: return
+        isPreparingPlayback = true
         viewModelScope.launch {
             attempt { url(client) }
+                .also { isPreparingPlayback = false }
                 .onSuccess {
                     val vlcUrl = EncryptedDns.playableByVlc(it).takeIf { address -> address != it }
                     val request = PlaybackRequest(
@@ -413,6 +451,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 }
 
 private const val TV_HOME_DELAY_MILLIS = 2_000L
+
+/** How long one list (a kind's categories or items) may take to download before the copy on disk is kept. */
+private const val LIST_TIMEOUT_MILLIS = 300_000L
 
 /** "S1 · E4", localised. */
 fun Context.episodeLabel(episode: Episode): String = getString(R.string.episode_line, episode.season, episode.number)

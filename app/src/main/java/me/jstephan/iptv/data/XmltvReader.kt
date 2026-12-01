@@ -60,8 +60,7 @@ class XmltvReader(private val source: Reader) {
 
     /** After a `<`: a start or end tag; null for a comment, a declaration or CDATA (whose text goes to [text] when capturing). */
     private fun tag(capturing: Boolean, text: StringBuilder): Tag? {
-        val first = next()
-        return when (first) {
+        return when (val first = next()) {
             '?'.code -> skipPast("?>").let { null }
             '!'.code -> special(capturing, text)
             '/'.code -> {

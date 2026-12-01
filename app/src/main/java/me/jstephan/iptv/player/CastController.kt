@@ -39,8 +39,12 @@ class CastOptionsProvider : OptionsProvider {
 class CastController {
     private var castContext: CastContext? = null
 
-    /** A Chromecast is on the network: the Cast button shows. */
+    /** A Chromecast was found on the network. */
     var isAvailable by mutableStateOf(false)
+        private set
+
+    /** Cast works on this device (Google Play services): the Cast button shows. */
+    var isSupported by mutableStateOf(false)
         private set
 
     var deviceName by mutableStateOf<String?>(null)
@@ -93,6 +97,7 @@ class CastController {
         if (castContext != null) return
         val shared = runCatching { CastContext.getSharedInstance(context.applicationContext) }.getOrNull() ?: return
         castContext = shared
+        isSupported = true
         shared.addCastStateListener(stateListener)
         shared.sessionManager.addSessionManagerListener(sessionListener, CastSession::class.java)
         isAvailable = shared.castState != CastState.NO_DEVICES_AVAILABLE

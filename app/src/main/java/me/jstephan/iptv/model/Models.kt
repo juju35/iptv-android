@@ -113,6 +113,20 @@ data class Catalog(
     fun categories(kind: MediaKind): List<Category> = categories[kind].orEmpty()
 
     val isEmpty: Boolean get() = items.values.all { it.isEmpty() }
+
+    /**
+     * The kinds this catalogue lacks (a list that failed to download) taken from [older], the copy on the device: a kind that
+     * failed this time must not wipe it on screen and on disk.
+     */
+    fun completedWith(older: Catalog?): Catalog {
+        older ?: return this
+        val missing = MediaKind.entries.filter { items(it).isEmpty() && older.items(it).isNotEmpty() }
+        if (missing.isEmpty()) return this
+        return Catalog(
+            categories = categories + missing.associateWith { older.categories(it) },
+            items = items + missing.associateWith { older.items(it) },
+        )
+    }
 }
 
 class IptvException(message: String) : Exception(message)

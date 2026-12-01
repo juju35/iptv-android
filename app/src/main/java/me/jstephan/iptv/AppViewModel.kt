@@ -225,7 +225,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 client.authenticate()
                 fetchCatalog(client)
             }
-            val freshCatalog = fresh.getOrNull()
+            val freshCatalog = fresh.getOrNull()?.completedWith(cached?.catalog)
             catalog = when {
                 freshCatalog != null && !freshCatalog.isEmpty -> {
                     if (provider.kind != ProviderKind.DEMO) launch { cache.save(provider.id, freshCatalog) }

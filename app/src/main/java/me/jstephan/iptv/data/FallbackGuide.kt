@@ -51,18 +51,18 @@ object FallbackGuide {
             val wanted = channels.map { ChannelMatcher.Channel(it.id, it.epgChannelId, it.name) }
             for (url in source.urls(customUrl)) {
                 ensureActive()
-                val guide = runCatching { read(url, wanted, now) }.getOrNull()
+                val guide = attempt { read(url, wanted, now) }.getOrNull()
                 if (guide != null) return@withContext guide
             }
             null
         }
 
-    private fun read(url: String, channels: List<ChannelMatcher.Channel>, now: Long): Guide? {
+    private suspend fun read(url: String, channels: List<ChannelMatcher.Channel>, now: Long): Guide? {
         val request = Request.Builder().url(url).header("User-Agent", Http.USER_AGENT).build()
-        Http.client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) return null
-            val stream = unpacked(BufferedInputStream(response.body.byteStream(), BUFFER)) ?: return null
-            return parse(stream, channels, now)
+        return Http.execute(request) { response ->
+            if (!response.isSuccessful) return@execute null
+            val stream = unpacked(BufferedInputStream(response.body.byteStream(), BUFFER)) ?: return@execute null
+            parse(stream, channels, now)
         }
     }
 

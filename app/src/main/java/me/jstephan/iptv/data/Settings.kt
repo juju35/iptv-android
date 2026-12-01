@@ -7,7 +7,9 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
 /** The app's settings file, on the device. */
@@ -87,6 +89,7 @@ data class MetadataPreferences(
 class MetadataSettings(context: Context) {
     private val store = context.applicationContext.settings
 
+    /** Opened off the main thread (the TMDB key is sealed). */
     val preferences: Flow<MetadataPreferences> = store.data.map { values ->
         MetadataPreferences(
             tmdbKey = Secrets.open(values[TMDB_KEY]).orEmpty(),
@@ -94,7 +97,7 @@ class MetadataSettings(context: Context) {
             dns = EncryptedDns.of(values[DNS]),
             customDnsUrl = values[CUSTOM_DNS].orEmpty(),
         )
-    }
+    }.flowOn(Dispatchers.IO)
 
     suspend fun update(preferences: MetadataPreferences) {
         store.edit {

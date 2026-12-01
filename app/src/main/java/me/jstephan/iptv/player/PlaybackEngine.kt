@@ -195,6 +195,8 @@ class Media3Engine(context: Context, request: PlaybackRequest) : PlaybackEngine(
                 }
             },
             modifier = modifier,
+            // The view goes (picture-in-picture, tabletop): it lets go of the player for the next one.
+            onRelease = { it.player = null },
         )
     }
 }
@@ -207,9 +209,22 @@ private fun label(name: String?, language: String?): String? = name?.takeIf { it
 
 private val sessions = AtomicInteger()
 
+/** One libVLC for the app: creating it takes a few hundred milliseconds, too long for each channel zapped to. */
+private object VlcLibrary {
+    @Volatile
+    private var instance: LibVLC? = null
+
+    fun get(context: Context): LibVLC = instance ?: synchronized(this) {
+        instance ?: LibVLC(context.applicationContext, arrayListOf("--http-reconnect", "--network-caching=1500", "--no-stats"))
+            .also { instance = it }
+    }
+}
+
 /** libVLC: plays what Media3 can't, and shifts the sound. */
 class VlcEngine(context: Context, request: PlaybackRequest) : PlaybackEngine() {
-    private val vlc = LibVLC(context, arrayListOf("--http-reconnect", "--network-caching=1500", "--no-stats"))
+    private val vlc = VlcLibrary.get(context)
+    private var attached: VLCVideoLayout? = null
+    private var released = false
     private val player = MediaPlayer(vlc)
 
     override val supportsAudioDelay: Boolean = true
@@ -277,8 +292,9 @@ class VlcEngine(context: Context, request: PlaybackRequest) : PlaybackEngine() {
     override fun release() {
         player.stop()
         player.detachViews()
+        attached = null
+        released = true
         player.release()
-        vlc.release()
     }
 
     @Composable
@@ -287,10 +303,20 @@ class VlcEngine(context: Context, request: PlaybackRequest) : PlaybackEngine() {
             factory = { context ->
                 VLCVideoLayout(context).apply {
                     layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                    // A layout replaced (picture-in-picture, tabletop, a fold): the picture moves to this one.
+                    if (attached != null) player.detachViews()
                     player.attachViews(this, null, false, false)
+                    attached = this
                 }
             },
             modifier = modifier,
+            onRelease = { layout ->
+                // Only the layout showing the picture, not one already replaced, and not once the player is released.
+                if (attached === layout && !released) {
+                    player.detachViews()
+                    attached = null
+                }
+            },
         )
     }
 

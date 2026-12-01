@@ -3,7 +3,9 @@ package me.jstephan.iptv.data
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -16,7 +18,8 @@ import me.jstephan.iptv.model.ProviderKind
 class ProviderStore(context: Context) {
     private val store = context.applicationContext.settings
 
-    val providers: Flow<List<Provider>> = store.data.map { decode(Secrets.open(it[PROVIDERS])) }
+    /** Opened off the main thread: the Keystore can take tens of milliseconds, at every write to the settings file. */
+    val providers: Flow<List<Provider>> = store.data.map { decode(Secrets.open(it[PROVIDERS])) }.flowOn(Dispatchers.IO)
 
     val selectedId: Flow<String?> = store.data.map { it[SELECTED] }
 

@@ -372,6 +372,23 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         play(queue[Math.floorMod(index + step, queue.size)])
     }
 
+    /**
+     * The stream of [channel] for Live TV's silent preview, without playing it here: null when it can't be had, in the demo,
+     * or while something plays (here or on a Chromecast). Portals often allow one stream at a time.
+     */
+    suspend fun previewRequest(channel: MediaItem): PlaybackRequest? {
+        val client = client ?: return null
+        if (isDemo || playback != null || cast.isConnected) return null
+        val url = attempt { client.streamUrl(channel) }.getOrNull() ?: return null
+        return PlaybackRequest(
+            url = url,
+            title = channel.name,
+            headers = client.streamHeaders,
+            channel = channel,
+            vlcUrl = EncryptedDns.playableByVlc(url).takeIf { it != url },
+        )
+    }
+
     private fun start(
         title: String,
         subtitle: String?,

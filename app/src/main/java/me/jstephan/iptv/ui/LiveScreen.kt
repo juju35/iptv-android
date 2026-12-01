@@ -1,6 +1,7 @@
 package me.jstephan.iptv.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -318,7 +319,7 @@ private fun ChannelPanel(
         modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        ChannelSummary(channel, now, extras, inMyList, onPlay, onToggleList)
+        ChannelSummary(model, channel, now, extras, inMyList, onPlay, onToggleList)
         if (after.isNotEmpty()) {
             Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(R.string.next).uppercase(), style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
@@ -338,9 +339,13 @@ private fun ChannelPanel(
     }
 }
 
-/** The channel's artwork, what it shows now (with TMDB's summary and credits when the guide has none), Play and My list. */
+/**
+ * The channel's preview (its logo until the picture comes), what it shows now (with TMDB's summary and credits when the guide
+ * has none), Play and My list.
+ */
 @Composable
 private fun ChannelSummary(
+    model: AppViewModel,
     channel: MediaItem,
     now: EpgEntry?,
     extras: TitleExtras?,
@@ -349,8 +354,9 @@ private fun ChannelSummary(
     onToggleList: () -> Unit,
 ) {
     Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(18.dp)).background(Palette.Surface)) {
-            Artwork(channel.posterUrl, channel.name, Modifier.fillMaxSize().padding(32.dp), ContentScale.Fit)
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(18.dp)).clickable(onClick = onPlay)) {
+            // The channel playing, silent, once the selection rests; its logo until then.
+            ChannelPreview(model, channel, Modifier.fillMaxSize())
             Text(
                 stringResource(R.string.live_badge),
                 style = MaterialTheme.typography.labelSmall,

@@ -78,6 +78,9 @@ abstract class PlaybackEngine {
 
     open fun setAudioDelay(millis: Long) = Unit
 
+    /** No sound (Live TV's preview). */
+    open fun mute() = Unit
+
     /** Reads the position again: called a few times a second while the screen shows. */
     open fun poll() = Unit
 
@@ -89,9 +92,9 @@ abstract class PlaybackEngine {
 
 /** Media3 / ExoPlayer: HLS, MPEG-TS, MP4, MKV with the device's decoders. */
 @OptIn(UnstableApi::class)
-class Media3Engine(context: Context, request: PlaybackRequest) : PlaybackEngine() {
+class Media3Engine(context: Context, request: PlaybackRequest, controlsMedia: Boolean = true) : PlaybackEngine() {
     private val player: ExoPlayer
-    private val session: MediaSession
+    private val session: MediaSession?
 
     init {
         val http = OkHttpDataSource.Factory(Http.client)
@@ -101,7 +104,8 @@ class Media3Engine(context: Context, request: PlaybackRequest) : PlaybackEngine(
             .setMediaSourceFactory(DefaultMediaSourceFactory(context).setDataSourceFactory(http))
             .build()
         // The system's media controls, headset buttons and the TV remote's media keys, and Google Assistant on TV.
-        session = MediaSession.Builder(context, player).setId("iptv-${sessions.incrementAndGet()}").build()
+        // Not for a preview: the system's controls and the remote's media keys stay with what really plays.
+        session = if (controlsMedia) MediaSession.Builder(context, player).setId("iptv-${sessions.incrementAndGet()}").build() else null
         val metadata = MediaMetadata.Builder()
             .setTitle(request.title)
             .setSubtitle(request.subtitle)
@@ -183,8 +187,12 @@ class Media3Engine(context: Context, request: PlaybackRequest) : PlaybackEngine(
         }
     }
 
+    override fun mute() {
+        player.volume = 0f
+    }
+
     override fun release() {
-        session.release()
+        session?.release()
         player.release()
     }
 

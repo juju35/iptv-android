@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -108,7 +109,9 @@ fun LiveScreen(model: AppViewModel, index: KindIndex, myList: List<MediaItem>) {
                 stringResource(R.string.search_channels),
                 Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp),
             )
-            ChannelList(channels, epg, clock, selected?.id, onLongClick = toggle) { channel ->
+            // TV, as on Apple TV: the focus selects (its programme, its preview once it rests), a click plays.
+            val onFocus: ((MediaItem) -> Unit)? = if (layout.isTv) ({ selected = it }) else null
+            ChannelList(channels, epg, clock, selected?.id, onLongClick = toggle, onFocus = onFocus) { channel ->
                 if (selected?.id == channel.id) model.play(channel, channels) else selected = channel
             }
         }
@@ -231,6 +234,7 @@ private fun ChannelList(
     clock: Long,
     selectedId: String?,
     onLongClick: (MediaItem) -> Unit,
+    onFocus: ((MediaItem) -> Unit)? = null,
     onClick: (MediaItem) -> Unit,
 ) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(8.dp)) {
@@ -242,6 +246,7 @@ private fun ChannelList(
                 channel.id == selectedId,
                 onClick = { onClick(channel) },
                 onLongClick = { onLongClick(channel) },
+                onFocused = onFocus?.let { { it(channel) } },
             )
         }
     }
@@ -265,12 +270,14 @@ internal fun ChannelRow(
     selected: Boolean,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
+    onFocused: (() -> Unit)? = null,
 ) {
     val guide = rememberGuide(channel, epg, clock)
     val (now, after) = GuideMerge.schedule(guide, clock)
     Row(
         Modifier
             .fillMaxWidth()
+            .onFocusChanged { if (it.isFocused) onFocused?.invoke() }
             .focusLift(RoundedCornerShape(16.dp), onClick, onLongClick)
             .background(if (selected) Palette.SurfaceHigh else Color.Transparent)
             .padding(10.dp),

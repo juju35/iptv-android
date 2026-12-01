@@ -384,7 +384,13 @@ private fun ChannelSummary(
                     )
                 }
                 summary?.let {
-                    Text(it, color = Palette.TextDim, style = MaterialTheme.typography.bodyMedium, maxLines = 8, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        it,
+                        color = Palette.TextDim,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 8,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }

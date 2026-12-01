@@ -81,6 +81,10 @@ Bump `appVersion` in `app/build.gradle.kts`, add its `## x.y.z` section to [CHAN
 `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS` and `SIGNING_KEY_PASSWORD` secrets. With `PLAY_SERVICE_ACCOUNT_JSON`, the
 bundle also goes to Google Play (track from the `PLAY_TRACK` variable, status from `PLAY_RELEASE_STATUS`).
 
+Store listing graphics (icon, feature graphic, TV banner, captioned phone and tablet screenshots, TV screenshots, in English,
+French, Spanish and German) are in `play/listing/<locale>/images/`. `python3 play/graphics.py` makes them again from
+`screenshots/` once the Screenshots workflow has updated those.
+
 ## License
 
 MIT — © juju35

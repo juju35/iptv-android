@@ -154,7 +154,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 val catalogShown = shown ?: return@collectLatest
                 val provider = selected.value ?: return@collectLatest
                 // A list a filter can't index stays as it was rather than taking the app down.
-                attempt { index(catalogShown, provider, previous = ready.index, organize = organize) }.onSuccess { catalog = ready.copy(index = it) }
+                attempt { index(catalogShown, provider, previous = ready.index, organize = organize) }
+                    .onSuccess { catalog = ready.copy(index = it) }
             }
         }
         viewModelScope.launch {

@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -12,13 +11,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -37,7 +33,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -140,32 +135,6 @@ private fun TopActions(refreshing: Boolean, cast: CastController) {
     }
 }
 
-/** A phone's Home: Search isn't in its bottom bar, so a field that opens it, with the actions at its end. */
-@Composable
-private fun HomeSearch(onOpen: () -> Unit) {
-    val layout = LocalAppLayout.current
-    Row(
-        Modifier.fillMaxWidth().padding(start = layout.gutter, end = layout.gutter, top = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(
-            Modifier
-                .weight(1f)
-                .height(56.dp)
-                .clip(RoundedCornerShape(28.dp))
-                .background(Palette.Surface)
-                .clickable(onClick = onOpen)
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Icon(painterResource(R.drawable.ic_search), contentDescription = null, tint = Palette.TextDim)
-            Text(stringResource(R.string.search_everything), color = Palette.TextDim, maxLines = 1)
-        }
-        LocalTopActions.current?.invoke()
-    }
-}
-
 @Composable
 private fun Rail(selected: Tab, isTv: Boolean, onSelect: (Tab) -> Unit) {
     // A phone held sideways is too short for six tabs with their labels: icons only (the chosen tab keeps its label),
@@ -211,13 +180,9 @@ private fun Content(model: AppViewModel, modifier: Modifier) {
     val scope = rememberCoroutineScope()
     val layout = LocalAppLayout.current
     val actions = rememberTopActions(model, layout)
-    val ready = model.catalog is CatalogState.Ready && model.details.isEmpty()
-    // The screens with a search field at the top (and a phone's Home) put the actions at its end; the others, in the corner.
-    val inline = ready && when (model.tab) {
-        Tab.HOME -> !layout.usesRail
-        Tab.SETTINGS -> false
-        else -> true
-    }
+    // The actions at the end of the screens' top row (search field, title); on a film's or series' page, and the Welcome and
+    // load failed messages, in the corner.
+    val inline = model.tab == Tab.SETTINGS || model.catalog is CatalogState.Ready && model.details.isEmpty()
     Box(modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalTopActions provides actions.takeIf { inline }) { Screen(model, scope) }
         if (!inline && actions != null) Box(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp)) { actions() }
@@ -230,13 +195,16 @@ private fun Content(model: AppViewModel, modifier: Modifier) {
 
 @Composable
 private fun Screen(model: AppViewModel, scope: CoroutineScope) {
+    // Settings in one place whatever the lists' state (Loading, the only state shown elsewhere by the splash, included):
+    // moving between the branches below, as the lists finished loading, reset it and closed the provider being added.
+    if (model.tab == Tab.SETTINGS || model.catalog is CatalogState.Loading) {
+        SettingsScreen(model)
+        return
+    }
     when (val state = model.catalog) {
-        // Loading shows here only in Settings: elsewhere IptvApp shows the splash, full screen.
-        CatalogState.Loading -> SettingsScreen(model)
-        CatalogState.NoProvider -> if (model.tab == Tab.SETTINGS) SettingsScreen(model) else Welcome { model.tab = Tab.SETTINGS }
-        is CatalogState.Failed -> if (model.tab == Tab.SETTINGS) {
-            SettingsScreen(model)
-        } else {
+        CatalogState.Loading -> Unit
+        CatalogState.NoProvider -> Welcome { model.tab = Tab.SETTINGS }
+        is CatalogState.Failed -> {
             Centered {
                 Text(stringResource(R.string.load_failed), style = MaterialTheme.typography.titleMedium)
                 Text(state.message, color = Palette.TextDim, textAlign = TextAlign.Center)
@@ -250,10 +218,13 @@ private fun Screen(model: AppViewModel, scope: CoroutineScope) {
             val resume = model.progressStore.continueWatching(model.providerId)
             when {
                 detail != null -> DetailScreen(model, detail)
-                model.tab == Tab.HOME -> Column {
-                    if (!LocalAppLayout.current.usesRail) HomeSearch { model.tab = Tab.SEARCH }
-                    HomeScreen(state.index, resume, onOpen = model::open, onDismiss = dismiss)
-                }
+                model.tab == Tab.HOME -> HomeScreen(
+                    state.index,
+                    resume,
+                    onOpen = model::open,
+                    onDismiss = dismiss,
+                    onSearch = { model.tab = Tab.SEARCH },
+                )
                 model.tab == Tab.MOVIES || model.tab == Tab.SERIES -> BrowseScreen(
                     state.index[if (model.tab == Tab.MOVIES) MediaKind.MOVIE else MediaKind.SERIES],
                     resume,
@@ -271,7 +242,6 @@ private fun Screen(model: AppViewModel, scope: CoroutineScope) {
                     val myChannels = state.index.myList.filter { it.kind == MediaKind.LIVE }
                     LiveScreen(model, state.index[MediaKind.LIVE], myChannels)
                 }
-                else -> SettingsScreen(model)
             }
         }
     }

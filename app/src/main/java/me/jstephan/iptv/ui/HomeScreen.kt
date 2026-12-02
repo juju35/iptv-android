@@ -2,6 +2,8 @@ package me.jstephan.iptv.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -31,9 +33,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -66,6 +70,7 @@ fun HomeScreen(
     continueWatching: List<PlaybackProgress>,
     onOpen: (MediaItem) -> Unit,
     onDismiss: (PlaybackProgress) -> Unit,
+    onSearch: () -> Unit,
 ) {
     val layout = LocalAppLayout.current
     val myListTitle = stringResource(R.string.my_list)
@@ -95,6 +100,22 @@ fun HomeScreen(
         ListGrid(opened.title ?: stringResource(opened.titleRes ?: R.string.app_name), all, onBack = { seeAll = null }, onOpen = onOpen)
         return
     }
+    Column(Modifier.fillMaxSize()) {
+        // Phones and tablets (TV: Search is in the rail, and nothing to Cast).
+        if (!layout.isTv) HomeSearch(onSearch)
+        HomeRows(continueWatching, rows, onOpen, onDismiss, onSeeAll = { seeAll = it })
+    }
+}
+
+@Composable
+private fun HomeRows(
+    continueWatching: List<PlaybackProgress>,
+    rows: List<HomeRow>,
+    onOpen: (MediaItem) -> Unit,
+    onDismiss: (PlaybackProgress) -> Unit,
+    onSeeAll: (String) -> Unit,
+) {
+    val layout = LocalAppLayout.current
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 12.dp)) {
         if (continueWatching.isNotEmpty()) {
             item(key = "continue", contentType = "continue") { ContinueRow(continueWatching, onOpen, onDismiss) }
@@ -104,8 +125,31 @@ fun HomeScreen(
             if (row.ranked) {
                 RankedRow(title, row.items, onOpen)
             } else {
-                PosterRow(title, row.items, layout.posterWidth, onSeeAll = row.all?.let { { seeAll = row.key } }, onOpen = onOpen)
+                PosterRow(title, row.items, layout.posterWidth, onSeeAll = row.all?.let { { onSeeAll(row.key) } }, onOpen = onOpen)
             }
+        }
+    }
+}
+
+/** Home's search field, opening Search (not in a phone's bottom bar), with the actions at its end. */
+@Composable
+private fun HomeSearch(onSearch: () -> Unit) {
+    val layout = LocalAppLayout.current
+    val label = stringResource(R.string.search_everything)
+    ActionsRow(Modifier.padding(start = layout.gutter, end = layout.gutter, top = 12.dp)) {
+        Row(
+            Modifier
+                .weight(1f)
+                .height(56.dp)
+                .clip(RoundedCornerShape(28.dp))
+                .background(Palette.Surface)
+                .clickable(role = Role.Button, onClick = onSearch)
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(painterResource(R.drawable.ic_search), contentDescription = null, tint = Palette.TextDim)
+            Text(label, color = Palette.TextDim, maxLines = 1)
         }
     }
 }
@@ -115,7 +159,7 @@ fun HomeScreen(
 private fun ListGrid(title: String, items: List<MediaItem>, onBack: () -> Unit, onOpen: (MediaItem) -> Unit) {
     val layout = LocalAppLayout.current
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.padding(horizontal = layout.gutter, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        ActionsRow(Modifier.padding(horizontal = layout.gutter, vertical = 8.dp)) {
             IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back)) }
             Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         }

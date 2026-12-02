@@ -22,6 +22,10 @@ class OrganizeTest {
         assertEquals("FHD", ContentTags.quality("TF1 FHD"))
         assertEquals("4K", ContentTags.quality("Sport UHD"))
         assertTrue(ContentTags.isTest("★★★ SPORT ★★★"))
+        // Invisible marks around a channel's name (zero-width space, BOM, "\r") don't make it a separator.
+        assertFalse(ContentTags.isTest("\u200BTF1 HD\u200B"))
+        assertFalse(ContentTags.isTest("\uFEFFFrance 2\r"))
+        assertTrue(ContentTags.isTest("\uFEFF★ SPORT ★\u200B"))
         assertTrue(ContentTags.isTest("Test channel"))
         assertFalse(ContentTags.isTest("Contest"))
     }

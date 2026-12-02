@@ -34,7 +34,9 @@ object ContentTags {
         isSeparator(name) || name.uppercase().split(wordSeparator).any { it == "TEST" || it == "TESTS" }
 
     fun isSeparator(name: String): Boolean {
-        val trimmed = name.trim()
+        // Providers' names often end with "\r" or invisible marks (zero-width space, BOM), as iptv for Apple trims too: framing
+        // "TF1 HD" with them must not make it a separator.
+        val trimmed = name.trim { it.isWhitespace() || it.category == CharCategory.CONTROL || it.category == CharCategory.FORMAT }
         if (trimmed.isEmpty()) return false
         fun isDecoration(char: Char) = !char.isLetterOrDigit() && !char.isWhitespace() && char !in "[]()+"
         return isDecoration(trimmed.first()) && isDecoration(trimmed.last()) && trimmed.any(Char::isLetter)

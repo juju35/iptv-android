@@ -77,22 +77,29 @@ fun FiltersSection(
             onChange { it.copy(hiddenQualities = it.hiddenQualities.toggled(tag)) }
         }
         ListsLink(R.string.lists_live, MediaKind.LIVE, organize, index) { onOpenLists(MediaKind.LIVE) }
-        // Under the live lists, as on iptv for Apple: a whole row to tap (or focus on TV), the switch at its end.
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(MaterialTheme.shapes.medium)
-                .toggleable(organize.hidesTestChannels, role = Role.Switch) { hides -> onChange { it.copy(hidesTestChannels = hides) } }
-                .padding(vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(stringResource(R.string.hide_test), modifier = Modifier.weight(1f))
-            Switch(checked = organize.hidesTestChannels, onCheckedChange = null)
-        }
+        // Under the live lists, as on iptv for Apple.
+        SwitchRow(R.string.hide_test, organize.hidesTestChannels) { hides -> onChange { it.copy(hidesTestChannels = hides) } }
         ListsLink(R.string.lists_movies, MediaKind.MOVIE, organize, index) { onOpenLists(MediaKind.MOVIE) }
         ListsLink(R.string.lists_series, MediaKind.SERIES, organize, index) { onOpenLists(MediaKind.SERIES) }
+        SwitchRow(R.string.clean_list_names, organize.cleansListNames) { cleans -> onChange { it.copy(cleansListNames = cleans) } }
         Removals(organize, index, onChange)
+    }
+}
+
+/** A whole row to tap (or focus on TV), the switch at its end. */
+@Composable
+private fun SwitchRow(text: Int, checked: Boolean, onChecked: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .toggleable(checked, role = Role.Switch, onValueChange = onChecked)
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(stringResource(text), modifier = Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 

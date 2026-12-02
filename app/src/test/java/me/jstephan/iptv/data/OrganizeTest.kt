@@ -74,6 +74,18 @@ class OrganizeTest {
     }
 
     @Test
+    fun cleansListNamesUnlessTurnedOff() = runBlocking<Unit> {
+        val catalog = Catalog(
+            categories = mapOf(MediaKind.MOVIE to listOf(Category("1", " ★  Action   Films ★ "))),
+            items = mapOf(MediaKind.MOVIE to listOf(item("a", "Heat", "1", MediaKind.MOVIE))),
+        )
+        val cleaned = CatalogIndex.build(catalog, Organize(), "p")
+        assertEquals("Action Films", cleaned[MediaKind.MOVIE].categories.single().category.name)
+        val raw = CatalogIndex.build(catalog, Organize(cleansListNames = false), "p")
+        assertEquals(" ★  Action   Films ★ ", raw[MediaKind.MOVIE].categories.single().category.name)
+    }
+
+    @Test
     fun togglesMyList() {
         val organize = Organize(myList = listOf("x")).toggledInMyList("y")
         assertEquals(listOf("y", "x"), organize.myList)

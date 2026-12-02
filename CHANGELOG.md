@@ -5,7 +5,7 @@
 ### Fixes
 - Settings › Filters: "Hide test channels and separator lines" sits under the Live TV lists, as on iptv for Apple, as a whole row to tap or to focus on TV, instead of a small switch lost between the quality tags and the lists.
 - Test channels and separator lines are hidden by default; the switch shows them again.
-- List names lose their special characters (★, emojis, |, symbols) as on iptv for Apple, not only once a text to take out is added in Settings, without a doubled space or one opening or closing them (tabs, no-break spaces and invisible marks included).
+- List names lose their special characters (★, emojis, |, symbols) as on iptv for Apple, not only once a text to take out is added in Settings (Settings › Filters › Clean list names, on by default), without a doubled space or one opening or closing them (tabs, no-break spaces and invisible marks included).
 - A channel whose name the provider frames with invisible marks (zero-width space, BOM) is no longer taken for a separator line and hidden, as on iptv for Apple.
 
 ## 1.0.3

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.3
+
+### Fixes
+- Phones and tablets: no more bar of its own at the top. "Updating lists…" (a small spinner) and the Cast button sit at the end of the search field of Films, Series, Live TV and Search; on a phone's Home, at the end of a search field that opens Search; elsewhere (tablet Home, Settings, details), small in the top right corner.
+
 ## 1.0.2
 
 ### Fixes

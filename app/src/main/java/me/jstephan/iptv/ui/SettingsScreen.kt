@@ -99,7 +99,11 @@ fun SettingsScreen(model: AppViewModel) {
         AccountStore.refresh(providers.filter { it.kind != ProviderKind.DEMO }) { provider -> model.client.takeIf { provider == selected } }
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(layout.gutter), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { Text(stringResource(R.string.providers), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
+        item {
+            ActionsRow {
+                Text(stringResource(R.string.providers), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            }
+        }
         items(providers, key = { it.id }) { provider ->
             ProviderRow(
                 provider,
@@ -225,7 +229,7 @@ private fun ProviderForm(
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(layout.gutter), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ActionsRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
                     selected = kind == ProviderKind.XTREAM,
                     onClick = { kind = ProviderKind.XTREAM },

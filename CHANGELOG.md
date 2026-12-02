@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.3
+
+### Fixes
+- Phones and tablets: no more bar of its own at the top. "Updating lists…" (a small spinner) and the Cast button sit at the end of the screen's top row: the search field of Films, Series, Live TV and Search, Home's search field (now on tablets too, opening Search), the title of Settings and of a Home list opened in full; only on a film's or series' page, small in the top right corner.
+- Settings: adding a provider while the lists were loading no longer closes the form by itself when they finish.
+
 ## 1.0.2
 
 ### Fixes

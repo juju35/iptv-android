@@ -1,5 +1,8 @@
 package me.jstephan.iptv.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -10,10 +13,12 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
@@ -26,9 +31,36 @@ import me.jstephan.iptv.R
 import me.jstephan.iptv.data.KindIndex
 import me.jstephan.iptv.model.MediaItem
 
-/** Material 3 search bar look: a pill-shaped field with the magnifier. */
+/**
+ * The actions at the end of a screen's top row ("Updating lists…", Cast), or null where they sit elsewhere. Not static: it
+ * changes as an update starts and ends, and only the rows that show it need to follow.
+ */
+val LocalTopActions = compositionLocalOf<(@Composable () -> Unit)?> { null }
+
+/**
+ * A screen's top row: [content], then the [LocalTopActions]. Always the same row, with or without them: the field inside
+ * keeps its focus and keyboard when they come or go.
+ */
+@Composable
+fun ActionsRow(
+    modifier: Modifier = Modifier,
+    horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.weight(1f), horizontalArrangement, Alignment.CenterVertically, content = content)
+        LocalTopActions.current?.invoke()
+    }
+}
+
+/** Material 3 search bar look: a pill-shaped field with the magnifier, then the [LocalTopActions] on the same row. */
 @Composable
 fun SearchField(query: String, onQuery: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
+    ActionsRow(modifier) { Field(query, onQuery, placeholder, Modifier.fillMaxWidth()) }
+}
+
+@Composable
+private fun Field(query: String, onQuery: (String) -> Unit, placeholder: String, modifier: Modifier) {
     val focus = LocalFocusManager.current
     OutlinedTextField(
         value = query,
@@ -44,7 +76,7 @@ fun SearchField(query: String, onQuery: (String) -> Unit, placeholder: String, m
         ),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier,
     )
 }
 

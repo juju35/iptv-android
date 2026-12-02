@@ -23,6 +23,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -195,14 +196,22 @@ fun ListsScreen(
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(layout.gutter), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            ActionsRow {
                 IconButton(onClick = onBack) {
                     Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back))
                 }
                 Text(stringResource(title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             }
             Text(stringResource(R.string.lists_help), style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
-            SearchField(query, { query = it }, stringResource(R.string.search_lists), Modifier.padding(top = 8.dp).widthIn(max = 760.dp))
+            // The actions are on the title's row, above.
+            CompositionLocalProvider(LocalTopActions provides null) {
+                SearchField(
+                    query,
+                    { query = it },
+                    stringResource(R.string.search_lists),
+                    Modifier.padding(top = 8.dp).widthIn(max = 760.dp),
+                )
+            }
             // "Hide all", then the few lists to keep; with a search, only the lists found.
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
                 val searching = query.isNotBlank()

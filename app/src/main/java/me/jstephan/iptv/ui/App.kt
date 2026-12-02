@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -21,7 +19,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -32,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,15 +38,20 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import me.jstephan.iptv.AppViewModel
 import me.jstephan.iptv.CatalogState
 import me.jstephan.iptv.R
 import me.jstephan.iptv.Tab
+import me.jstephan.iptv.data.PlaybackProgress
 import me.jstephan.iptv.model.MediaKind
+import me.jstephan.iptv.player.CastController
 
 private data class TabItem(val tab: Tab, @StringRes val label: Int, @DrawableRes val icon: Int)
 
@@ -93,14 +96,12 @@ private fun Screens(model: AppViewModel, layout: AppLayout) {
         Row(Modifier.fillMaxSize().safeDrawingPadding()) {
             Rail(model.tab, layout.isTv) { model.tab = it }
             Column(Modifier.weight(1f)) {
-                TopBar(model, layout)
                 Content(model, Modifier.weight(1f))
                 CastBar(model)
             }
         }
     } else {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            TopBar(model, layout)
             Content(model, Modifier.weight(1f))
             CastBar(model)
             BottomBar(model.tab) { model.tab = it }
@@ -110,28 +111,27 @@ private fun Screens(model: AppViewModel, layout: AppLayout) {
 }
 
 /**
- * Phones and tablets: a bar of its own above the screen, holding "Updating lists…", Search on a phone's Home (not in its
- * bottom bar) and the Cast button. Floating over the screen, they covered the search fields at the top of Films, Series,
- * Live TV and Search. Not on TV (no Cast, and the focus would stop on it): "Updating lists…" sits at the bottom there.
+ * Phones and tablets: "Updating lists…" (a spinner) and the Cast button, at the end of the screen's search field, so they take
+ * no row of their own. Null on TV (no Cast, and the focus would stop on them) and when there is nothing to show.
  */
 @Composable
-private fun TopBar(model: AppViewModel, layout: AppLayout) {
-    if (layout.isTv) return
+private fun rememberTopActions(model: AppViewModel, layout: AppLayout): (@Composable () -> Unit)? {
     val refreshing = (model.catalog as? CatalogState.Ready)?.refreshing == true
-    val searchButton = !layout.usesRail && model.tab == Tab.HOME && model.details.isEmpty() && model.catalog is CatalogState.Ready
-    if (!refreshing && !searchButton && !model.cast.isSupported) return
-    Row(
-        Modifier.fillMaxWidth().height(48.dp).padding(start = layout.gutter, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (refreshing) Refreshing()
-        Spacer(Modifier.weight(1f))
-        if (searchButton) {
-            IconButton(onClick = { model.tab = Tab.SEARCH }) {
-                Icon(painterResource(R.drawable.ic_search), contentDescription = stringResource(R.string.search))
+    if (layout.isTv || !refreshing && !model.cast.isSupported) return null
+    val cast = model.cast
+    return remember<@Composable () -> Unit>(refreshing, cast) { { TopActions(refreshing, cast) } }
+}
+
+@Composable
+private fun TopActions(refreshing: Boolean, cast: CastController) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (refreshing) {
+            val label = stringResource(R.string.refreshing)
+            Box(Modifier.size(40.dp).semantics { contentDescription = label }, Alignment.Center) {
+                CircularProgressIndicator(strokeWidth = 2.dp, color = Palette.TextDim, modifier = Modifier.size(18.dp))
             }
         }
-        CastButton(model.cast)
+        CastButton(cast)
     }
 }
 
@@ -178,53 +178,69 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
 @Composable
 private fun Content(model: AppViewModel, modifier: Modifier) {
     val scope = rememberCoroutineScope()
+    val layout = LocalAppLayout.current
+    val actions = rememberTopActions(model, layout)
+    // The actions at the end of the screens' top row (search field, title); on a film's or series' page, and the Welcome and
+    // load failed messages, in the corner.
+    val inline = model.tab == Tab.SETTINGS || model.catalog is CatalogState.Ready && model.details.isEmpty()
     Box(modifier.fillMaxSize()) {
-        when (val state = model.catalog) {
-            // Loading shows here only in Settings: elsewhere IptvApp shows the splash, full screen.
-            CatalogState.Loading -> SettingsScreen(model)
-            CatalogState.NoProvider -> if (model.tab == Tab.SETTINGS) SettingsScreen(model) else Welcome { model.tab = Tab.SETTINGS }
-            is CatalogState.Failed -> if (model.tab == Tab.SETTINGS) {
-                SettingsScreen(model)
-            } else {
-                Centered {
-                    Text(stringResource(R.string.load_failed), style = MaterialTheme.typography.titleMedium)
-                    Text(state.message, color = Palette.TextDim, textAlign = TextAlign.Center)
-                    Button(onClick = model::reload) { Text(stringResource(R.string.retry)) }
-                }
+        CompositionLocalProvider(LocalTopActions provides actions.takeIf { inline }) { Screen(model, scope) }
+        if (!inline && actions != null) Box(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp)) { actions() }
+        // TV: no Cast, and "Updating lists…" at the bottom, where no search field is.
+        if ((model.catalog as? CatalogState.Ready)?.refreshing == true && layout.isTv) {
+            Refreshing(Modifier.align(Alignment.BottomEnd).padding(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun Screen(model: AppViewModel, scope: CoroutineScope) {
+    // Settings in one place whatever the lists' state (Loading, the only state shown elsewhere by the splash, included):
+    // moving between the branches below, as the lists finished loading, reset it and closed the provider being added.
+    if (model.tab == Tab.SETTINGS || model.catalog is CatalogState.Loading) {
+        SettingsScreen(model)
+        return
+    }
+    when (val state = model.catalog) {
+        CatalogState.Loading -> Unit
+        CatalogState.NoProvider -> Welcome { model.tab = Tab.SETTINGS }
+        is CatalogState.Failed -> {
+            Centered {
+                Text(stringResource(R.string.load_failed), style = MaterialTheme.typography.titleMedium)
+                Text(state.message, color = Palette.TextDim, textAlign = TextAlign.Center)
+                Button(onClick = model::reload) { Text(stringResource(R.string.retry)) }
             }
-            is CatalogState.Ready -> {
-                val detail = model.details.lastOrNull()
-                when {
-                    detail != null -> DetailScreen(model, detail)
-                    model.tab == Tab.HOME -> HomeScreen(
-                        state.index,
-                        model.progressStore.continueWatching(model.providerId),
-                        onOpen = model::open,
-                        // Off Continue watching: the film, or the series with all its episodes.
-                        onDismiss = { scope.launch { model.progressStore.dismiss(it.itemId) } },
-                    )
-                    model.tab == Tab.MOVIES || model.tab == Tab.SERIES -> BrowseScreen(
-                        state.index[if (model.tab == Tab.MOVIES) MediaKind.MOVIE else MediaKind.SERIES],
-                        model.progressStore.continueWatching(model.providerId),
-                        state.index.myList,
-                        onOpen = model::open,
-                        onDismiss = { scope.launch { model.progressStore.dismiss(it.itemId) } },
-                    )
-                    model.tab == Tab.SEARCH -> SearchScreen(
-                        state.index,
-                        model.demoQuery,
-                        onOpen = model::open,
-                        onPlay = { channel, channels -> model.play(channel, channels) },
-                    )
-                    model.tab == Tab.LIVE -> {
-                        val myChannels = state.index.myList.filter { it.kind == MediaKind.LIVE }
-                        LiveScreen(model, state.index[MediaKind.LIVE], myChannels)
-                    }
-                    else -> SettingsScreen(model)
-                }
-                // TV: no top bar, so at the bottom, where no search field is.
-                if (state.refreshing && LocalAppLayout.current.isTv) {
-                    Refreshing(Modifier.align(Alignment.BottomEnd).padding(24.dp))
+        }
+        is CatalogState.Ready -> {
+            val detail = model.details.lastOrNull()
+            // Off Continue watching: the film, or the series with all its episodes.
+            val dismiss: (PlaybackProgress) -> Unit = { scope.launch { model.progressStore.dismiss(it.itemId) } }
+            val resume = model.progressStore.continueWatching(model.providerId)
+            when {
+                detail != null -> DetailScreen(model, detail)
+                model.tab == Tab.HOME -> HomeScreen(
+                    state.index,
+                    resume,
+                    onOpen = model::open,
+                    onDismiss = dismiss,
+                    onSearch = { model.tab = Tab.SEARCH },
+                )
+                model.tab == Tab.MOVIES || model.tab == Tab.SERIES -> BrowseScreen(
+                    state.index[if (model.tab == Tab.MOVIES) MediaKind.MOVIE else MediaKind.SERIES],
+                    resume,
+                    state.index.myList,
+                    onOpen = model::open,
+                    onDismiss = dismiss,
+                )
+                model.tab == Tab.SEARCH -> SearchScreen(
+                    state.index,
+                    model.demoQuery,
+                    onOpen = model::open,
+                    onPlay = { channel, channels -> model.play(channel, channels) },
+                )
+                model.tab == Tab.LIVE -> {
+                    val myChannels = state.index.myList.filter { it.kind == MediaKind.LIVE }
+                    LiveScreen(model, state.index[MediaKind.LIVE], myChannels)
                 }
             }
         }

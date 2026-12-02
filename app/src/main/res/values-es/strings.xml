@@ -80,7 +80,7 @@
     <string name="hide_all">Ocultar todo</string>
     <string name="filters_qualities">Calidad de la TV en directo</string>
     <string name="filters_help">Toca una etiqueta para ocultar o mostrar lo que la lleva.</string>
-    <string name="hide_test">Ocultar los canales y listas de prueba, y las líneas separadoras</string>
+    <string name="hide_test">Ocultar los canales de prueba y las líneas separadoras</string>
     <string name="removals_title">Texto eliminado de los nombres de las listas</string>
     <string name="removal_add">Añadir</string>
     <string name="lists_help">Muestra u oculta cada lista y elige las filas de Inicio.</string>

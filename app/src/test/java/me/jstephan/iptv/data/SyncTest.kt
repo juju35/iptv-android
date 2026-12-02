@@ -70,7 +70,12 @@ class SyncTest {
 
     @Test
     fun snapshotRoundTrips() {
-        val organize = Organize(hiddenLanguages = setOf("EN"), hidesTestChannels = false, cleansListNames = false, myList = listOf("a-movie-1"))
+        val organize = Organize(
+            hiddenLanguages = setOf("EN"),
+            hidesTestChannels = false,
+            cleansListNames = false,
+            myList = listOf("a-movie-1"),
+        )
         val snapshot = SyncSnapshot.of(
             providers = listOf(home, box),
             guide = GuidePreferences(fallback = FallbackSource.TNT),

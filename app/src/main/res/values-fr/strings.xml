@@ -80,7 +80,7 @@
     <string name="hide_all">Tout masquer</string>
     <string name="filters_qualities">Qualité (Direct)</string>
     <string name="filters_help">Touchez une étiquette pour masquer ou afficher ce qui la porte.</string>
-    <string name="hide_test">Masquer les chaînes de test et les lignes de séparation</string>
+    <string name="hide_test">Masquer les chaînes et listes de test, et les lignes de séparation</string>
     <string name="removals_title">Texte retiré des noms de listes</string>
     <string name="removal_add">Ajouter</string>
     <string name="lists_help">Affichez ou masquez chaque liste, et choisissez les rangées de l\'accueil.</string>

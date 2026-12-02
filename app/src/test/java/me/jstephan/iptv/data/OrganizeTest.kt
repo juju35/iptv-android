@@ -70,6 +70,31 @@ class OrganizeTest {
     }
 
     @Test
+    fun hidesTestAndSeparatorListsOfEveryKind() = runBlocking<Unit> {
+        val catalog = Catalog(
+            categories = mapOf(
+                MediaKind.MOVIE to listOf(Category("1", "Action"), Category("2", "TEST VOD"), Category("3", "★★★ FILMS 2024 ★★★")),
+                MediaKind.SERIES to listOf(Category("4", "Drama"), Category("5", "Series TEST")),
+            ),
+            items = mapOf(
+                MediaKind.MOVIE to listOf(
+                    item("a", "The Test", "1", MediaKind.MOVIE),
+                    item("b", "Probe", "2", MediaKind.MOVIE),
+                    item("c", "Header", "3", MediaKind.MOVIE),
+                ),
+                MediaKind.SERIES to listOf(item("d", "Lost", "4", MediaKind.SERIES), item("e", "Pilot", "5", MediaKind.SERIES)),
+            ),
+        )
+        val index = CatalogIndex.build(catalog, Organize(), "p")
+        // A film named "Test" stays: only lists are judged by name outside Live TV.
+        assertEquals(listOf("a"), index[MediaKind.MOVIE].items.map { it.id })
+        assertEquals(listOf("1"), index[MediaKind.MOVIE].categories.map { it.category.id })
+        assertEquals(listOf("d"), index[MediaKind.SERIES].items.map { it.id })
+        val shown = CatalogIndex.build(catalog, Organize(hidesTestChannels = false), "p")
+        assertEquals(3, shown[MediaKind.MOVIE].items.size)
+    }
+
+    @Test
     fun togglesMyList() {
         val organize = Organize(myList = listOf("x")).toggledInMyList("y")
         assertEquals(listOf("y", "x"), organize.myList)

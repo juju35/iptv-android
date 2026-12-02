@@ -115,10 +115,13 @@ class CatalogIndex private constructor(
         private val listLanguages = MediaKind.entries.associateWith { kind ->
             catalog.categories(kind).mapNotNull { category -> ContentTags.language(category.name)?.let { category.id to it } }.toMap()
         }
-        private val testLiveLists = if (organize.hidesTestChannels) {
-            catalog.categories(MediaKind.LIVE).filter { ContentTags.isTest(it.name) }.mapTo(HashSet()) { it.id }
-        } else {
-            emptySet()
+        /** Per kind, the lists named "test" or drawn as separator lines ("★★★ FILMS 2024 ★★★"): films and series too. */
+        private val testLists = MediaKind.entries.associateWith { kind ->
+            if (organize.hidesTestChannels) {
+                catalog.categories(kind).filter { ContentTags.isTest(it.name) }.mapTo(HashSet()) { it.id }
+            } else {
+                emptySet()
+            }
         }
 
         val languageOptions = ContentTags.options(MediaKind.entries.flatMap { kind -> catalog.items(kind).mapNotNull(::language) })
@@ -136,7 +139,7 @@ class CatalogIndex private constructor(
         private fun isHiddenList(kind: MediaKind, categoryId: String): Boolean =
             key(kind, categoryId) in organize.hiddenLists ||
                 listLanguages[kind]?.get(categoryId)?.let { it in organize.hiddenLanguages } == true ||
-                (kind == MediaKind.LIVE && categoryId in testLiveLists)
+                testLists[kind]?.contains(categoryId) == true
 
         fun isVisible(kind: MediaKind, category: Category) = !isHiddenList(kind, category.id)
 

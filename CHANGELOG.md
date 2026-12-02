@@ -5,6 +5,7 @@
 ### Fixes
 - Settings › Filters: "Hide test channels and separator lines" sits under the Live TV lists, as on iptv for Apple, as a whole row to tap or to focus on TV, instead of a small switch lost between the quality tags and the lists.
 - Test channels and separator lines are hidden by default; the switch shows them again.
+- Film and series lists named "test" or drawn as separator lines ("★★★ FILMS 2024 ★★★") are hidden too, with what they hold; a film titled "Test" stays.
 - A channel whose name the provider frames with invisible marks (zero-width space, BOM) is no longer taken for a separator line and hidden, as on iptv for Apple.
 
 ## 1.0.3

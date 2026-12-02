@@ -34,7 +34,9 @@ object ContentTags {
         isSeparator(name) || name.uppercase().split(wordSeparator).any { it == "TEST" || it == "TESTS" }
 
     fun isSeparator(name: String): Boolean {
-        val trimmed = name.trim()
+        // Providers' names often end with "\r" or invisible marks (zero-width space, BOM), as iptv for Apple trims too: framing
+        // "TF1 HD" with them must not make it a separator.
+        val trimmed = name.trim { it.isWhitespace() || it.category == CharCategory.CONTROL || it.category == CharCategory.FORMAT }
         if (trimmed.isEmpty()) return false
         fun isDecoration(char: Char) = !char.isLetterOrDigit() && !char.isWhitespace() && char !in "[]()+"
         return isDecoration(trimmed.first()) && isDecoration(trimmed.last()) && trimmed.any(Char::isLetter)
@@ -55,7 +57,12 @@ object ContentTags {
         var index = 0
         while (index < result.length) {
             val codePoint = result.codePointAt(index)
-            if (!isDecoration(codePoint)) kept.appendCodePoint(codePoint)
+            // Invisible marks (zero-width space, BOM, "\r") go too; tabs and no-break spaces become plain spaces.
+            when {
+                isDecoration(codePoint) || isInvisible(codePoint) -> Unit
+                Character.isWhitespace(codePoint) || Character.isSpaceChar(codePoint) -> kept.append(' ')
+                else -> kept.appendCodePoint(codePoint)
+            }
             index += Character.charCount(codePoint)
         }
         val tidied = kept.toString()
@@ -64,6 +71,11 @@ object ContentTags {
             .filter { it.isNotEmpty() }
             .joinToString(" ")
         return tidied.ifEmpty { name }
+    }
+
+    private fun isInvisible(codePoint: Int): Boolean {
+        val type = Character.getType(codePoint)
+        return type == Character.FORMAT.toInt() || type == Character.CONTROL.toInt() && !Character.isWhitespace(codePoint)
     }
 
     private fun isDecoration(codePoint: Int): Boolean {

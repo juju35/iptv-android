@@ -19,8 +19,10 @@ data class Organize(
     val hiddenQualities: Set<String> = emptySet(),
     /** Lists as [listKey]. */
     val hiddenLists: Set<String> = emptySet(),
-    /** Live channels and lists named "test", and separator lines ("★★★ SPORT ★★★"). */
-    val hidesTestChannels: Boolean = false,
+    /** Live channels and lists named "test", and separator lines ("★★★ SPORT ★★★"): hidden unless asked. */
+    val hidesTestChannels: Boolean = true,
+    /** List names without their special characters (★, emojis, |) nor stray spaces, as on iptv for Apple: on unless asked. */
+    val cleansListNames: Boolean = true,
     /** Texts taken out of list names ("FR |", "★"). */
     val listNameRemovals: List<String> = emptyList(),
     /** Film and series lists shown as rows on Home, as [listKey]; none chosen for a provider: the default rows. */
@@ -46,6 +48,7 @@ class OrganizeSettings(context: Context) {
             preferences[QUALITIES] = text(next.hiddenQualities.sorted())
             preferences[LISTS] = text(next.hiddenLists.sorted())
             preferences[TEST] = next.hidesTestChannels
+            preferences[CLEAN] = next.cleansListNames
             preferences[REMOVALS] = text(next.listNameRemovals)
             preferences[HOME] = text(next.homeLists)
             preferences[MY_LIST] = text(next.myList)
@@ -56,7 +59,8 @@ class OrganizeSettings(context: Context) {
         hiddenLanguages = list(preferences[LANGUAGES]).toSet(),
         hiddenQualities = list(preferences[QUALITIES]).toSet(),
         hiddenLists = list(preferences[LISTS]).toSet(),
-        hidesTestChannels = preferences[TEST] ?: false,
+        hidesTestChannels = preferences[TEST] ?: true,
+        cleansListNames = preferences[CLEAN] ?: true,
         listNameRemovals = list(preferences[REMOVALS]),
         homeLists = list(preferences[HOME]),
         myList = list(preferences[MY_LIST]),
@@ -67,6 +71,7 @@ class OrganizeSettings(context: Context) {
         val QUALITIES = stringPreferencesKey("hidden_qualities")
         val LISTS = stringPreferencesKey("hidden_lists")
         val TEST = booleanPreferencesKey("hides_test_channels")
+        val CLEAN = booleanPreferencesKey("cleans_list_names")
         val REMOVALS = stringPreferencesKey("list_name_removals")
         val HOME = stringPreferencesKey("home_lists")
         val MY_LIST = stringPreferencesKey("my_list")

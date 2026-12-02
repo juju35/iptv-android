@@ -38,6 +38,7 @@ data class SyncSnapshot(
         const val GUIDE_FALLBACK = "guideFallback"
         const val GUIDE_CUSTOM_URL = "guideCustomUrl"
         const val HIDES_TEST_CHANNELS = "hidesTestChannels"
+        const val CLEANS_LIST_NAMES = "cleansListNames"
 
         const val HIDDEN_LANGUAGES = "hiddenLanguages"
         const val HIDDEN_QUALITIES = "hiddenQualities"
@@ -93,7 +94,9 @@ data class SyncSnapshot(
                 metadata.customDnsUrl.takeIf { it.isNotEmpty() }?.let { put(DNS_CUSTOM_URL, it) }
                 guide.fallback.takeIf { it != GuidePreferences().fallback }?.let { put(GUIDE_FALLBACK, it.key) }
                 guide.customUrl.takeIf { it.isNotEmpty() }?.let { put(GUIDE_CUSTOM_URL, it) }
-                if (organize.hidesTestChannels) put(HIDES_TEST_CHANNELS, "true")
+                // Hidden by default: only showing them is written (an older "true" reads the same).
+                if (!organize.hidesTestChannels) put(HIDES_TEST_CHANNELS, "false")
+                if (!organize.cleansListNames) put(CLEANS_LIST_NAMES, "false")
             },
             lists = mapOf(
                 HIDDEN_LANGUAGES to organize.hiddenLanguages.sorted(),
@@ -123,7 +126,8 @@ data class SyncSnapshot(
         hiddenLanguages = lists[HIDDEN_LANGUAGES].orEmpty().toSet(),
         hiddenQualities = lists[HIDDEN_QUALITIES].orEmpty().toSet(),
         hiddenLists = lists[HIDDEN_LISTS].orEmpty().toSet(),
-        hidesTestChannels = settings[HIDES_TEST_CHANNELS] == "true",
+        hidesTestChannels = settings[HIDES_TEST_CHANNELS] != "false",
+        cleansListNames = settings[CLEANS_LIST_NAMES] != "false",
         listNameRemovals = lists[LIST_NAME_REMOVALS].orEmpty(),
         homeLists = lists[HOME_LISTS].orEmpty(),
         myList = lists[MY_LIST].orEmpty(),

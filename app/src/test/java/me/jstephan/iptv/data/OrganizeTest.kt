@@ -22,6 +22,10 @@ class OrganizeTest {
         assertEquals("FHD", ContentTags.quality("TF1 FHD"))
         assertEquals("4K", ContentTags.quality("Sport UHD"))
         assertTrue(ContentTags.isTest("★★★ SPORT ★★★"))
+        // Invisible marks around a channel's name (zero-width space, BOM, "\r") don't make it a separator.
+        assertFalse(ContentTags.isTest("\u200BTF1 HD\u200B"))
+        assertFalse(ContentTags.isTest("\uFEFFFrance 2\r"))
+        assertTrue(ContentTags.isTest("\uFEFF★ SPORT ★\u200B"))
         assertTrue(ContentTags.isTest("Test channel"))
         assertFalse(ContentTags.isTest("Contest"))
     }
@@ -29,6 +33,10 @@ class OrganizeTest {
     @Test
     fun cleansListNames() {
         assertEquals("Films", ContentTags.cleanedName("FR | Films ★", listOf("FR |")))
+        // With no text to take out, the special characters still go.
+        assertEquals("FR Films", ContentTags.cleanedName("★ FR | Films ★", emptyList()))
+        // No space doubled, opening or closing the name, whatever the spaces were.
+        assertEquals("Action Films", ContentTags.cleanedName("\u200B  Action\t\u00A0 Films \r\n", emptyList()))
         assertEquals("FRANCE Sport", ContentTags.cleanedName("FRANCE Sport", listOf("FR")))
         assertEquals("FR", ContentTags.cleanedName("FR", listOf("FR")))
     }
@@ -63,6 +71,18 @@ class OrganizeTest {
         assertEquals(3, index[MediaKind.LIVE].listOptions.size)
         assertEquals(listOf("a"), index.myList.map { it.id })
         assertEquals(listOf("FR", "EN"), index.languages.map { it.tag })
+    }
+
+    @Test
+    fun cleansListNamesUnlessTurnedOff() = runBlocking<Unit> {
+        val catalog = Catalog(
+            categories = mapOf(MediaKind.MOVIE to listOf(Category("1", " ★  Action   Films ★ "))),
+            items = mapOf(MediaKind.MOVIE to listOf(item("a", "Heat", "1", MediaKind.MOVIE))),
+        )
+        val cleaned = CatalogIndex.build(catalog, Organize(), "p")
+        assertEquals("Action Films", cleaned[MediaKind.MOVIE].categories.single().category.name)
+        val raw = CatalogIndex.build(catalog, Organize(cleansListNames = false), "p")
+        assertEquals(" ★  Action   Films ★ ", raw[MediaKind.MOVIE].categories.single().category.name)
     }
 
     @Test

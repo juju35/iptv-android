@@ -33,6 +33,8 @@ class OrganizeTest {
     @Test
     fun cleansListNames() {
         assertEquals("Films", ContentTags.cleanedName("FR | Films ★", listOf("FR |")))
+        // With no text to take out, the special characters still go.
+        assertEquals("FR Films", ContentTags.cleanedName("★ FR | Films ★", emptyList()))
         assertEquals("FRANCE Sport", ContentTags.cleanedName("FRANCE Sport", listOf("FR")))
         assertEquals("FR", ContentTags.cleanedName("FR", listOf("FR")))
     }

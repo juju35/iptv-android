@@ -130,8 +130,8 @@ class CatalogIndex private constructor(
 
         fun key(kind: MediaKind, categoryId: String) = Organize.listKey(providerId, kind, categoryId)
 
-        fun displayName(name: String) =
-            if (organize.listNameRemovals.isEmpty()) name else ContentTags.cleanedName(name, organize.listNameRemovals)
+        /** Always cleaned, as on iptv for Apple: "★ Films ★" reads "Films" even with no text to take out. */
+        fun displayName(name: String) = ContentTags.cleanedName(name, organize.listNameRemovals)
 
         private fun isHiddenList(kind: MediaKind, categoryId: String): Boolean =
             key(kind, categoryId) in organize.hiddenLists ||

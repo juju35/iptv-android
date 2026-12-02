@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.2
+
+### Fixes
+- Phones and tablets: "Updating lists…", the Cast button and Home's Search sit in a bar of their own above the screen, instead of floating over the search fields of Films, Series, Live TV and Search.
+- TV: "Updating lists…" at the bottom right, away from the search fields.
+
 ## 1.0.1
 
 ### Fixes

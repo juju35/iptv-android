@@ -11,11 +11,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -89,30 +93,46 @@ private fun Screens(model: AppViewModel, layout: AppLayout) {
         Row(Modifier.fillMaxSize().safeDrawingPadding()) {
             Rail(model.tab, layout.isTv) { model.tab = it }
             Column(Modifier.weight(1f)) {
+                TopBar(model, layout)
                 Content(model, Modifier.weight(1f))
                 CastBar(model)
             }
         }
     } else {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+            TopBar(model, layout)
             Content(model, Modifier.weight(1f))
             CastBar(model)
             BottomBar(model.tab) { model.tab = it }
         }
     }
-    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(4.dp), contentAlignment = Alignment.TopEnd) {
-        // Phones: Search isn't in the bottom bar, so a button over Home opens it.
-        val searchButton = !layout.usesRail && model.tab == Tab.HOME && model.details.isEmpty() && model.catalog is CatalogState.Ready
-        Row {
-            if (searchButton) {
-                IconButton(onClick = { model.tab = Tab.SEARCH }) {
-                    Icon(painterResource(R.drawable.ic_search), contentDescription = stringResource(R.string.search))
-                }
-            }
-            CastButton(model.cast)
-        }
-    }
     MessageSnackbar(model)
+}
+
+/**
+ * Phones and tablets: a bar of its own above the screen, holding "Updating lists…", Search on a phone's Home (not in its
+ * bottom bar) and the Cast button. Floating over the screen, they covered the search fields at the top of Films, Series,
+ * Live TV and Search. Not on TV (no Cast, and the focus would stop on it): "Updating lists…" sits at the bottom there.
+ */
+@Composable
+private fun TopBar(model: AppViewModel, layout: AppLayout) {
+    if (layout.isTv) return
+    val refreshing = (model.catalog as? CatalogState.Ready)?.refreshing == true
+    val searchButton = !layout.usesRail && model.tab == Tab.HOME && model.details.isEmpty() && model.catalog is CatalogState.Ready
+    if (!refreshing && !searchButton && !model.cast.isSupported) return
+    Row(
+        Modifier.fillMaxWidth().height(48.dp).padding(start = layout.gutter, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (refreshing) Refreshing()
+        Spacer(Modifier.weight(1f))
+        if (searchButton) {
+            IconButton(onClick = { model.tab = Tab.SEARCH }) {
+                Icon(painterResource(R.drawable.ic_search), contentDescription = stringResource(R.string.search))
+            }
+        }
+        CastButton(model.cast)
+    }
 }
 
 @Composable
@@ -202,7 +222,10 @@ private fun Content(model: AppViewModel, modifier: Modifier) {
                     }
                     else -> SettingsScreen(model)
                 }
-                if (state.refreshing) RefreshingBadge(Modifier.align(Alignment.TopEnd))
+                // TV: no top bar, so at the bottom, where no search field is.
+                if (state.refreshing && LocalAppLayout.current.isTv) {
+                    Refreshing(Modifier.align(Alignment.BottomEnd).padding(24.dp))
+                }
             }
         }
     }
@@ -210,16 +233,11 @@ private fun Content(model: AppViewModel, modifier: Modifier) {
 
 /** "Updating lists…": the lists on screen are the copy on the device while they download again from the provider. */
 @Composable
-private fun RefreshingBadge(modifier: Modifier) {
-    Text(
-        stringResource(R.string.refreshing),
-        style = MaterialTheme.typography.labelMedium,
-        color = Palette.TextDim,
-        modifier = modifier
-            .padding(12.dp)
-            .background(Palette.SurfaceHigh, MaterialTheme.shapes.small)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-    )
+private fun Refreshing(modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        CircularProgressIndicator(strokeWidth = 2.dp, color = Palette.TextDim, modifier = Modifier.size(14.dp))
+        Text(stringResource(R.string.refreshing), style = MaterialTheme.typography.labelMedium, color = Palette.TextDim, maxLines = 1)
+    }
 }
 
 @Composable

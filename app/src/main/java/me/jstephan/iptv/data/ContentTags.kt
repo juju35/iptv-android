@@ -57,7 +57,12 @@ object ContentTags {
         var index = 0
         while (index < result.length) {
             val codePoint = result.codePointAt(index)
-            if (!isDecoration(codePoint)) kept.appendCodePoint(codePoint)
+            // Invisible marks (zero-width space, BOM, "\r") go too; tabs and no-break spaces become plain spaces.
+            when {
+                isDecoration(codePoint) || isInvisible(codePoint) -> Unit
+                Character.isWhitespace(codePoint) || Character.isSpaceChar(codePoint) -> kept.append(' ')
+                else -> kept.appendCodePoint(codePoint)
+            }
             index += Character.charCount(codePoint)
         }
         val tidied = kept.toString()
@@ -66,6 +71,11 @@ object ContentTags {
             .filter { it.isNotEmpty() }
             .joinToString(" ")
         return tidied.ifEmpty { name }
+    }
+
+    private fun isInvisible(codePoint: Int): Boolean {
+        val type = Character.getType(codePoint)
+        return type == Character.FORMAT.toInt() || type == Character.CONTROL.toInt() && !Character.isWhitespace(codePoint)
     }
 
     private fun isDecoration(codePoint: Int): Boolean {

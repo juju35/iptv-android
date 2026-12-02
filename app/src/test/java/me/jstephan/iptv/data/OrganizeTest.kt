@@ -35,6 +35,8 @@ class OrganizeTest {
         assertEquals("Films", ContentTags.cleanedName("FR | Films ★", listOf("FR |")))
         // With no text to take out, the special characters still go.
         assertEquals("FR Films", ContentTags.cleanedName("★ FR | Films ★", emptyList()))
+        // No space doubled, opening or closing the name, whatever the spaces were.
+        assertEquals("Action Films", ContentTags.cleanedName("\u200B  Action\t\u00A0 Films \r\n", emptyList()))
         assertEquals("FRANCE Sport", ContentTags.cleanedName("FRANCE Sport", listOf("FR")))
         assertEquals("FR", ContentTags.cleanedName("FR", listOf("FR")))
     }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.4
+
+### Fixes
+- Settings › Filters: "Hide test channels and separator lines" sits under the Live TV lists, as on iptv for Apple, as a whole row to tap or to focus on TV, instead of a small switch lost between the quality tags and the lists.
+
 ## 1.0.3
 
 ### Fixes

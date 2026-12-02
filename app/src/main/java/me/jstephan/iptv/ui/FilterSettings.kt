@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import me.jstephan.iptv.R
@@ -74,11 +76,20 @@ fun FiltersSection(
         ) { tag ->
             onChange { it.copy(hiddenQualities = it.hiddenQualities.toggled(tag)) }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Switch(checked = organize.hidesTestChannels, onCheckedChange = { hides -> onChange { it.copy(hidesTestChannels = hides) } })
-            Text(stringResource(R.string.hide_test))
-        }
         ListsLink(R.string.lists_live, MediaKind.LIVE, organize, index) { onOpenLists(MediaKind.LIVE) }
+        // Under the live lists, as on iptv for Apple: a whole row to tap (or focus on TV), the switch at its end.
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.medium)
+                .toggleable(organize.hidesTestChannels, role = Role.Switch) { hides -> onChange { it.copy(hidesTestChannels = hides) } }
+                .padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(stringResource(R.string.hide_test), modifier = Modifier.weight(1f))
+            Switch(checked = organize.hidesTestChannels, onCheckedChange = null)
+        }
         ListsLink(R.string.lists_movies, MediaKind.MOVIE, organize, index) { onOpenLists(MediaKind.MOVIE) }
         ListsLink(R.string.lists_series, MediaKind.SERIES, organize, index) { onOpenLists(MediaKind.SERIES) }
         Removals(organize, index, onChange)

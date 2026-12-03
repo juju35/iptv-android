@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+
+### Changes
+- The app is now called **Zaptiva**, as on Apple: name under the icon and on Android TV, Play Store titles and descriptions (en, fr, es, de), feature graphic and TV banner, README. The package (`me.jstephan.iptv`), the repository and the user agent sent to providers don't change.
+
 ## 1.0.4
 
 ### Fixes

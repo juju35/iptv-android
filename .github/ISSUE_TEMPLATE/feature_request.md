@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Suggest an idea for the IPTV app
+about: Suggest an idea for Zaptiva
 title: "[Feature] "
 labels: enhancement
 assignees: ""

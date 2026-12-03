@@ -1,6 +1,6 @@
-IPTV plays the live channels, movies and series of the IPTV subscription you already have, with the look of a streaming platform, on phones, tablets, foldables and Android TV.
+Zaptiva plays the live channels, movies and series of the IPTV subscription you already have, with the look of a streaming platform, on phones, tablets, foldables and Android TV.
 
-Important: IPTV provides no channels and no content. Add your own provider's account (Xtream Codes, or Stalker portal with a MAC address); the app only plays what it gives you.
+Important: Zaptiva provides no channels and no content. Add your own provider's account (Xtream Codes, or Stalker portal with a MAC address); the app only plays what it gives you.
 
 ★ A home like a streaming platform
 • Top 10 of films and series, your provider's lists, Continue watching and My list

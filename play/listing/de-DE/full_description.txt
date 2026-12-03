@@ -1,6 +1,6 @@
-IPTV spielt die Live-Sender, Filme und Serien deines bestehenden IPTV-Abos ab, im Look einer Streaming-Plattform, auf Smartphone, Tablet, Foldable und Android TV.
+Zaptiva spielt die Live-Sender, Filme und Serien deines bestehenden IPTV-Abos ab, im Look einer Streaming-Plattform, auf Smartphone, Tablet, Foldable und Android TV.
 
-Wichtig: IPTV stellt keine Sender und keine Inhalte bereit. Füge das Konto deines eigenen Anbieters hinzu (Xtream Codes oder Stalker-Portal mit MAC-Adresse); die App spielt nur ab, was er dir liefert.
+Wichtig: Zaptiva stellt keine Sender und keine Inhalte bereit. Füge das Konto deines eigenen Anbieters hinzu (Xtream Codes oder Stalker-Portal mit MAC-Adresse); die App spielt nur ab, was er dir liefert.
 
 ★ Ein Startbildschirm wie bei Streaming-Plattformen
 • Top 10 der Filme und Serien, die Listen deines Anbieters, Weiterschauen und Meine Liste

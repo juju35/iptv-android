@@ -223,7 +223,7 @@ def feature_graphic(text):
     canvas = shadowed(canvas, tv, (590, 92), 26, (0, 18), 170)
     canvas = shadowed(canvas, app_badge(104), (64, 92), 18, (0, 10), 140)
     draw = ImageDraw.Draw(canvas)
-    draw.text((60, 300), "IPTV", font=font("ExtraBold", 84), fill=WHITE, anchor="ls")
+    draw.text((60, 300), "Zaptiva", font=font("ExtraBold", 84), fill=WHITE, anchor="ls")
     first, second = text["tagline"]
     draw.text((64, 352), first, font=fitted("SemiBold", 30, first, 480), fill=WHITE, anchor="ls")
     draw.text((64, 392), second, font=fitted("Medium", 24, second, 480), fill=ACCENT_SOFT, anchor="ls")
@@ -236,7 +236,8 @@ def tv_banner():
     canvas = glow(canvas.convert("RGB"), (300, 120), 420, (255, 255, 255), 0.12).convert("RGBA")
     mark = tv_mark(400)
     canvas.alpha_composite(mark, (120, 150))
-    ImageDraw.Draw(canvas).text((600, 400), "IPTV", font=font("ExtraBold", 220), fill=WHITE, anchor="ls")
+    name = "Zaptiva"
+    ImageDraw.Draw(canvas).text((600, 400), name, font=fitted("ExtraBold", 220, name, 600), fill=WHITE, anchor="ls")
     return canvas.convert("RGB")
 
 

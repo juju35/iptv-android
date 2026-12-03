@@ -1,6 +1,6 @@
-IPTV lit les chaînes en direct, films et séries de l’abonnement IPTV que vous avez déjà, avec l’allure d’une plateforme de streaming, sur téléphone, tablette, pliable et Android TV.
+Zaptiva lit les chaînes en direct, films et séries de l’abonnement IPTV que vous avez déjà, avec l’allure d’une plateforme de streaming, sur téléphone, tablette, pliable et Android TV.
 
-Important : IPTV ne fournit aucune chaîne ni aucun contenu. Ajoutez le compte de votre propre fournisseur (Xtream Codes, ou portail Stalker avec une adresse MAC) ; l’app lit seulement ce qu’il vous donne.
+Important : Zaptiva ne fournit aucune chaîne ni aucun contenu. Ajoutez le compte de votre propre fournisseur (Xtream Codes, ou portail Stalker avec une adresse MAC) ; l’app lit seulement ce qu’il vous donne.
 
 ★ Un accueil de plateforme de streaming
 • Top 10 des films et séries, listes de votre fournisseur, Reprendre et Ma liste

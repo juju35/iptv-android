@@ -1,6 +1,6 @@
-IPTV reproduce los canales en directo, películas y series de la suscripción IPTV que ya tienes, con el aspecto de una plataforma de streaming, en móviles, tabletas, plegables y Android TV.
+Zaptiva reproduce los canales en directo, películas y series de la suscripción IPTV que ya tienes, con el aspecto de una plataforma de streaming, en móviles, tabletas, plegables y Android TV.
 
-Importante: IPTV no ofrece canales ni contenido. Añade la cuenta de tu propio proveedor (Xtream Codes, o portal Stalker con una dirección MAC); la app solo reproduce lo que te da.
+Importante: Zaptiva no ofrece canales ni contenido. Añade la cuenta de tu propio proveedor (Xtream Codes, o portal Stalker con una dirección MAC); la app solo reproduce lo que te da.
 
 ★ Un inicio de plataforma de streaming
 • Top 10 de películas y series, listas de tu proveedor, Seguir viendo y Mi lista

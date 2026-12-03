@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a bug with the IPTV app
+about: Report a bug with Zaptiva
 title: "[Bug] "
 labels: bug
 assignees: ""

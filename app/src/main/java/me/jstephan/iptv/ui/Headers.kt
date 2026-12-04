@@ -74,7 +74,8 @@ fun SectionIcon(@DrawableRes icon: Int, size: Dp = 36.dp) {
 @Composable
 fun ProviderAvatar(modifier: Modifier = Modifier, size: Dp = 32.dp) {
     val menu = LocalProviderMenu.current ?: return
-    val name = menu.selected?.name.orEmpty()
+    // Nothing to show before the provider is known (the lists still opening), rather than a "?".
+    val name = menu.selected?.name ?: return
     val label = stringResource(R.string.change_provider)
     ProviderMenuAnchor(menu) { open ->
         Box(

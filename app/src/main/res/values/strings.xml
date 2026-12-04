@@ -113,6 +113,7 @@
     <string name="video_other">Video</string>
     <string name="metadata_title">Metadata</string>
     <string name="metadata_help">Missing episode titles and summaries come from TMDB, TVmaze and the iTunes Store. With a TMDB key (free on themoviedb.org), films and series also get their trailers, cast and credits, in the app\'s language.</string>
+    <string name="tmdb_notice" translatable="false">This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
     <string name="tmdb_key">TMDB API key or read access token</string>
     <string name="tmdb_check">Check</string>
     <string name="tmdb_checking">Checking…</string>

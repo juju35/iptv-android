@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0
+
+### Added
+- Settings › Metadata: TMDB's official logo and its notice ("This product uses the TMDB API but is not endorsed or certified by TMDB."), as TMDB's terms ask, as in Settings › About on Apple.
+
 ## 1.1.0
 
 ### Changes

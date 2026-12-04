@@ -191,7 +191,11 @@ private fun HomeChips(onTab: (Tab) -> Unit, onMyList: (() -> Unit)?) {
     }
 }
 
-private val homeChips = listOf(Tab.MOVIES to R.string.tab_movies, Tab.SERIES to R.string.tab_series, Tab.LIVE to R.string.tab_live)
+private val homeChips = listOf(
+    Tab.MOVIES to R.string.tab_movies,
+    Tab.SERIES to R.string.tab_series,
+    Tab.LIVE to R.string.tab_live,
+)
 
 private const val MY_LIST_ROW = "my-list"
 

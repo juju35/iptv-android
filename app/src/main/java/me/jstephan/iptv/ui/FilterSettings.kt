@@ -55,19 +55,14 @@ fun FiltersSection(
     index: CatalogIndex,
     onChange: ((Organize) -> Organize) -> Unit,
     onOpenLists: (MediaKind) -> Unit,
+    onOpenLanguages: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.widthIn(max = 720.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(R.string.filters_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text(stringResource(R.string.filters_help), style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
-        TagChips(
-            R.string.filters_languages,
-            index.languages,
-            organize.hiddenLanguages,
-            onAll = { tags, hide -> onChange { it.copy(hiddenLanguages = it.hiddenLanguages.all(tags, hide)) } },
-        ) { tag ->
-            onChange { it.copy(hiddenLanguages = it.hiddenLanguages.toggled(tag)) }
-        }
+        // Often dozens of languages: a screen of their own, as on iptv for Apple, rather than a wall of tags here.
+        TagsLink(R.string.filters_languages, index.languages, organize.hiddenLanguages, onOpenLanguages)
         TagChips(
             R.string.filters_qualities,
             index.qualities,
@@ -118,6 +113,56 @@ private fun ListsLink(title: Int, kind: MediaKind, organize: Organize, index: Ca
             if (shown == options.size) stringResource(R.string.all) else stringResource(R.string.lists_shown, shown, options.size),
             color = Palette.TextDim,
         )
+    }
+}
+
+/** "Languages — All" (or "4 of 60"): opens their screen. */
+@Composable
+private fun TagsLink(title: Int, options: List<ContentTags.Option>, hidden: Set<String>, onClick: () -> Unit) {
+    if (options.isEmpty()) return
+    val shown = options.count { it.tag !in hidden }
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = onClick).padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(title), modifier = Modifier.weight(1f))
+        Text(
+            if (shown == options.size) stringResource(R.string.all) else stringResource(R.string.lists_shown, shown, options.size),
+            color = Palette.TextDim,
+        )
+    }
+}
+
+/** Every language of the provider's lists, to show or hide. */
+@Composable
+fun LanguagesScreen(organize: Organize, index: CatalogIndex, onChange: ((Organize) -> Organize) -> Unit, onBack: () -> Unit) {
+    val layout = LocalAppLayout.current
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(layout.gutter), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            ActionsRow {
+                IconButton(onClick = onBack) {
+                    Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back))
+                }
+                Text(
+                    stringResource(R.string.filters_languages),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            Text(stringResource(R.string.filters_help), style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
+        }
+        item {
+            Column(Modifier.widthIn(max = 760.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                TagChips(
+                    R.string.filters_languages,
+                    index.languages,
+                    organize.hiddenLanguages,
+                    onAll = { tags, hide -> onChange { it.copy(hiddenLanguages = it.hiddenLanguages.all(tags, hide)) } },
+                ) { tag ->
+                    onChange { it.copy(hiddenLanguages = it.hiddenLanguages.toggled(tag)) }
+                }
+            }
+        }
     }
 }
 

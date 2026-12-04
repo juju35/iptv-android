@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.1
+
+### Fixes
+- Settings › Filters: the languages (often dozens) no longer fill the screen with tags. A "Languages — All" (or "4 of 60") row opens them on a screen of their own, with Show all and Hide all, as on iptv for Apple. Qualities, a handful, stay in place.
+
 ## 1.4.0
 
 ### Added

@@ -65,10 +65,16 @@ fun SettingsScreen(model: AppViewModel) {
     val index = (model.catalog as? CatalogState.Ready)?.index
     // The lists of one kind being shown or hidden (live, films or series), as iptv for Apple does.
     var showingLists by rememberSaveable { mutableStateOf<MediaKind?>(null) }
+    var showingLanguages by rememberSaveable { mutableStateOf(false) }
     val listsKind = showingLists
     if (listsKind != null && index != null) {
         BackHandler { showingLists = null }
         ListsScreen(listsKind, organize, index, onChange = model.settings::updateOrganize, onBack = { showingLists = null })
+        return
+    }
+    if (showingLanguages && index != null) {
+        BackHandler { showingLanguages = false }
+        LanguagesScreen(organize, index, onChange = model.settings::updateOrganize, onBack = { showingLanguages = false })
         return
     }
     val form = editing
@@ -127,6 +133,7 @@ fun SettingsScreen(model: AppViewModel) {
                     index,
                     onChange = model.settings::updateOrganize,
                     onOpenLists = { showingLists = it },
+                    onOpenLanguages = { showingLanguages = true },
                     modifier = Modifier.padding(top = 24.dp),
                 )
             }

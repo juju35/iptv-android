@@ -171,4 +171,5 @@
     <string name="change_provider">Cambiar de proveedor</string>
     <string name="manage_providers">Gestionar los proveedores</string>
     <string name="close_search">Cerrar la búsqueda</string>
+    <string name="paste">Pegar</string>
 </resources>

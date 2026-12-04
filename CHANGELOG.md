@@ -12,6 +12,10 @@
 - The provider's avatar (or the rail's button) lists the providers to switch to, then Manage providers (Settings).
 - Search leaves the rails: it opens from Home's search bar and each section's magnifier, as on phones (TV keeps it in its bar).
 
+### Fixes
+- Adding a provider on a phone: the server URL, username, password and MAC address get a Paste button, the form no longer loses its text menu while the keyboard opens, and the keyboard stops correcting addresses and logins.
+- The MAC address no longer types in a jumbled order: only its digits are typed, the colons are drawn between them, so the cursor no longer lands before a colon just added.
+
 ## 1.4.1
 
 ### Fixes

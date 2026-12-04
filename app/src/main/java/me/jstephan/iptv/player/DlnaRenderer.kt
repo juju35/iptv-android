@@ -27,8 +27,10 @@ class DlnaRenderer(val device: DlnaDevice) {
         val address = finalAddress(url)
         val metadata = Dlna.metadata(title, address, mimeType, isLive, artworkUrl)
         // A TV busy with something refuses a new address ("Transport is locked"): stopped first, asked again after a pause.
+        var attempt = 0
         retryLocked {
-            if (runCatching { transportState() }.getOrNull() in BUSY_STATES) runCatching { stop() }
+            // Stopped first when busy, and always on a second try: a TV left loading a stream stays locked otherwise.
+            if (attempt++ > 0 || runCatching { transportState() }.getOrNull() in BUSY_STATES) runCatching { stop() }
             call("SetAVTransportURI", "CurrentURI" to address, "CurrentURIMetaData" to metadata)
         }
         startPlaying()

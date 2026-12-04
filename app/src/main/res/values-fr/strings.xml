@@ -143,7 +143,7 @@
     <string name="cast_playing_on">Sur %1$s</string>
     <string name="cast_stop">Arrêter la diffusion</string>
     <string name="dlna_route_description">TV (DLNA)</string>
-    <string name="dlna_failed">Lecture impossible sur %1$s : %2$s</string>
+    <string name="dlna_failed">%1$s : %2$s</string>
     <string name="stop_playback">Arrêter</string>
     <string name="tracks">Audio et sous-titres</string>
     <string name="audio">Audio</string>

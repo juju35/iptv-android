@@ -25,14 +25,13 @@ class DlnaRenderer(val device: DlnaDevice) {
         // By the address asked for: the redirected one often has no extension.
         val mimeType = Dlna.mimeType(url, isLive)
         val address = finalAddress(url)
-        // A TV still playing something may refuse a new address until it stops.
-        runCatching { stop() }
-        call(
-            "SetAVTransportURI",
-            "CurrentURI" to address,
-            "CurrentURIMetaData" to Dlna.metadata(title, address, mimeType, isLive, artworkUrl),
-        )
-        play()
+        val metadata = Dlna.metadata(title, address, mimeType, isLive, artworkUrl)
+        // A TV busy with something refuses a new address ("Transport is locked"): stopped first, asked again after a pause.
+        retryLocked {
+            if (runCatching { transportState() }.getOrNull() in BUSY_STATES) runCatching { stop() }
+            call("SetAVTransportURI", "CurrentURI" to address, "CurrentURIMetaData" to metadata)
+        }
+        startPlaying()
         if (isLive || startMillis <= 0) return
         repeat(START_TRIES) {
             delay(START_POLL_MILLIS)
@@ -41,6 +40,38 @@ class DlnaRenderer(val device: DlnaDevice) {
                 return
             }
         }
+    }
+
+    /**
+     * Many TVs start on their own once given an address and refuse Play meanwhile ("Transport is locked" while they load):
+     * Play is asked for until the TV plays.
+     */
+    private suspend fun startPlaying() {
+        var failure: IOException? = null
+        repeat(PLAY_TRIES) {
+            if (runCatching { transportState() }.getOrNull() == "PLAYING") return
+            try {
+                play()
+                return
+            } catch (error: IOException) {
+                failure = error
+                delay(RETRY_MILLIS)
+            }
+        }
+        if (runCatching { transportState() }.getOrNull() == "PLAYING") return
+        throw failure ?: IOException("Play")
+    }
+
+    private suspend fun retryLocked(action: suspend () -> Unit) {
+        repeat(LOCKED_TRIES - 1) {
+            try {
+                action()
+                return
+            } catch (error: IOException) {
+                delay(RETRY_MILLIS)
+            }
+        }
+        action()
     }
 
     suspend fun play() {
@@ -76,13 +107,18 @@ class DlnaRenderer(val device: DlnaDevice) {
             .build()
         return Http.execute(request, client) { response ->
             val text = response.body.string()
-            if (!response.isSuccessful) throw IOException(Dlna.fault(text) ?: "HTTP ${response.code}")
+            // The action in the message: which step a TV refused.
+            if (!response.isSuccessful) throw IOException("$action: ${Dlna.fault(text) ?: "HTTP ${response.code}"}")
             text
         }
     }
 
     companion object {
         private const val START_TRIES = 20
+        private const val PLAY_TRIES = 10
+        private const val LOCKED_TRIES = 3
+        private const val RETRY_MILLIS = 1_000L
+        private val BUSY_STATES = setOf("PLAYING", "PAUSED_PLAYBACK", "TRANSITIONING")
         private const val START_POLL_MILLIS = 500L
         private val SOAP_TYPE = "text/xml; charset=\"utf-8\"".toMediaType()
 

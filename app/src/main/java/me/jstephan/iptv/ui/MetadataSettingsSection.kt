@@ -1,14 +1,12 @@
 package me.jstephan.iptv.ui
 
 import android.text.format.Formatter
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
@@ -26,7 +24,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -49,13 +46,6 @@ fun MetadataSettingsSection(preferences: MetadataPreferences, onChange: (Metadat
         Text(stringResource(R.string.metadata_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text(stringResource(R.string.metadata_help), style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
         TmdbKeyField(preferences, onChange)
-        // TMDB asks for its logo and this notice wherever its data is used.
-        Image(painterResource(R.drawable.tmdb_logo), contentDescription = "TMDB", modifier = Modifier.height(12.dp))
-        Text(stringResource(R.string.tmdb_notice), style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
-        Image(painterResource(R.drawable.tvmaze_logo), contentDescription = "TVmaze", modifier = Modifier.height(16.dp))
-        Text(stringResource(R.string.tvmaze_credit), style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
-        Image(painterResource(R.drawable.vlc_cone), contentDescription = "VLC", modifier = Modifier.height(20.dp))
-        Text(stringResource(R.string.vlc_credit), style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
         Text(stringResource(R.string.metadata_cache), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MetadataCache.limitChoicesMb.forEach { limit ->

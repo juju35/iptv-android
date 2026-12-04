@@ -50,21 +50,23 @@ object Dlna {
     /** The renderer a description (at [location]) tells of, by its AVTransport service; null when it has none. */
     fun device(location: String, xml: String): DlnaDevice? {
         val document = parse(xml) ?: return null
+        val base = document.documentElement.child("URLBase")?.takeIf { it.isNotBlank() } ?: location
         val services = document.getElementsByTagNameNS("*", "service")
-        for (index in 0 until services.length) {
-            val service = services.item(index) as? Element ?: continue
-            if (service.child("serviceType")?.contains(":service:AVTransport:") != true) continue
-            val control = service.child("controlURL")?.takeIf { it.isNotBlank() } ?: continue
-            // service < serviceList < device: the device that has the service (a TV may nest it in an embedded device).
-            val device = service.parentNode?.parentNode as? Element ?: continue
-            val base = document.documentElement.child("URLBase")?.takeIf { it.isNotBlank() } ?: location
-            val url = resolve(base, control) ?: continue
-            val name = device.child("friendlyName")?.takeIf { it.isNotBlank() }
-                ?: runCatching { URI(location).host }.getOrNull()
-                ?: location
-            return DlnaDevice(udn = device.child("UDN")?.takeIf { it.isNotBlank() } ?: location, name = name, avTransportUrl = url)
+        return (0 until services.length).firstNotNullOfOrNull { index ->
+            (services.item(index) as? Element)?.let { renderer(it, base, location) }
         }
-        return null
+    }
+
+    private fun renderer(service: Element, base: String, location: String): DlnaDevice? {
+        if (service.child("serviceType")?.contains(":service:AVTransport:") != true) return null
+        val control = service.child("controlURL")?.takeIf { it.isNotBlank() } ?: return null
+        // service < serviceList < device: the device that has the service (a TV may nest it in an embedded device).
+        val device = service.parentNode?.parentNode as? Element ?: return null
+        val url = resolve(base, control) ?: return null
+        val name = device.child("friendlyName")?.takeIf { it.isNotBlank() }
+            ?: runCatching { URI(location).host }.getOrNull()
+            ?: location
+        return DlnaDevice(udn = device.child("UDN")?.takeIf { it.isNotBlank() } ?: location, name = name, avTransportUrl = url)
     }
 
     /** An AVTransport action, its arguments in the order the specification lists them. */

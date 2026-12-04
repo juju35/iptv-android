@@ -20,7 +20,7 @@ Important: Zaptiva provides no channels and no content. Add your own provider's 
 ★ Playback
 • HLS, MPEG-TS, MP4, MKV, with VLC as a fallback for difficult streams
 • Audio and subtitle tracks, picture-in-picture, resume where you left off
-• Chromecast
+• Chromecast and DLNA TVs
 
 ★ Everywhere
 • Phone, tablet, foldables (tabletop playback) and Android TV with full remote support

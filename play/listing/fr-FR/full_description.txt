@@ -20,7 +20,7 @@ Important : Zaptiva ne fournit aucune chaîne ni aucun contenu. Ajoutez le compt
 ★ Lecture
 • HLS, MPEG-TS, MP4, MKV, avec VLC en secours pour les flux difficiles
 • Pistes audio et sous-titres, image dans l’image, reprise là où vous en étiez
-• Chromecast
+• Chromecast et TV DLNA
 
 ★ Partout
 • Téléphone, tablette, pliables (lecture en mode chevalet) et Android TV avec la télécommande

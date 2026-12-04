@@ -86,7 +86,7 @@ fun PlayerScreen(model: AppViewModel, request: PlaybackRequest) {
     val engine = rememberEngine(model, request, restarts)
     EngineLifecycle(model, request, engine)
     PictureInPictureWhilePlaying()
-    // A Chromecast picked while playing: it goes on there, where it was.
+    // A Chromecast or a DLNA TV picked while playing: it goes on there, where it was.
     LaunchedEffect(model.cast.isConnected) { if (model.cast.isConnected) model.castFromPlayer(request, engine.positionMillis) }
     val ended = stringResource(R.string.stream_ended)
     LaunchedEffect(engine.hasEnded) {

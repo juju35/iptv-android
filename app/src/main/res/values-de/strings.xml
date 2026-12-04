@@ -142,6 +142,8 @@
     <string name="sync_passphrase_remove">Passphrase entfernen</string>
     <string name="cast_playing_on">Auf %1$s</string>
     <string name="cast_stop">Streaming beenden</string>
+    <string name="dlna_route_description">TV (DLNA)</string>
+    <string name="dlna_failed">Wiedergabe auf %1$s nicht möglich: %2$s</string>
     <string name="stop_playback">Beenden</string>
     <string name="tracks">Audio und Untertitel</string>
     <string name="audio">Audio</string>

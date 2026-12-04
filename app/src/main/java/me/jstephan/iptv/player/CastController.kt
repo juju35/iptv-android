@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
+import androidx.mediarouter.media.MediaRouteSelector
+import androidx.mediarouter.media.MediaRouter
 import com.google.android.gms.cast.CastMediaControlIntent
 import com.google.android.gms.cast.MediaInfo
 import com.google.android.gms.cast.MediaLoadRequestData
@@ -20,6 +22,11 @@ import com.google.android.gms.cast.framework.OptionsProvider
 import com.google.android.gms.cast.framework.SessionManagerListener
 import com.google.android.gms.cast.framework.SessionProvider
 import com.google.android.gms.common.images.WebImage
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
+import me.jstephan.iptv.R
 import me.jstephan.iptv.model.PlaybackRequest
 import me.jstephan.iptv.model.streamContainers
 
@@ -34,17 +41,27 @@ class CastOptionsProvider : OptionsProvider {
 }
 
 /**
- * The Cast session as Compose state: when a Chromecast is connected, what would play here plays there, its controls in a bar.
- * Absent (null context) without Google Play services.
+ * The Cast session as Compose state: when a Chromecast or a DLNA TV is connected, what would play here plays there, its
+ * controls in a bar. Chromecasts need Google Play services; DLNA TVs (no Chromecast inside) don't.
  */
 class CastController {
     private var castContext: CastContext? = null
+    private var appContext: Context? = null
+    private val scope = MainScope()
+    private var dlna: DlnaRouteProvider? = null
+
+    /** The DLNA TV picked in the Cast button's list; null with a Chromecast or nothing. */
+    private var renderer: DlnaRenderer? = null
+    private var dlnaLoad: Job? = null
+
+    /** A message for the snackbar (a TV refusing the stream). */
+    var onError: ((String) -> Unit)? = null
 
     /** A Chromecast was found on the network. */
     var isAvailable by mutableStateOf(false)
         private set
 
-    /** Cast works on this device (Google Play services): the Cast button shows. */
+    /** Casting works on this device (DLNA always, Chromecast with Google Play services): the Cast button shows. */
     var isSupported by mutableStateOf(false)
         private set
 
@@ -66,7 +83,7 @@ class CastController {
 
     private val stateListener = CastStateListener { state ->
         isAvailable = state != CastState.NO_DEVICES_AVAILABLE
-        if (state != CastState.CONNECTED) {
+        if (state != CastState.CONNECTED && renderer == null) {
             deviceName = null
             current = null
         }
@@ -77,7 +94,9 @@ class CastController {
 
         override fun onSessionResumed(session: CastSession, wasSuspended: Boolean) = connected(session)
 
-        override fun onSessionEnded(session: CastSession, error: Int) = disconnected()
+        override fun onSessionEnded(session: CastSession, error: Int) {
+            if (renderer == null) disconnected()
+        }
 
         override fun onSessionStarting(session: CastSession) = Unit
 
@@ -92,17 +111,54 @@ class CastController {
         override fun onSessionSuspended(session: CastSession, reason: Int) = Unit
     }
 
+    /** A DLNA route picked or left in the Cast button's list (Chromecasts are the Cast SDK's). */
+    private val routerCallback = object : MediaRouter.Callback() {
+        override fun onRouteSelected(router: MediaRouter, route: MediaRouter.RouteInfo, reason: Int) {
+            val device = route.extras?.getString(DlnaRouteProvider.EXTRA_UDN)?.let { dlna?.device(it) } ?: return
+            // From a Chromecast: what played there stays there.
+            disconnected()
+            renderer = DlnaRenderer(device)
+            deviceName = route.name
+        }
+
+        override fun onRouteUnselected(router: MediaRouter, route: MediaRouter.RouteInfo, reason: Int) {
+            val leaving = renderer ?: return
+            if (route.extras?.getString(DlnaRouteProvider.EXTRA_UDN) != leaving.device.udn) return
+            if (current != null) scope.launch { runCatching { leaving.stop() } }
+            renderer = null
+            disconnected()
+        }
+    }
+
+    /** What the Cast button lists: Chromecasts (with Google Play services) and DLNA TVs. */
+    val routeSelector: MediaRouteSelector
+        get() = MediaRouteSelector.Builder()
+            .apply { castContext?.mergedSelector?.let(::addSelector) }
+            .addControlCategory(DlnaRouteProvider.CATEGORY)
+            .build()
+
     /** On the main thread, once. */
     @Suppress("DEPRECATION")
     fun start(context: Context) {
-        if (castContext != null) return
+        if (appContext != null) return
+        appContext = context.applicationContext
+        startDlna(context.applicationContext)
+        isSupported = true
         val shared = runCatching { CastContext.getSharedInstance(context.applicationContext) }.getOrNull() ?: return
         castContext = shared
-        isSupported = true
         shared.addCastStateListener(stateListener)
         shared.sessionManager.addSessionManagerListener(sessionListener, CastSession::class.java)
         isAvailable = shared.castState != CastState.NO_DEVICES_AVAILABLE
         shared.sessionManager.currentCastSession?.takeIf { it.isConnected }?.let(::connected)
+    }
+
+    private fun startDlna(context: Context) {
+        val router = runCatching { MediaRouter.getInstance(context) }.getOrNull() ?: return
+        val provider = DlnaRouteProvider(context)
+        dlna = provider
+        router.addProvider(provider)
+        // No discovery asked here: only a Cast button on screen searches.
+        router.addCallback(MediaRouteSelector.Builder().addControlCategory(DlnaRouteProvider.CATEGORY).build(), routerCallback)
     }
 
     private val session: CastSession? get() = castContext?.sessionManager?.currentCastSession
@@ -112,13 +168,18 @@ class CastController {
     }
 
     private fun disconnected() {
+        dlnaLoad?.cancel()
         deviceName = null
         current = null
         isPlaying = false
     }
 
-    /** Plays [request] on the Chromecast; false when none is connected. */
+    /** Plays [request] on the Chromecast or the DLNA TV; false when none is connected. */
     fun load(request: PlaybackRequest): Boolean {
+        renderer?.let { target ->
+            loadOnTv(target, request)
+            return true
+        }
         val client = session?.remoteMediaClient ?: return false
         val metadata = MediaMetadata(if (request.isLive) MediaMetadata.MEDIA_TYPE_GENERIC else MediaMetadata.MEDIA_TYPE_MOVIE).apply {
             putString(MediaMetadata.KEY_TITLE, request.title)
@@ -142,8 +203,45 @@ class CastController {
         return true
     }
 
-    /** Reads the Chromecast's position and state; the bar calls it every second. */
-    fun poll() {
+    /**
+     * A DLNA TV resolves names with the network's DNS: the address by IP when that DNS blocks the provider (as for VLC),
+     * and a channel in MPEG-TS rather than HLS, which TVs rarely play.
+     */
+    private fun loadOnTv(target: DlnaRenderer, request: PlaybackRequest) {
+        val start = if (request.isLive) 0 else request.startPositionMillis
+        val address = (request.vlcUrl ?: request.url).let { if (request.isLive) Dlna.preferTransportStream(it) else it }
+        current = request
+        positionMillis = start
+        durationMillis = 0
+        isPlaying = true
+        dlnaLoad?.cancel()
+        dlnaLoad = scope.launch {
+            try {
+                target.open(address, request.title, request.isLive, request.artworkUrl, start)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                if (renderer !== target || current !== request) return@launch
+                current = null
+                isPlaying = false
+                val reason = error.message ?: error.javaClass.simpleName
+                appContext?.let { onError?.invoke(it.getString(R.string.dlna_failed, target.device.name, reason)) }
+            }
+        }
+    }
+
+    /** Reads the Chromecast's or the TV's position and state; the bar calls it every second. */
+    suspend fun poll() {
+        renderer?.let { target ->
+            // Not while the TV is still being given the stream: it answers STOPPED meanwhile.
+            if (dlnaLoad?.isActive == true) return
+            runCatching { target.position() }.onSuccess {
+                positionMillis = it.positionMillis
+                durationMillis = it.durationMillis
+            }
+            runCatching { target.transportState() }.onSuccess { isPlaying = it == "PLAYING" || it == "TRANSITIONING" }
+            return
+        }
         val client = session?.remoteMediaClient ?: return
         isPlaying = client.isPlaying || client.isBuffering
         positionMillis = client.approximateStreamPosition
@@ -151,16 +249,31 @@ class CastController {
     }
 
     fun togglePause() {
+        renderer?.let { target ->
+            val pausing = isPlaying
+            isPlaying = !pausing
+            scope.launch { runCatching { if (pausing) target.pause() else target.play() } }
+            return
+        }
         val client = session?.remoteMediaClient ?: return
         if (client.isPlaying) client.pause() else client.play()
     }
 
     fun seekTo(millis: Long) {
+        renderer?.let { target ->
+            positionMillis = millis.coerceAtLeast(0)
+            scope.launch { runCatching { target.seek(millis.coerceAtLeast(0)) } }
+            return
+        }
         session?.remoteMediaClient?.seek(MediaSeekOptions.Builder().setPosition(millis.coerceAtLeast(0)).build())
     }
 
-    /** Stops what plays; the Chromecast stays connected for the next one. */
+    /** Stops what plays; the Chromecast or the TV stays connected for the next one. */
     fun stop() {
+        renderer?.let { target ->
+            dlnaLoad?.cancel()
+            scope.launch { runCatching { target.stop() } }
+        }
         session?.remoteMediaClient?.stop()
         current = null
         isPlaying = false

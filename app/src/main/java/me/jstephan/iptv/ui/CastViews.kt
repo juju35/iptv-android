@@ -27,7 +27,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.mediarouter.app.MediaRouteButton
-import com.google.android.gms.cast.framework.CastButtonFactory
 import kotlinx.coroutines.delay
 import me.jstephan.iptv.AppViewModel
 import me.jstephan.iptv.R
@@ -38,20 +37,21 @@ private const val POLL_MILLIS = 1_000L
 private const val SAVE_EVERY_POLLS = 10
 
 /**
- * The Cast button wherever Cast works (never on TV: it is the screen). Always shown: it used to wait for a Chromecast to be
- * found, but the search only runs in earnest from the button, so it never came. Tapped, it searches and lists the devices.
+ * The Cast button wherever casting works (never on TV: it is the screen). Always shown: the search only runs in earnest from
+ * the button. Tapped, it searches and lists the Chromecasts and the DLNA TVs (TVs without Chromecast) in one picker.
  */
 @Composable
 fun CastButton(cast: CastController, modifier: Modifier = Modifier) {
     if (!cast.isSupported || LocalAppLayout.current.isTv) return
     AndroidView(
-        // The button stays visible with or without a device found (mediarouter 1.8: setAlwaysVisible is gone).
-        factory = { context -> MediaRouteButton(context).also { CastButtonFactory.setUpMediaRouteButton(context, it) } },
+        // The button stays visible with or without a device found (mediarouter 1.8: setAlwaysVisible is gone). Its selector
+        // is set here rather than by CastButtonFactory, which would list Chromecasts only.
+        factory = { context -> MediaRouteButton(context).also { it.routeSelector = cast.routeSelector } },
         modifier = modifier.size(48.dp),
     )
 }
 
-/** What plays on the Chromecast: artwork, title, position, back 10 s, play / pause, forward 10 s and stop. */
+/** What plays on the Chromecast or the TV: artwork, title, position, back 10 s, play / pause, forward 10 s and stop. */
 @Composable
 fun CastBar(model: AppViewModel, modifier: Modifier = Modifier) {
     val cast = model.cast

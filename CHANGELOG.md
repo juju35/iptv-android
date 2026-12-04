@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0
+
+### Added
+- Casting to TVs without Chromecast (DLNA / UPnP: older Philips, Samsung, LG, Sony…): the Cast button lists them beside the Chromecasts, in the same picker, and films, episodes and channels play there with the same bar (position, back / forward 10 s, play / pause, previous / next channel, Stop). They are searched for on the Wi-Fi only while a Cast button is on screen; Google Play services aren't needed for them.
+- A TV is given a channel in MPEG-TS rather than HLS (TVs rarely play HLS), and the stream by its address when the network's DNS blocks the provider, as for VLC. A TV refusing the stream says why in a message.
+
 ## 1.4.1
 
 ### Fixes

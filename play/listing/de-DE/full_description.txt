@@ -20,7 +20,7 @@ Wichtig: Zaptiva stellt keine Sender und keine Inhalte bereit. Füge das Konto d
 ★ Wiedergabe
 • HLS, MPEG-TS, MP4, MKV, mit VLC als Ausweichlösung für schwierige Streams
 • Audio- und Untertitelspuren, Bild-im-Bild, Fortsetzen, wo du warst
-• Chromecast
+• Chromecast und DLNA-Fernseher
 
 ★ Überall
 • Smartphone, Tablet, Foldables (Tischmodus) und Android TV mit voller Fernbedienungsunterstützung

@@ -27,7 +27,8 @@ removing the app's data in your Google account's Drive settings deletes it.
 The app only talks to the services needed for what you ask it to do:
 
 - **Your IPTV provider**, at the address you entered, with your credentials, to list and play its channels, films and
-  series; and the **Chromecast** you cast to.
+  series; and the **Chromecast** or **DLNA TV** you cast to (TVs are found on
+  your Wi-Fi only while a Cast button is on screen).
 - **Google**, for the optional sync above.
 - **TMDB, TVmaze and the iTunes Search API**, with the title of a film, series or programme, to show artwork,
   summaries, episode titles, trailers and cast. TMDB is only used with your own key.

@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Finding DLNA TVs (SSDP): some Wi-Fi drivers drop multicast answers unless an app holds a multicast lock. -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
 
     <!-- Phones, tablets and Android TV from one APK: neither a touchscreen nor the TV launcher is required. -->
     <uses-feature

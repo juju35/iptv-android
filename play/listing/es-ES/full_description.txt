@@ -20,7 +20,7 @@ Importante: Zaptiva no ofrece canales ni contenido. Añade la cuenta de tu propi
 ★ Reproducción
 • HLS, MPEG-TS, MP4, MKV, con VLC de respaldo para las emisiones difíciles
 • Pistas de audio y subtítulos, imagen en imagen, sigue donde lo dejaste
-• Chromecast
+• Chromecast y televisores DLNA
 
 ★ En todas partes
 • Móvil, tableta, plegables (modo mesa) y Android TV con mando a distancia

@@ -158,6 +158,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         cast.start(application)
+        cast.onError = { message = it }
         viewModelScope.launch {
             progressStore.load()
             sync.start()

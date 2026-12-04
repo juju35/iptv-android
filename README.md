@@ -31,7 +31,7 @@ Taken from the demo mode by the Screenshots workflow (made-up catalogue, no real
 - Film and series pages with seasons and episodes, trailers, cast and credits (TMDB key optional; TVmaze and iTunes fill missing episode titles)
 - Encrypted DNS (DNS over HTTPS) for providers blocked by the network's DNS
 - Sync of providers, My list, filters, progress and settings through the Google account (hidden Drive app folder)
-- Playback with Media3 (HLS, MPEG-TS, MP4, MKV), VLC as fallback, and Chromecast; audio and subtitle tracks, picture-in-picture
+- Playback with Media3 (HLS, MPEG-TS, MP4, MKV), VLC as fallback, Chromecast and DLNA TVs; audio and subtitle tracks, picture-in-picture
 - Built for very large catalogs: streamed parsing, on-device catalog cache, precomputed search index and lists,
   guides asked only for the rows on screen
 
@@ -68,7 +68,7 @@ No account, no ads, no analytics, no tracking: see the [privacy policy](PRIVACY.
 
 - **Provider accounts** are kept on the device sealed by the Android Keystore. Xtream puts the username and password in every
   stream address (the protocol leaves no choice), so they travel with the stream to the provider and, when casting, to the
-  Chromecast. Errors shown on screen have the username, password and MAC address masked.
+  Chromecast or DLNA TV. Errors shown on screen have the username, password and MAC address masked.
 - **Sync** goes to the app's hidden Drive folder, which only this app can read. An optional passphrase (Settings › Sync)
   seals the file with AES-GCM (PBKDF2-SHA256 key, 210,000 iterations): enter the same one on each device; it is kept sealed
   by the Keystore and never synced. Without it, the file holds the provider passwords as they are.

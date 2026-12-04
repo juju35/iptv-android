@@ -160,4 +160,6 @@
     <string name="search_everything">Sender, Filme und Serien</string>
     <string name="see_all">Alle anzeigen</string>
     <string name="stream_ended">Der Sender sendet nicht mehr</string>
+    <string name="tvmaze_credit">Besetzung und Episodendetails können von TVmaze (CC BY-SA 4.0) und aus dem iTunes Store stammen.</string>
+    <string name="vlc_credit">Die Wiedergabe mancher Formate nutzt libVLC von VideoLAN (LGPL 2.1).</string>
 </resources>

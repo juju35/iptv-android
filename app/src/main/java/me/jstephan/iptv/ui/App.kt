@@ -404,6 +404,7 @@ private fun Screen(model: AppViewModel, scope: CoroutineScope) {
                     onOpen = model::open,
                     onDismiss = dismiss,
                     onSearch = { model.tab = Tab.SEARCH },
+                    onTab = { model.tab = it },
                 )
                 model.tab == Tab.MOVIES || model.tab == Tab.SERIES -> BrowseScreen(
                     state.index[if (model.tab == Tab.MOVIES) MediaKind.MOVIE else MediaKind.SERIES],

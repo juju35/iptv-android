@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -45,6 +46,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.jstephan.iptv.R
+import me.jstephan.iptv.Tab
 import me.jstephan.iptv.data.CatalogIndex
 import me.jstephan.iptv.data.PlaybackProgress
 import me.jstephan.iptv.model.MediaItem
@@ -72,13 +74,14 @@ fun HomeScreen(
     onOpen: (MediaItem) -> Unit,
     onDismiss: (PlaybackProgress) -> Unit,
     onSearch: () -> Unit,
+    onTab: (Tab) -> Unit,
 ) {
     val layout = LocalAppLayout.current
     val myListTitle = stringResource(R.string.my_list)
     val rows = remember(index, myListTitle) {
         buildList {
             val myList = index.myList.filter { it.kind != MediaKind.LIVE }
-            if (myList.isNotEmpty()) add(HomeRow("my-list", myListTitle, null, myList.take(ROW_SIZE), ranked = false) { myList })
+            if (myList.isNotEmpty()) add(HomeRow(MY_LIST_ROW, myListTitle, null, myList.take(ROW_SIZE), ranked = false) { myList })
             for (kind in listOf(MediaKind.MOVIE, MediaKind.SERIES)) {
                 val kindIndex = index[kind]
                 val topTitle = if (kind == MediaKind.MOVIE) R.string.top_movies else R.string.top_series
@@ -103,7 +106,11 @@ fun HomeScreen(
     }
     Column(Modifier.fillMaxSize()) {
         // Phones and tablets (TV: Search is in the rail, and nothing to Cast).
-        if (!layout.isTv) HomeSearch(onSearch)
+        if (!layout.isTv) {
+            HomeSearch(onSearch)
+            val hasMyList = rows.any { it.key == MY_LIST_ROW }
+            HomeChips(onTab, onMyList = { seeAll = MY_LIST_ROW }.takeIf { hasMyList })
+        }
         HomeRows(continueWatching, rows, onOpen, onDismiss, onSeeAll = { seeAll = it })
     }
 }
@@ -163,6 +170,30 @@ private fun HomeSearch(onSearch: () -> Unit) {
         }
     }
 }
+
+/**
+ * Under Home's search bar, Material 3's assist chips to the sections, then My list when it holds anything (TV: the sections are
+ * in its bar).
+ */
+@Composable
+private fun HomeChips(onTab: (Tab) -> Unit, onMyList: (() -> Unit)?) {
+    val layout = LocalAppLayout.current
+    LazyRow(
+        contentPadding = PaddingValues(start = layout.gutter, end = layout.gutter, top = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(homeChips, key = { it.first.name }) { (tab, label) ->
+            AssistChip(onClick = { onTab(tab) }, label = { Text(stringResource(label)) })
+        }
+        onMyList?.let { open ->
+            item(key = MY_LIST_ROW) { AssistChip(onClick = open, label = { Text(stringResource(R.string.my_list)) }) }
+        }
+    }
+}
+
+private val homeChips = listOf(Tab.MOVIES to R.string.tab_movies, Tab.SERIES to R.string.tab_series, Tab.LIVE to R.string.tab_live)
+
+private const val MY_LIST_ROW = "my-list"
 
 /** A Home row's whole list, as a grid of posters, with its title and Back. */
 @Composable

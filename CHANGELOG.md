@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.1
+
+### Fixes
+- Home matches its design on phones and tablets: under the search bar, chips open Movies, Series and Live TV, then My list when it holds anything.
+
 ## 1.5.0
 
 ### Changes

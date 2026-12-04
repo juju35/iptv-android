@@ -24,7 +24,7 @@ Taken from the demo mode by the Screenshots workflow (made-up catalogue, no real
 
 - Home with the Top 10 of films and series and the provider's lists; Movies and Series grids with the lists as chips
 - Live TV with each channel's programme on now; three panes on tablets in landscape and Android TV
-- Adaptive layout: bottom bar on phones, navigation rail on tablets and TV, full remote support
+- Adaptive Material 3 layout: bottom bar on phones, navigation rail on foldables, expanded rail on tablets, Google TV-style top bar on Android TV with full remote support; switch providers from the header or the rail
 - Android TV home screen: Continue watching (Watch Next) and a My list channel
 - Foldables: tabletop playback and book-posture Live TV
 - English, French, Spanish and German (per-app language on Android 13+)

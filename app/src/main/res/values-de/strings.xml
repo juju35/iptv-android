@@ -168,4 +168,8 @@
     <string name="about_source">Quellcode und Lizenzen</string>
     <string name="about_link">%1$s: %2$s</string>
     <string name="about_no_content">Zaptiva stellt keine Sender oder Inhalte bereit: Die App spielt das Abo ab, das du bei deinem Anbieter abschließt, der dafür verantwortlich ist.</string>
+    <string name="change_provider">Anbieter wechseln</string>
+    <string name="manage_providers">Anbieter verwalten</string>
+    <string name="close_search">Suche schließen</string>
+    <string name="paste">Einfügen</string>
 </resources>

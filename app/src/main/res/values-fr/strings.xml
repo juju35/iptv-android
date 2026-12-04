@@ -168,4 +168,8 @@
     <string name="about_source">Code source et licences</string>
     <string name="about_link">%1$s : %2$s</string>
     <string name="about_no_content">Zaptiva ne fournit aucune chaîne ni aucun contenu : l\'app lit l\'abonnement souscrit auprès de votre fournisseur, qui en est responsable.</string>
+    <string name="change_provider">Changer de fournisseur</string>
+    <string name="manage_providers">Gérer les fournisseurs</string>
+    <string name="close_search">Fermer la recherche</string>
+    <string name="paste">Coller</string>
 </resources>

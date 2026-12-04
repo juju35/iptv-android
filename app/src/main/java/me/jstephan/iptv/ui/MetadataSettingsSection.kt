@@ -52,6 +52,10 @@ fun MetadataSettingsSection(preferences: MetadataPreferences, onChange: (Metadat
         // TMDB asks for its logo and this notice wherever its data is used.
         Image(painterResource(R.drawable.tmdb_logo), contentDescription = "TMDB", modifier = Modifier.height(12.dp))
         Text(stringResource(R.string.tmdb_notice), style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
+        Image(painterResource(R.drawable.tvmaze_logo), contentDescription = "TVmaze", modifier = Modifier.height(16.dp))
+        Text(stringResource(R.string.tvmaze_credit), style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
+        Image(painterResource(R.drawable.vlc_cone), contentDescription = "VLC", modifier = Modifier.height(20.dp))
+        Text(stringResource(R.string.vlc_credit), style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
         Text(stringResource(R.string.metadata_cache), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MetadataCache.limitChoicesMb.forEach { limit ->

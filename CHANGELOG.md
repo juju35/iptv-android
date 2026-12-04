@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0
+
+### Added
+- Settings › Metadata: TVmaze's and VLC's logos with their credits (TVmaze, CC BY-SA 4.0; libVLC by VideoLAN, LGPL 2.1), below TMDB's, as in Settings › About on Apple.
+
 ## 1.2.0
 
 ### Added

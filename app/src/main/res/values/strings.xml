@@ -114,6 +114,8 @@
     <string name="metadata_title">Metadata</string>
     <string name="metadata_help">Missing episode titles and summaries come from TMDB, TVmaze and the iTunes Store. With a TMDB key (free on themoviedb.org), films and series also get their trailers, cast and credits, in the app\'s language.</string>
     <string name="tmdb_notice" translatable="false">This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
+    <string name="tvmaze_credit">Cast and episode details may come from TVmaze (CC BY-SA 4.0) and the iTunes Store.</string>
+    <string name="vlc_credit">Playback of some formats uses libVLC by VideoLAN (LGPL 2.1).</string>
     <string name="tmdb_key">TMDB API key or read access token</string>
     <string name="tmdb_check">Check</string>
     <string name="tmdb_checking">Checking…</string>

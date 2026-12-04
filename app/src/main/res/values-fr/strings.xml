@@ -160,4 +160,6 @@
     <string name="search_everything">Chaînes, films et séries</string>
     <string name="see_all">Tout voir</string>
     <string name="stream_ended">La chaîne a cessé d\'émettre</string>
+    <string name="tvmaze_credit">Le casting et les détails des épisodes peuvent venir de TVmaze (CC BY-SA 4.0) et de l\'iTunes Store.</string>
+    <string name="vlc_credit">La lecture de certains formats utilise libVLC de VideoLAN (LGPL 2.1).</string>
 </resources>

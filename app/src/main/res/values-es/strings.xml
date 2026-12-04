@@ -160,4 +160,6 @@
     <string name="search_everything">Canales, películas y series</string>
     <string name="see_all">Ver todo</string>
     <string name="stream_ended">El canal ha dejado de emitir</string>
+    <string name="tvmaze_credit">El reparto y los detalles de los episodios pueden venir de TVmaze (CC BY-SA 4.0) y de iTunes Store.</string>
+    <string name="vlc_credit">La reproducción de algunos formatos usa libVLC de VideoLAN (LGPL 2.1).</string>
 </resources>

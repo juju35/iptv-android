@@ -131,7 +131,10 @@ private fun HomeRows(
     }
 }
 
-/** Home's search field, opening Search (not in a phone's bottom bar), with the actions at its end. */
+/**
+ * Home's search bar, opening Search (not in the bottom bar or the rails): Material 3's pill on the backdrop, the app's logo at its
+ * start where no rail shows it, the provider's avatar at its end on phones, then the actions (Cast) after it.
+ */
 @Composable
 private fun HomeSearch(onSearch: () -> Unit) {
     val layout = LocalAppLayout.current
@@ -144,12 +147,18 @@ private fun HomeSearch(onSearch: () -> Unit) {
                 .clip(RoundedCornerShape(28.dp))
                 .background(Palette.Surface)
                 .clickable(role = Role.Button, onClick = onSearch)
-                .padding(horizontal = 16.dp),
+                .padding(start = 16.dp, end = if (layout.usesRail) 16.dp else 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(painterResource(R.drawable.ic_search), contentDescription = null, tint = Palette.TextDim)
-            Text(label, color = Palette.TextDim, maxLines = 1)
+            // The tablet's expanded rail already carries the logo: the magnifier instead.
+            if (layout.width == WidthClass.EXPANDED) {
+                Icon(painterResource(R.drawable.ic_search), contentDescription = null, tint = Palette.TextDim)
+            } else {
+                AppLogo(28.dp)
+            }
+            Text(label, color = Palette.TextDim, maxLines = 1, modifier = Modifier.weight(1f))
+            if (!layout.usesRail) ProviderAvatar()
         }
     }
 }

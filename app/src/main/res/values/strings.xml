@@ -173,4 +173,7 @@
     <string name="about_source">Source code and licenses</string>
     <string name="about_link">%1$s: %2$s</string>
     <string name="about_no_content">Zaptiva doesn\'t provide any channels or content: it plays the subscription you get from your provider, who is responsible for it.</string>
+    <string name="change_provider">Change provider</string>
+    <string name="manage_providers">Manage providers</string>
+    <string name="close_search">Close the search</string>
 </resources>

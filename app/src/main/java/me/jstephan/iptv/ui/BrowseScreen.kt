@@ -23,6 +23,7 @@ import me.jstephan.iptv.data.CategoryEntry
 import me.jstephan.iptv.data.KindIndex
 import me.jstephan.iptv.data.PlaybackProgress
 import me.jstephan.iptv.model.MediaItem
+import me.jstephan.iptv.model.MediaKind
 
 /**
  * Films or series: search, My list and the provider's lists as chips, Continue watching (that kind's, under "All" without a search, as on
@@ -42,13 +43,24 @@ fun BrowseScreen(
     // My list, this kind's part: a chip like on Live TV.
     val mine = remember(myList, index.kind) { myList.filter { it.kind == index.kind } }
     val results = rememberResults(index, categoryId, query, mine.takeIf { categoryId == MY_LIST })
+    // The search hides behind the header's magnifier, as Material 3's large top app bar does; a search typed stays open.
+    var searching by rememberSaveable(index.kind) { mutableStateOf(false) }
+    val movies = index.kind == MediaKind.MOVIE
     Column(Modifier.fillMaxSize()) {
-        SearchField(
-            query,
-            { query = it },
-            stringResource(R.string.search),
-            Modifier.padding(start = layout.gutter, end = layout.gutter, top = 12.dp),
+        SectionHeader(
+            icon = if (movies) R.drawable.ic_movies else R.drawable.ic_series,
+            title = stringResource(if (movies) R.string.tab_movies else R.string.tab_series),
+            modifier = Modifier.padding(start = layout.gutter, end = layout.gutter - 4.dp, top = 8.dp),
+            searching = searching || query.isNotEmpty(),
+            onSearch = {
+                val open = searching || query.isNotEmpty()
+                query = ""
+                searching = !open
+            },
         )
+        if (searching || query.isNotEmpty()) {
+            SectionSearch(query, { query = it }, stringResource(R.string.search))
+        }
         CategoryChips(index.categories, categoryId, withMyList = mine.isNotEmpty(), onSelect = { categoryId = it })
         if (results.isEmpty() && query.isNotBlank()) {
             Centered { Text(stringResource(R.string.no_results), color = Palette.TextDim) }

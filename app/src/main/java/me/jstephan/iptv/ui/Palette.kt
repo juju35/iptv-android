@@ -16,6 +16,9 @@ object Palette {
     val AccentSoft = Color(0xFFC4B5FD)
     val Text = Color(0xFFF4F2FF)
     val TextDim = Color(0xFFA9A3C7)
+
+    /** Live TV's "on air" red: the clock beside its title. */
+    val Live = Color(0xFFFF6B5E)
 }
 
 private val colors = darkColorScheme(

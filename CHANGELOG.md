@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.5.0
+
+### Changes
+- New Material 3 headers, from the Zaptiva design for Android:
+  - **Phones**: Home opens on a pill search bar with the app's logo at its start and the provider's avatar at its end (Cast after it). Movies, Series, Live TV and Settings get a large title with their icon, Cast, a magnifier that opens the search under it (the keyboard comes up at once; a search typed stays open), and the provider's avatar.
+  - **Foldables and tablets in portrait**: the rail starts with the provider as a floating button (as on iPhone Duo, above the tabs), then the five sections from the top.
+  - **Tablets in landscape**: an expanded rail with the logo and name, the provider as an extended button, then the sections with their labels.
+  - **Android TV**: Google TV's bar along the top replaces the rail: logo, Search and the sections on the left, Settings and the provider on the right. The focus is a white pill, the section on screen is in bold with a line under it.
+  - Live TV shows the time beside its title, in red.
+- The provider's avatar (or the rail's button) lists the providers to switch to, then Manage providers (Settings).
+- Search leaves the rails: it opens from Home's search bar and each section's magnifier, as on phones (TV keeps it in its bar).
+
 ## 1.4.1
 
 ### Fixes

@@ -65,7 +65,7 @@ import java.text.DateFormat
 import java.util.Date
 
 /**
- * Live TV. Phones: search, lists as chips and the channels. Tablets in landscape and Android TV: three panes, the lists, the
+ * Live TV, under its header (title, clock, search). Phones: lists as chips and the channels. Tablets in landscape and Android TV: three panes, the lists, the
  * channels and the selected channel with its guide. Each row asks its channel's guide only while it is on screen.
  */
 @Composable
@@ -84,31 +84,54 @@ fun LiveScreen(model: AppViewModel, index: KindIndex, myList: List<MediaItem>) {
     }
     if (!layout.isWide) {
         Column(Modifier.fillMaxSize()) {
-            SearchAndChips(index, myList, query, { query = it }, categoryId) { categoryId = it }
+            SearchAndChips(index, myList, query, { query = it }, categoryId, clock) { categoryId = it }
             ChannelList(channels, epg, clock, selectedId = null, onLongClick = toggle) { model.play(it, channels) }
         }
         return
     }
+    var searching by rememberSaveable { mutableStateOf(false) }
+    val open = searching || query.isNotEmpty()
+    Column(Modifier.fillMaxSize()) {
+        LiveHeader(clock, open) {
+            query = ""
+            searching = !open
+        }
+        WideLive(model, index, myList, channels, categoryId, { categoryId = it }, query, { query = it }, open, clock)
+    }
+}
+
+/** Tablets in landscape and TV: the lists, the channels (with the search when open) and the selected channel. */
+@Composable
+private fun WideLive(
+    model: AppViewModel,
+    index: KindIndex,
+    myList: List<MediaItem>,
+    channels: List<MediaItem>,
+    categoryId: String?,
+    onCategory: (String?) -> Unit,
+    query: String,
+    onQuery: (String) -> Unit,
+    searching: Boolean,
+    clock: Long,
+) {
+    val layout = LocalAppLayout.current
+    val epg = model.guide
+    val toggle = { channel: MediaItem -> model.settings.updateOrganize { it.toggledInMyList(channel.id) } }
     var selected by remember(channels) { mutableStateOf(channels.firstOrNull()) }
     Row(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.width(240.dp).fillMaxHeight(), contentPadding = PaddingValues(vertical = 16.dp, horizontal = 8.dp)) {
-            item(key = "all") { ListEntry(stringResource(R.string.all), index.items.size, categoryId == null) { categoryId = null } }
+            item(key = "all") { ListEntry(stringResource(R.string.all), index.items.size, categoryId == null) { onCategory(null) } }
             if (myList.isNotEmpty()) {
                 item(key = MY_LIST) {
-                    ListEntry(stringResource(R.string.my_list), myList.size, categoryId == MY_LIST) { categoryId = MY_LIST }
+                    ListEntry(stringResource(R.string.my_list), myList.size, categoryId == MY_LIST) { onCategory(MY_LIST) }
                 }
             }
             items(index.categories, key = { it.category.id }) { entry ->
-                ListEntry(entry.category.name, entry.count, categoryId == entry.category.id) { categoryId = entry.category.id }
+                ListEntry(entry.category.name, entry.count, categoryId == entry.category.id) { onCategory(entry.category.id) }
             }
         }
         Column(Modifier.weight(1f)) {
-            SearchField(
-                query,
-                { query = it },
-                stringResource(R.string.search_channels),
-                Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp),
-            )
+            if (searching) SectionSearch(query, onQuery, stringResource(R.string.search_channels))
             // TV, as on Apple TV: the focus selects once it rests a moment (its programme, its guide and TMDB are only asked
             // for then, not for every channel passed), and a click plays.
             var focused by remember(channels) { mutableStateOf<MediaItem?>(null) }
@@ -145,7 +168,7 @@ private fun BookLive(model: AppViewModel, index: KindIndex, myList: List<MediaIt
     var left by remember { mutableIntStateOf(0) }
     Row(Modifier.fillMaxSize().onGloballyPositioned { left = it.positionInWindow().x.toInt() }) {
         Column(Modifier.width(with(density) { (fold.startPx - left).coerceAtLeast(0).toDp() }).fillMaxHeight()) {
-            SearchAndChips(index, myList, query, { query = it }, categoryId) { categoryId = it }
+            SearchAndChips(index, myList, query, { query = it }, categoryId, clock) { categoryId = it }
             ChannelList(channels, model.guide, clock, selected?.id, onLongClick = toggle) { channel ->
                 if (selected?.id == channel.id) model.play(channel, channels) else selected = channel
             }
@@ -157,7 +180,7 @@ private fun BookLive(model: AppViewModel, index: KindIndex, myList: List<MediaIt
     }
 }
 
-/** The search field and the lists as chips, above the channels. */
+/** Live TV's header (with its clock and the search's magnifier), the search when open and the lists as chips, above the channels. */
 @Composable
 private fun SearchAndChips(
     index: KindIndex,
@@ -165,16 +188,31 @@ private fun SearchAndChips(
     query: String,
     onQuery: (String) -> Unit,
     categoryId: String?,
+    clock: Long,
     onCategory: (String?) -> Unit,
 ) {
-    val layout = LocalAppLayout.current
-    SearchField(
-        query,
-        onQuery,
-        stringResource(R.string.search_channels),
-        Modifier.padding(start = layout.gutter, end = layout.gutter, top = 12.dp),
-    )
+    var searching by rememberSaveable { mutableStateOf(false) }
+    val open = searching || query.isNotEmpty()
+    LiveHeader(clock, open) {
+        onQuery("")
+        searching = !open
+    }
+    if (open) SectionSearch(query, onQuery, stringResource(R.string.search_channels))
     CategoryChips(index.categories, categoryId, withMyList = myList.isNotEmpty(), onSelect = onCategory)
+}
+
+/** Live TV's title with the time beside it, as a channel's "live" mark. */
+@Composable
+private fun LiveHeader(clock: Long, searching: Boolean, onSearch: () -> Unit) {
+    val layout = LocalAppLayout.current
+    SectionHeader(
+        icon = R.drawable.ic_live,
+        title = stringResource(R.string.tab_live),
+        modifier = Modifier.padding(start = layout.gutter, end = layout.gutter - 4.dp, top = 8.dp),
+        searching = searching,
+        onSearch = onSearch,
+        badge = { LiveClock(clock) },
+    )
 }
 
 @Composable

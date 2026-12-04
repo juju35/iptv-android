@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -20,6 +21,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
@@ -57,6 +60,23 @@ fun ActionsRow(
 @Composable
 fun SearchField(query: String, onQuery: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
     ActionsRow(modifier) { Field(query, onQuery, placeholder, Modifier.fillMaxWidth()) }
+}
+
+/**
+ * A section's search, opened from its header's magnifier: the field alone under the header (the actions are in the header), the
+ * keyboard up at once when it opens empty.
+ */
+@Composable
+fun SectionSearch(query: String, onQuery: (String) -> Unit, placeholder: String) {
+    val layout = LocalAppLayout.current
+    val requester = remember { FocusRequester() }
+    Field(
+        query,
+        onQuery,
+        placeholder,
+        Modifier.fillMaxWidth().padding(start = layout.gutter, end = layout.gutter, top = 4.dp).focusRequester(requester),
+    )
+    LaunchedEffect(Unit) { if (query.isEmpty()) requester.requestFocus() }
 }
 
 @Composable

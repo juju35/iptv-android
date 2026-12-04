@@ -105,10 +105,14 @@ fun SettingsScreen(model: AppViewModel) {
         AccountStore.refresh(providers.filter { it.kind != ProviderKind.DEMO }) { provider -> model.client.takeIf { provider == selected } }
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(layout.gutter), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item { SectionHeader(R.drawable.ic_settings, stringResource(R.string.tab_settings)) }
         item {
-            ActionsRow {
-                Text(stringResource(R.string.providers), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            }
+            Text(
+                stringResource(R.string.providers),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 8.dp),
+            )
         }
         items(providers, key = { it.id }) { provider ->
             ProviderRow(
@@ -182,7 +186,7 @@ private fun ProviderRow(provider: Provider, isSelected: Boolean, account: Accoun
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.size(40.dp).background(Palette.Accent, RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
-            Text(initials(provider.name), fontWeight = FontWeight.Bold)
+            Text(providerInitials(provider.name), fontWeight = FontWeight.Bold)
         }
         Column(Modifier.weight(1f)) {
             Text(provider.name, style = MaterialTheme.typography.titleMedium)
@@ -203,9 +207,6 @@ private fun ProviderRow(provider: Provider, isSelected: Boolean, account: Accoun
         TextButton(onClick = onEdit) { Text(stringResource(R.string.edit)) }
     }
 }
-
-private fun initials(name: String): String =
-    name.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }.ifEmpty { "?" }
 
 @Composable
 private fun ProviderForm(

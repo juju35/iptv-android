@@ -25,6 +25,7 @@ object Dlna {
     const val SSDP_PORT = 1900
     private const val RENDERER = "urn:schemas-upnp-org:device:MediaRenderer:1"
     private const val AV_TRANSPORT = "urn:schemas-upnp-org:service:AVTransport:1"
+    private const val BYTE_ORDER_MARK = '\uFEFF'
 
     /** Renderers wait up to [maxWaitSeconds] before answering, so that a network full of them doesn't answer at once. */
     fun searchMessage(maxWaitSeconds: Int = 2): String =
@@ -173,7 +174,8 @@ object Dlna {
             runCatching { setFeature("http://xml.org/sax/features/external-general-entities", false) }
         }
         // Quietly: a broken description is just not a renderer.
-        factory.newDocumentBuilder().apply { setErrorHandler(QuietErrors) }.parse(InputSource(StringReader(xml.trimStart('﻿', ' ', '\r', '\n', '\t'))))
+        val text = xml.trimStart(BYTE_ORDER_MARK, ' ', '\r', '\n', '\t')
+        factory.newDocumentBuilder().apply { setErrorHandler(QuietErrors) }.parse(InputSource(StringReader(text)))
     }.getOrNull()
 
     private fun escape(text: String): String = buildString(text.length) {

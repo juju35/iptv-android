@@ -12,6 +12,10 @@
     <uses-feature
         android:name="android.software.leanback"
         android:required="false" />
+    <!-- The multicast lock (DLNA) must not keep the app from Ethernet-only TVs. -->
+    <uses-feature
+        android:name="android.hardware.wifi"
+        android:required="false" />
 
     <!-- Most IPTV panels are plain HTTP. Backups are off: providers hold passwords. -->
     <application

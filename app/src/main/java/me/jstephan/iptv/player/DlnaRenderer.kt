@@ -22,13 +22,15 @@ import java.util.concurrent.TimeUnit
 class DlnaRenderer(val device: DlnaDevice) {
     /** Sends [url] to the TV and plays it, from [startMillis] once it plays (a seek before that is often refused). */
     suspend fun open(url: String, title: String, isLive: Boolean, artworkUrl: String?, startMillis: Long) {
+        // By the address asked for: the redirected one often has no extension.
         val mimeType = Dlna.mimeType(url, isLive)
+        val address = finalAddress(url)
         // A TV still playing something may refuse a new address until it stops.
         runCatching { stop() }
         call(
             "SetAVTransportURI",
-            "CurrentURI" to url,
-            "CurrentURIMetaData" to Dlna.metadata(title, url, mimeType, isLive, artworkUrl),
+            "CurrentURI" to address,
+            "CurrentURIMetaData" to Dlna.metadata(title, address, mimeType, isLive, artworkUrl),
         )
         play()
         if (isLive || startMillis <= 0) return
@@ -89,6 +91,21 @@ class DlnaRenderer(val device: DlnaDevice) {
             .connectTimeout(4, TimeUnit.SECONDS)
             .readTimeout(8, TimeUnit.SECONDS)
             .build()
+
+        /** For the stream's first request: the panel's own client, its redirects followed. */
+        private val streamClient = Http.client.newBuilder()
+            .connectTimeout(8, TimeUnit.SECONDS)
+            .readTimeout(8, TimeUnit.SECONDS)
+            .build()
+
+        /**
+         * Panels answer a stream's address with a redirect to the server that serves it (a token in it), and many TVs don't
+         * follow redirects: the TV is given the address at the end of them. The stream itself isn't read.
+         */
+        private suspend fun finalAddress(url: String): String = runCatching {
+            val request = Request.Builder().url(url).header("User-Agent", Http.USER_AGENT).build()
+            Http.execute(request, streamClient) { response -> response.request.url.toString() }
+        }.getOrDefault(url)
 
         /** The renderer whose description is at [location]; null when it isn't one or doesn't answer. */
         suspend fun describe(location: String): DlnaDevice? = runCatching {

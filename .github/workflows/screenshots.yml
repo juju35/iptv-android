@@ -136,17 +136,35 @@ jobs:
         with:
           app-id: ${{ secrets.APP_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
+      # A pull request merged before the emulators finished has lost its branch: nothing left to commit onto.
+      - name: Pull request still open
+        id: open
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if [ "$EVENT" = pull_request ] && [ "$(gh api "repos/$REPO/pulls/$NUMBER" --jq .state)" != open ]; then
+            echo "::notice::The pull request is already closed: screenshots not committed"
+            echo "open=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "open=true" >> "$GITHUB_OUTPUT"
+          fi
       # The pull request's branch itself (not the merge commit), so the screenshots can be committed onto it.
       - uses: actions/checkout@v5
+        if: steps.open.outputs.open == 'true'
         with:
           ref: ${{ github.head_ref || github.ref }}
           token: ${{ steps.token.outputs.token }}
       - uses: actions/download-artifact@v5
+        if: steps.open.outputs.open == 'true'
         with:
           pattern: screenshots-*
           path: artifacts
           merge-multiple: true
       - name: Commit
+        if: steps.open.outputs.open == 'true'
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}
           BRANCH: ${{ github.head_ref || github.ref_name }}
@@ -181,6 +199,11 @@ jobs:
                 --body "Screenshots taken again from the demo mode by the Screenshots workflow."
             fi
           else
+            # Merged during the run: pushing would bring its deleted branch back.
+            if [ "$(gh pr view "$BRANCH" --json state --jq .state)" != OPEN ]; then
+              echo "::notice::The pull request was closed during the run: screenshots not committed"
+              exit 0
+            fi
             git pull -q --rebase origin "$BRANCH"
             git push -q origin "HEAD:$BRANCH"
           fi

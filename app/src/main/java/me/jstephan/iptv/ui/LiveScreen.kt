@@ -65,8 +65,9 @@ import java.text.DateFormat
 import java.util.Date
 
 /**
- * Live TV, under its header (title, clock, search). Phones: lists as chips and the channels. Tablets in landscape and Android TV: three panes, the lists, the
- * channels and the selected channel with its guide. Each row asks its channel's guide only while it is on screen.
+ * Live TV, under its header (title, clock, search). Phones: lists as chips and the channels. Tablets in landscape and Android
+ * TV: three panes, the lists, the channels and the selected channel with its guide. Each row asks its channel's guide only
+ * while it is on screen.
  */
 @Composable
 fun LiveScreen(model: AppViewModel, index: KindIndex, myList: List<MediaItem>) {

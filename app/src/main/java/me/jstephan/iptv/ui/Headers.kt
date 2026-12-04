@@ -25,12 +25,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,22 +44,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.jstephan.iptv.R
-import me.jstephan.iptv.model.Provider
-
-/** The providers to switch between from the headers and the rail, and where to manage them (Settings). */
-@Immutable
-class ProviderMenu(
-    val providers: List<Provider>,
-    val selected: Provider?,
-    val onSelect: (String) -> Unit,
-    val onManage: () -> Unit,
-)
-
-val LocalProviderMenu = staticCompositionLocalOf<ProviderMenu?> { null }
-
-/** A provider's initials, for its avatar: "My IPTV" -> "MI". */
-fun providerInitials(name: String): String =
-    name.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }.ifEmpty { "?" }
 
 /** The app's icon (background and foreground of the adaptive icon) as a rounded tile: Home's search bar, the rail, TV's bar. */
 @Composable

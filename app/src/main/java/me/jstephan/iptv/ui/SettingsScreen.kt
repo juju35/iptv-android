@@ -158,6 +158,7 @@ fun SettingsScreen(model: AppViewModel) {
                 }
             }
         }
+        item { AboutSettingsSection(Modifier.padding(top = 24.dp)) }
     }
 }
 

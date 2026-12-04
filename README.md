@@ -60,6 +60,10 @@ Sync uses Google's Authorization API with the `drive.appdata` scope, which needs
 
 `keytool -list -v -keystore release.jks -alias <alias>` prints a keystore's SHA-1. No client ID goes in the app.
 
+## Privacy
+
+No account, no ads, no analytics, no tracking: see the [privacy policy](PRIVACY.md).
+
 ## Security
 
 - **Provider accounts** are kept on the device sealed by the Android Keystore. Xtream puts the username and password in every

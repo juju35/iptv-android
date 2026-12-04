@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0
+
+### Added
+- Settings › About, as on Apple: version, privacy policy ([PRIVACY.md](PRIVACY.md)), source code and licenses, the reminder that the app provides no content, and the credits with their logos (TMDB's logo and notice, TVmaze, libVLC by VideoLAN). On TV the links show their address and the section can take focus, so the remote scrolls down to it.
+
+### Changes
+- The TMDB, TVmaze and VLC logos and credits move from Settings › Metadata to Settings › About.
+
 ## 1.3.0
 
 ### Added

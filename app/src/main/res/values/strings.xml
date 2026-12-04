@@ -167,4 +167,10 @@
     <string name="search_everything">Channels, movies and series</string>
     <string name="see_all">See all</string>
     <string name="stream_ended">The channel stopped broadcasting</string>
+    <string name="about_title">About</string>
+    <string name="about_version">Version %1$s (%2$d)</string>
+    <string name="about_privacy">Privacy policy</string>
+    <string name="about_source">Source code and licenses</string>
+    <string name="about_link">%1$s: %2$s</string>
+    <string name="about_no_content">Zaptiva doesn\'t provide any channels or content: it plays the subscription you get from your provider, who is responsible for it.</string>
 </resources>

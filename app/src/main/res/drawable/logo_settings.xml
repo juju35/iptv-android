@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A section's logo, as in the Apple app: its constellation on the app icon's night sky (headers only: too fine for the bars). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <path android:pathData="M58,0 H198 A58,58 0 0 1 256,58 V198 A58,58 0 0 1 198,256 H58 A58,58 0 0 1 0,198 V58 A58,58 0 0 1 58,0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="256" android:endY="256">
+                <item android:offset="0" android:color="#FF7A4FE8" />
+                <item android:offset="1" android:color="#FF3A1F96" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M62,22 H194 A40,40 0 0 1 234,62 V194 A40,40 0 0 1 194,234 H62 A40,40 0 0 1 22,194 V62 A40,40 0 0 1 62,22 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="128" android:centerY="111" android:gradientRadius="117">
+                <item android:offset="0" android:color="#FF2A1A6E" />
+                <item android:offset="1" android:color="#FF140D3A" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#B35B3BC4" android:pathData="M22,206 C70,190 120,196 160,200 C190,203 214,196 234,192 L234,194 Q234,234 194,234 L62,234 Q22,234 22,194 Z" />
+    <path android:strokeColor="#E6FFFFFF" android:strokeWidth="9" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M66,90 L190,90" />
+    <path android:strokeColor="#E6FFFFFF" android:strokeWidth="9" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M66,128 L190,128" />
+    <path android:strokeColor="#E6FFFFFF" android:strokeWidth="9" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M66,166 L190,166" />
+    <path android:fillColor="#2EFFFFFF" android:pathData="M56,90 A10,10 0 1 0 76,90 A10,10 0 1 0 56,90 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M61,90 A5,5 0 1 0 71,90 A5,5 0 1 0 61,90 Z" />
+    <path android:fillColor="#2EFFFFFF" android:pathData="M180,90 A10,10 0 1 0 200,90 A10,10 0 1 0 180,90 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M185,90 A5,5 0 1 0 195,90 A5,5 0 1 0 185,90 Z" />
+    <path android:fillColor="#2EFFFFFF" android:pathData="M130,90 A20,20 0 1 0 170,90 A20,20 0 1 0 130,90 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M140,90 A10,10 0 1 0 160,90 A10,10 0 1 0 140,90 Z" />
+    <path android:fillColor="#2EFFFFFF" android:pathData="M56,128 A10,10 0 1 0 76,128 A10,10 0 1 0 56,128 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M61,128 A5,5 0 1 0 71,128 A5,5 0 1 0 61,128 Z" />
+    <path android:fillColor="#2EFFFFFF" android:pathData="M180,128 A10,10 0 1 0 200,128 A10,10 0 1 0 180,128 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M185,128 A5,5 0 1 0 195,128 A5,5 0 1 0 185,128 Z" />
+    <path android:fillColor="#2EFFFFFF" android:pathData="M80,128 A20,20 0 1 0 120,128 A20,20 0 1 0 80,128 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M90,128 A10,10 0 1 0 110,128 A10,10 0 1 0 90,128 Z" />
+    <path android:fillColor="#2EFFFFFF" android:pathData="M56,166 A10,10 0 1 0 76,166 A10,10 0 1 0 56,166 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M61,166 A5,5 0 1 0 71,166 A5,5 0 1 0 61,166 Z" />
+    <path android:fillColor="#2EFFFFFF" android:pathData="M180,166 A10,10 0 1 0 200,166 A10,10 0 1 0 180,166 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M185,166 A5,5 0 1 0 195,166 A5,5 0 1 0 185,166 Z" />
+    <path android:fillColor="#2EFFFFFF" android:pathData="M146,166 A20,20 0 1 0 186,166 A20,20 0 1 0 146,166 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M156,166 A10,10 0 1 0 176,166 A10,10 0 1 0 156,166 Z" />
+</vector>

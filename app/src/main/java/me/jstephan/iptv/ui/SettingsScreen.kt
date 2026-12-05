@@ -117,7 +117,7 @@ fun SettingsScreen(model: AppViewModel) {
         AccountStore.refresh(providers.filter { it.kind != ProviderKind.DEMO }) { provider -> model.client.takeIf { provider == selected } }
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(layout.gutter), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { SectionHeader(R.drawable.ic_settings, stringResource(R.string.tab_settings)) }
+        item { SectionHeader(R.drawable.logo_settings, stringResource(R.string.tab_settings)) }
         item {
             Text(
                 stringResource(R.string.providers),

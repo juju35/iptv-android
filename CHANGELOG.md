@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.0
+
+### Changes
+- Headers in the style of the Apple app: the night sky of the app's icon (its stars, constellation and hills) behind the top of Home and the sections, on phones, foldables, tablets and TV, fading out before the rows. The moon is left out: it would sit under Cast and the provider's avatar.
+- Movies, Series, Live TV and Settings show their constellation logo beside their title, drawn with thicker lines than on Apple to stay legible; the bars keep Material's icons.
+
 ## 1.5.2
 
 ### Fixes

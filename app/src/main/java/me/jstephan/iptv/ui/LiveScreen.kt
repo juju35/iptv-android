@@ -207,7 +207,7 @@ private fun SearchAndChips(
 private fun LiveHeader(clock: Long, searching: Boolean, onSearch: () -> Unit) {
     val layout = LocalAppLayout.current
     SectionHeader(
-        icon = R.drawable.ic_live,
+        icon = R.drawable.logo_live,
         title = stringResource(R.string.tab_live),
         modifier = Modifier.padding(start = layout.gutter, end = layout.gutter - 4.dp, top = 8.dp),
         searching = searching,

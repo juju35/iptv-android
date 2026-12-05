@@ -118,6 +118,8 @@ private fun Screens(model: AppViewModel, layout: AppLayout) {
     val menu = remember(providers, selected, model) {
         ProviderMenu(providers, selected, onSelect = model::selectProvider, onManage = { model.tab = Tab.SETTINGS })
     }
+    // The night sky behind the headers (and TV's bar, the rails); a film's or series' page has its own art.
+    if (model.details.isEmpty()) HeaderBackdrop()
     CompositionLocalProvider(LocalProviderMenu provides menu) {
         when {
             // Google TV's bar along the top: the sections, then Settings and the provider on the right.

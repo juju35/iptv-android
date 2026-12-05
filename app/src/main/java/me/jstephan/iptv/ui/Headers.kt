@@ -34,8 +34,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -66,8 +70,9 @@ fun SectionIcon(@DrawableRes logo: Int, size: Dp = 36.dp) {
 }
 
 /**
- * The night sky of the app's icon behind the top of Home and the sections, as in the Apple app: its constellation and moon on
- * the right, fading into the background before the rows start.
+ * The night sky of the app's icon behind the top of Home and the sections, as in the Apple app: its constellation on the right,
+ * fading out before the rows start (into whatever lies under it, so no edge shows). No moon: it would sit under Cast and the
+ * provider's avatar.
  */
 @Composable
 fun HeaderBackdrop(modifier: Modifier = Modifier) {
@@ -77,22 +82,27 @@ fun HeaderBackdrop(modifier: Modifier = Modifier) {
         layout.width == WidthClass.COMPACT -> 300.dp
         else -> 340.dp
     }
-    Box(modifier.fillMaxWidth().height(height)) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(height)
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                // Dims the sky under the titles, then fades it out towards the rows.
+                drawRect(Palette.Background.copy(alpha = 0.35f))
+                drawRect(
+                    Brush.verticalGradient(0f to Color.Black, 0.5f to Color.Black, 1f to Color.Transparent),
+                    blendMode = BlendMode.DstIn,
+                )
+            },
+    ) {
         Image(
             painterResource(R.drawable.header_backdrop),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             alignment = BiasAlignment(horizontalBias = 0.5f, verticalBias = -0.5f),
             modifier = Modifier.fillMaxSize(),
-        )
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.verticalGradient(
-                    0f to Palette.Background.copy(alpha = 0.15f),
-                    0.45f to Palette.Background.copy(alpha = 0.6f),
-                    0.85f to Palette.Background,
-                ),
-            ),
         )
     }
 }

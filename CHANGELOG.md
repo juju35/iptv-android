@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.1
+
+### Fixes
+- Home: no more Movies, Series and Live TV chips under the search bar, which repeated the bottom bar and the rails (My list stays a row of its own).
+
 ## 1.6.0
 
 ### Changes

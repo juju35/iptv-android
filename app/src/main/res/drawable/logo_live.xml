@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A section's logo, as in the Apple app: its constellation on the app icon's night sky (headers only: too fine for the bars). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <path android:pathData="M58,0 H198 A58,58 0 0 1 256,58 V198 A58,58 0 0 1 198,256 H58 A58,58 0 0 1 0,198 V58 A58,58 0 0 1 58,0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="256" android:endY="256">
+                <item android:offset="0" android:color="#FF7A4FE8" />
+                <item android:offset="1" android:color="#FF3A1F96" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M62,22 H194 A40,40 0 0 1 234,62 V194 A40,40 0 0 1 194,234 H62 A40,40 0 0 1 22,194 V62 A40,40 0 0 1 62,22 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="128" android:centerY="111" android:gradientRadius="117">
+                <item android:offset="0" android:color="#FF2A1A6E" />
+                <item android:offset="1" android:color="#FF140D3A" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#B35B3BC4" android:pathData="M22,206 C70,190 120,196 160,200 C190,203 214,196 234,192 L234,194 Q234,234 194,234 L62,234 Q22,234 22,194 Z" />
+    <path android:strokeColor="#E6FFFFFF" android:strokeWidth="9" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M128,112 L100,182 M128,112 L156,182 M108,160 L148,160" />
+    <path android:strokeColor="#E6FFFFFF" android:strokeWidth="9" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M96,74 A44,44 0 0,0 96,138" />
+    <path android:strokeColor="#E6FFFFFF" android:strokeWidth="9" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M160,74 A44,44 0 0,1 160,138" />
+    <path android:strokeColor="#E6FFFFFF" android:strokeWidth="9" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M76,56 A70,70 0 0,0 76,156" />
+    <path android:strokeColor="#E6FFFFFF" android:strokeWidth="9" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M180,56 A70,70 0 0,1 180,156" />
+    <path android:fillColor="#2EFFFFFF" android:pathData="M110,106 A18,18 0 1 0 146,106 A18,18 0 1 0 110,106 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M119,106 A9,9 0 1 0 137,106 A9,9 0 1 0 119,106 Z" />
+    <path android:fillColor="#2EFFFFFF" android:pathData="M86,182 A14,14 0 1 0 114,182 A14,14 0 1 0 86,182 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M93,182 A7,7 0 1 0 107,182 A7,7 0 1 0 93,182 Z" />
+    <path android:fillColor="#2EFFFFFF" android:pathData="M142,182 A14,14 0 1 0 170,182 A14,14 0 1 0 142,182 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M149,182 A7,7 0 1 0 163,182 A7,7 0 1 0 149,182 Z" />
+    <path android:fillColor="#2EFFFFFF" android:pathData="M86,74 A10,10 0 1 0 106,74 A10,10 0 1 0 86,74 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M91,74 A5,5 0 1 0 101,74 A5,5 0 1 0 91,74 Z" />
+    <path android:fillColor="#2EFFFFFF" android:pathData="M86,138 A10,10 0 1 0 106,138 A10,10 0 1 0 86,138 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M91,138 A5,5 0 1 0 101,138 A5,5 0 1 0 91,138 Z" />
+    <path android:fillColor="#2EFFFFFF" android:pathData="M150,74 A10,10 0 1 0 170,74 A10,10 0 1 0 150,74 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M155,74 A5,5 0 1 0 165,74 A5,5 0 1 0 155,74 Z" />
+    <path android:fillColor="#2EFFFFFF" android:pathData="M150,138 A10,10 0 1 0 170,138 A10,10 0 1 0 150,138 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M155,138 A5,5 0 1 0 165,138 A5,5 0 1 0 155,138 Z" />
+</vector>

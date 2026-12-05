@@ -48,7 +48,7 @@ fun BrowseScreen(
     val movies = index.kind == MediaKind.MOVIE
     Column(Modifier.fillMaxSize()) {
         SectionHeader(
-            icon = if (movies) R.drawable.ic_movies else R.drawable.ic_series,
+            icon = if (movies) R.drawable.logo_movies else R.drawable.logo_series,
             title = stringResource(if (movies) R.string.tab_movies else R.string.tab_series),
             modifier = Modifier.padding(start = layout.gutter, end = layout.gutter - 4.dp, top = 8.dp),
             searching = searching || query.isNotEmpty(),

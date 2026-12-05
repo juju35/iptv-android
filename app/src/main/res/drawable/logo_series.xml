@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A section's logo, as in the Apple app: its constellation on the app icon's night sky (headers only: too fine for the bars). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <path android:pathData="M58,0 H198 A58,58 0 0 1 256,58 V198 A58,58 0 0 1 198,256 H58 A58,58 0 0 1 0,198 V58 A58,58 0 0 1 58,0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="256" android:endY="256">
+                <item android:offset="0" android:color="#FF7A4FE8" />
+                <item android:offset="1" android:color="#FF3A1F96" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M62,22 H194 A40,40 0 0 1 234,62 V194 A40,40 0 0 1 194,234 H62 A40,40 0 0 1 22,194 V62 A40,40 0 0 1 62,22 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="128" android:centerY="111" android:gradientRadius="117">
+                <item android:offset="0" android:color="#FF2A1A6E" />
+                <item android:offset="1" android:color="#FF140D3A" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#B35B3BC4" android:pathData="M22,206 C70,190 120,196 160,200 C190,203 214,196 234,192 L234,194 Q234,234 194,234 L62,234 Q22,234 22,194 Z" />
+    <path android:strokeColor="#E6FFFFFF" android:strokeWidth="9" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M92,70 L194,70 L194,138" />
+    <path android:strokeColor="#E6FFFFFF" android:strokeWidth="9" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M62,98 L164,98 L164,170 L62,170 Z" />
+    <path android:strokeColor="#E6FFFFFF" android:strokeWidth="9" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M100,118 L100,150 L128,134 Z" />
+    <path android:fillColor="#2EFFFFFF" android:pathData="M78,70 A14,14 0 1 0 106,70 A14,14 0 1 0 78,70 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M85,70 A7,7 0 1 0 99,70 A7,7 0 1 0 85,70 Z" />
+    <path android:fillColor="#2EFFFFFF" android:pathData="M180,70 A14,14 0 1 0 208,70 A14,14 0 1 0 180,70 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M187,70 A7,7 0 1 0 201,70 A7,7 0 1 0 187,70 Z" />
+    <path android:fillColor="#2EFFFFFF" android:pathData="M180,138 A14,14 0 1 0 208,138 A14,14 0 1 0 180,138 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M187,138 A7,7 0 1 0 201,138 A7,7 0 1 0 187,138 Z" />
+    <path android:fillColor="#2EFFFFFF" android:pathData="M48,98 A14,14 0 1 0 76,98 A14,14 0 1 0 48,98 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M55,98 A7,7 0 1 0 69,98 A7,7 0 1 0 55,98 Z" />
+    <path android:fillColor="#2EFFFFFF" android:pathData="M150,98 A14,14 0 1 0 178,98 A14,14 0 1 0 150,98 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M157,98 A7,7 0 1 0 171,98 A7,7 0 1 0 157,98 Z" />
+    <path android:fillColor="#2EFFFFFF" android:pathData="M150,170 A14,14 0 1 0 178,170 A14,14 0 1 0 150,170 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M157,170 A7,7 0 1 0 171,170 A7,7 0 1 0 157,170 Z" />
+    <path android:fillColor="#2EFFFFFF" android:pathData="M48,170 A14,14 0 1 0 76,170 A14,14 0 1 0 48,170 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M55,170 A7,7 0 1 0 69,170 A7,7 0 1 0 55,170 Z" />
+    <path android:fillColor="#2EFFFFFF" android:pathData="M90,118 A10,10 0 1 0 110,118 A10,10 0 1 0 90,118 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M95,118 A5,5 0 1 0 105,118 A5,5 0 1 0 95,118 Z" />
+    <path android:fillColor="#2EFFFFFF" android:pathData="M90,150 A10,10 0 1 0 110,150 A10,10 0 1 0 90,150 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M95,150 A5,5 0 1 0 105,150 A5,5 0 1 0 95,150 Z" />
+    <path android:fillColor="#2EFFFFFF" android:pathData="M118,134 A10,10 0 1 0 138,134 A10,10 0 1 0 118,134 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M123,134 A5,5 0 1 0 133,134 A5,5 0 1 0 123,134 Z" />
+</vector>

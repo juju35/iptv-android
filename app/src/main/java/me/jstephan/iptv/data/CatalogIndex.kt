@@ -79,8 +79,10 @@ class CatalogIndex private constructor(
             }
 
         private suspend fun kind(catalog: Catalog, kind: MediaKind, filter: Filter, previousSearch: SearchIndex?): KindIndex {
-            // Once each: panels list a stream twice now and then, and a list can't show the same key twice.
-            val all = catalog.items(kind).distinctBy { it.id }
+            // Once each, with every list it is in: panels list a stream again for each of its lists, and a list can't show
+            // the same key twice. Keeping only the first entry let the copy from a visible list bring a hidden list's item
+            // back into "All" and the search.
+            val all = mergeDuplicates(catalog.items(kind))
             val items = all.filter(filter::isVisible)
             val byCategory = group(items)
             val rawCounts = group(all).mapValues { it.value.size }
@@ -98,6 +100,26 @@ class CatalogIndex private constructor(
                 else -> items.take(TOP_SIZE)
             }
             return KindIndex(kind, items, categories, byCategory, SearchIndex.build(items, previousSearch), top, options)
+        }
+
+        /**
+         * Each id once, where the provider first lists it, with the lists of all its entries. One pass and one map, as the
+         * `distinctBy` it replaces; an item is only copied when it is listed again in a list it isn't in yet.
+         */
+        internal fun mergeDuplicates(items: List<MediaItem>): List<MediaItem> {
+            val position = HashMap<String, Int>(items.size * 2)
+            val merged = ArrayList<MediaItem>(items.size)
+            for (item in items) {
+                val index = position.putIfAbsent(item.id, merged.size)
+                if (index == null) {
+                    merged += item
+                    continue
+                }
+                val known = merged[index]
+                val added = item.categoryIds.filter { it !in known.categoryIds }
+                if (added.isNotEmpty()) merged[index] = known.copy(categoryIds = known.categoryIds + added)
+            }
+            return merged
         }
 
         private fun group(items: List<MediaItem>): Map<String, List<MediaItem>> {

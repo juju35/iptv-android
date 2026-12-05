@@ -74,6 +74,25 @@ class OrganizeTest {
     }
 
     @Test
+    fun hidesAnItemListedAgainInAVisibleList() = runBlocking<Unit> {
+        val catalog = Catalog(
+            categories = mapOf(MediaKind.MOVIE to listOf(Category("1", "New"), Category("2", "Italian films"))),
+            items = mapOf(
+                MediaKind.MOVIE to listOf(
+                    item("a", "La dolce vita", "1", MediaKind.MOVIE),
+                    item("b", "Heat", "1", MediaKind.MOVIE),
+                    item("a", "La dolce vita", "2", MediaKind.MOVIE),
+                ),
+            ),
+        )
+        val shown = CatalogIndex.build(catalog, Organize(), "p")[MediaKind.MOVIE]
+        assertEquals(listOf("a", "b"), shown.items.map { it.id })
+        assertEquals(listOf("a"), shown.items("2").map { it.id })
+        val organize = Organize(hiddenLists = setOf(Organize.listKey("p", MediaKind.MOVIE, "2")))
+        assertEquals(listOf("b"), CatalogIndex.build(catalog, organize, "p")[MediaKind.MOVIE].items.map { it.id })
+    }
+
+    @Test
     fun cleansListNamesUnlessTurnedOff() = runBlocking<Unit> {
         val catalog = Catalog(
             categories = mapOf(MediaKind.MOVIE to listOf(Category("1", " ★  Action   Films ★ "))),

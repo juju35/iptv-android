@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.2
+
+### Fixes
+- Hidden lists: "All" and the search no longer show their items (an Italian film with the Italian films list hidden, say). A stream the provider lists once per list is kept once with all its lists, instead of its first entry only, so it is hidden as soon as one of them is, as on iptv for Apple.
+
 ## 1.5.1
 
 ### Fixes
